@@ -2,11 +2,13 @@
 import Foundation
 
 /// The Linux distributions of Nido's catalog. Recorded in `VMConfig.distribution` (nil there
-/// means Debian 13: every Linux VM created before Ubuntu was in the catalog).
+/// means Debian 13: every Linux VM created before Ubuntu was in the catalog). Fedora has an
+/// arm64 image only.
 public enum LinuxDistribution: String, Codable, Sendable, CaseIterable {
     case debian13 = "debian-13"
     case ubuntu2604 = "ubuntu-26.04"
     case ubuntu2404 = "ubuntu-24.04"
+    case fedora45 = "fedora-45"
 
     /// "Debian 13", "Ubuntu 26.04 LTS": the library card, `nido list` and the wizard.
     public var displayName: String {
@@ -14,26 +16,36 @@ public enum LinuxDistribution: String, Codable, Sendable, CaseIterable {
         case .debian13: "Debian 13"
         case .ubuntu2604: "Ubuntu 26.04 LTS"
         case .ubuntu2404: "Ubuntu 24.04 LTS"
+        case .fedora45: "Fedora 45"
         }
     }
 
-    public var isUbuntu: Bool { self != .debian13 }
+    public var isUbuntu: Bool { self == .ubuntu2604 || self == .ubuntu2404 }
+    public var isFedora: Bool { self == .fedora45 }
 
     /// The guest's NTP client, which the seed pins to `GuestTimeSync.server`.
-    public var timeClient: GuestTimeSync.Client { self == .ubuntu2604 ? .chrony : .timesyncd }
+    public var timeClient: GuestTimeSync.Client {
+        switch self {
+        case .ubuntu2604: .chrony
+        case .fedora45: .chronyd
+        case .debian13, .ubuntu2404: .timesyncd
+        }
+    }
 
-    /// The catalog image of this distribution for this Mac's architecture.
-    public var image: CloudImage { image(for: HostPlatform.current.architecture) }
+    /// The catalog image of this distribution for this Mac's architecture; nil if it has none.
+    public var image: CloudImage? { image(for: HostPlatform.current.architecture) }
 
-    /// The catalog image of this distribution for `architecture`.
-    public func image(for architecture: CPUArchitecture) -> CloudImage {
+    /// The catalog image of this distribution for `architecture`; nil for Fedora on Intel.
+    public func image(for architecture: CPUArchitecture) -> CloudImage? {
         switch (self, architecture) {
         case (.debian13, .arm64): CloudImageCatalog.debian13
         case (.ubuntu2604, .arm64): CloudImageCatalog.ubuntu2604
         case (.ubuntu2404, .arm64): CloudImageCatalog.ubuntu2404
+        case (.fedora45, .arm64): CloudImageCatalog.fedora45
         case (.debian13, .x86_64): CloudImageCatalog.debian13Amd64
         case (.ubuntu2604, .x86_64): CloudImageCatalog.ubuntu2604Amd64
         case (.ubuntu2404, .x86_64): CloudImageCatalog.ubuntu2404Amd64
+        case (.fedora45, .x86_64): nil
         }
     }
 }
@@ -49,6 +61,14 @@ public enum ChecksumAlgorithm: String, Sendable, Equatable {
     public var hexLength: Int { self == .sha512 ? 128 : 64 }
 }
 
+/// How the lines of a checksum list are written (`Checksums.parse`).
+public enum ChecksumFormat: Sendable, Equatable {
+    /// `digest  name` or `digest *name`: Debian's `SHA512SUMS`, Ubuntu's `SHA256SUMS`.
+    case sums
+    /// `SHA256 (name) = digest`: Fedora's `CHECKSUM`.
+    case bsd
+}
+
 /// A downloadable cloud image together with the URL of its checksum list.
 public struct CloudImage: Sendable, Equatable {
     public let id: String
@@ -60,9 +80,12 @@ public struct CloudImage: Sendable, Equatable {
     public let maxBytes: UInt64
     /// The hash `checksumsURL` lists (and the cache sidecar stores).
     public let checksum: ChecksumAlgorithm
+    /// How `checksumsURL` writes its lines.
+    public let checksumFormat: ChecksumFormat
     public let distribution: LinuxDistribution
-    /// Detached OpenPGP signature of `checksumsURL` and the built-in keys it must verify with,
-    /// any of them (`OpenPGPSignature`): Ubuntu signs its lists, Debian's cloud images publish none.
+    /// The OpenPGP signature of `checksumsURL` and the built-in keys it must verify with, any of
+    /// them (`OpenPGPSignature`): Ubuntu signs its lists in a separate file, Fedora in the list
+    /// itself; Debian's cloud images publish none.
     public let signature: Signature?
     /// Debian's build manifest (`DebianBuildManifest`), next to the image and listed in
     /// `checksumsURL`: checked against the list and the image's digest, and against an older
@@ -79,15 +102,20 @@ public struct CloudImage: Sendable, Equatable {
     }
 
     public struct Signature: Sendable, Equatable {
-        public let url: URL
+        /// The detached signature (Ubuntu's `SHA256SUMS.gpg`); nil when the list is signed in
+        /// place (`-----BEGIN PGP SIGNED MESSAGE-----`, Fedora's `CHECKSUM`).
+        public let url: URL?
         public let keys: [OpenPGPPublicKey]
         public init(url: URL, keys: [OpenPGPPublicKey]) { self.url = url; self.keys = keys }
+        private init(keys: [OpenPGPPublicKey]) { url = nil; self.keys = keys }
+        /// A list signed in place, by any of `keys`.
+        public static func inPlace(keys: [OpenPGPPublicKey]) -> Signature { Signature(keys: keys) }
     }
 
     public init(
         id: String, fileName: String, url: URL, checksumsURL: URL, maxBytes: UInt64,
-        checksum: ChecksumAlgorithm = .sha512, distribution: LinuxDistribution = .debian13,
-        signature: Signature? = nil, manifest: Manifest? = nil
+        checksum: ChecksumAlgorithm = .sha512, checksumFormat: ChecksumFormat = .sums,
+        distribution: LinuxDistribution = .debian13, signature: Signature? = nil, manifest: Manifest? = nil
     ) {
         self.id = id
         self.fileName = fileName
@@ -95,6 +123,7 @@ public struct CloudImage: Sendable, Equatable {
         self.checksumsURL = checksumsURL
         self.maxBytes = maxBytes
         self.checksum = checksum
+        self.checksumFormat = checksumFormat
         self.distribution = distribution
         self.signature = signature
         self.manifest = manifest
@@ -104,8 +133,8 @@ public struct CloudImage: Sendable, Equatable {
     public var sidecarName: String { fileName + "." + checksum.rawValue }
 }
 
-/// Built-in catalog of supported cloud images. Debian publishes a raw disk; Ubuntu only a qcow2
-/// (`.img`), which `VMFactory` turns into the VM's raw disk with `Qcow2Image`.
+/// Built-in catalog of supported cloud images. Debian publishes a raw disk; Ubuntu and Fedora
+/// only a qcow2, which `VMFactory` turns into the VM's raw disk with `Qcow2Image`.
 public enum CloudImageCatalog {
     public static let debian13 = CloudImage(
         id: "debian-13",
@@ -142,6 +171,18 @@ public enum CloudImageCatalog {
             keys: UbuntuCloudImageKey.keys)
     )
 
+    /// Fedora Cloud 45 (Generic, qcow2), arm64 only, from Fedora's own server. Its `CHECKSUM`
+    /// lists SHA-256 digests in BSD format and is signed in place with Fedora 45's key. A
+    /// release's files never change after it is published: the compose (1.4) is fixed.
+    public static let fedora45 = CloudImage(
+        id: "fedora-45",
+        fileName: "Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2",
+        url: URL(string: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2")!,
+        checksumsURL: URL(string: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Cloud/aarch64/images/Fedora-Cloud-45-1.4-aarch64-CHECKSUM")!,
+        maxBytes: 4 << 30, checksum: .sha256, checksumFormat: .bsd, distribution: .fedora45,
+        signature: .inPlace(keys: FedoraCloudImageKey.keys)
+    )
+
     /// The amd64 images (Intel Macs): the arm64 URLs with `arm64` replaced by `amd64`, the same
     /// checksum lists and the same verification.
     public static let debian13Amd64 = CloudImage(
@@ -174,11 +215,11 @@ public enum CloudImageCatalog {
     )
 
     /// Every arm64 catalog image, in the order the wizard and `nido create` show them.
-    public static let all = [debian13, ubuntu2604, ubuntu2404]
+    public static let all = [debian13, ubuntu2604, ubuntu2404, fedora45]
 
     /// Every catalog image of `architecture`, in the same order.
     public static func all(for architecture: CPUArchitecture) -> [CloudImage] {
-        LinuxDistribution.allCases.map { $0.image(for: architecture) }
+        LinuxDistribution.allCases.compactMap { $0.image(for: architecture) }
     }
 
     /// The image with id `id` for `architecture` (this Mac's by default).

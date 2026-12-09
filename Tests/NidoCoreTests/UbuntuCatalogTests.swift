@@ -6,9 +6,9 @@ import Testing
 /// Ubuntu Server in the catalog: images, checksums, base list, config and seed.
 @Suite struct UbuntuCatalogTests {
     @Test func catalogListsDebianThenBothUbuntuLTS() throws {
-        #expect(CloudImageCatalog.all.map(\.id) == ["debian-13", "ubuntu-26.04", "ubuntu-24.04"])
+        #expect(CloudImageCatalog.all.map(\.id) == ["debian-13", "ubuntu-26.04", "ubuntu-24.04", "fedora-45"])
         for distribution in LinuxDistribution.allCases {
-            #expect(distribution.image.distribution == distribution)
+            #expect(distribution.image.map { $0.distribution == distribution } ?? true)
             #expect(CloudImageCatalog.image(id: distribution.rawValue) == distribution.image)
         }
         for image in [CloudImageCatalog.ubuntu2604, CloudImageCatalog.ubuntu2404] {

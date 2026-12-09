@@ -106,10 +106,45 @@ public struct VMFactory: Sendable {
                 userData: CloudInitSeed.userData(
                     username: "nido", publicKey: key, profile: r.profile, pinnedTimeServer: true,
                     timeClient: r.distribution.timeClient, quietUbuntu: r.distribution.isUbuntu,
-                    aptQuiet: true, rosetta: host.supportsRosetta),
+                    aptQuiet: !r.distribution.isFedora, rosetta: host.supportsRosetta,
+                    fedora: r.distribution.isFedora),
                 metaData: CloudInitSeed.metaData(instanceID: config.id, hostname: r.name),
                 networkConfig: CloudInitSeed.networkConfig(macAddress: config.macAddress),
                 runner: runner)
+        } catch {
+            try? bundle.remove()
+            throw error
+        }
+        return bundle
+    }
+
+    /// `nido create --iso`: a Linux VM that boots an installer ISO (`InstallerMedia`) from an
+    /// empty sparse disk. No cloud-init seed, no SSH key, no Guest Tools: the user installs the
+    /// system. On the controlled network with nothing allowed (`EgressPolicy.empty`), like every
+    /// new VM offline by default; `nido net allow` opens what the installer needs. On any failure
+    /// the partial bundle is removed.
+    public func createLinuxFromISO(_ r: ISOVMRequest) throws -> VMBundle {
+        try ResourceLimits.validate(cpuCount: r.cpuCount, memoryBytes: r.memoryBytes)
+        let iso = try InstallerMedia.resolve(r.iso)
+        let config = VMConfig(
+            id: UUID(), name: r.name, guest: .linux, cpuCount: r.cpuCount,
+            memoryBytes: r.memoryBytes, diskBytes: r.diskBytes,
+            macAddress: VZMACAddress.randomLocallyAdministered().string, clipboardSharing: false,
+            controlledNetwork: true, architecture: host.architecture, installerISOPath: iso.path)
+        let bundle = try VMBundle.create(config: config, paths: paths)
+        let fm = FileManager.default
+        do {
+            try EgressPolicyStore.save(.empty, bundle: bundle)
+            try Data().write(to: bundle.diskURL, options: .withoutOverwriting)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.diskURL.path)
+            try growDisk(bundle.diskURL, to: r.diskBytes)
+
+            _ = try VZEFIVariableStore(creatingVariableStoreAt: bundle.nvramURL)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.nvramURL.path)
+
+            try VZGenericMachineIdentifier().dataRepresentation.write(
+                to: bundle.machineIdentifierURL, options: .atomic)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.machineIdentifierURL.path)
         } catch {
             try? bundle.remove()
             throw error

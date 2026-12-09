@@ -48,6 +48,11 @@ final class VMSettingsModel {
 
     /// Rosetta for x86_64 binaries, as last read or written.
     private(set) var rosetta: Bool
+    /// macOS: text goes between the Mac's clipboard and the VM's (Edit menu of the VM window,
+    /// only when the user asks), as last read or written. Off for every new VM.
+    private(set) var clipboardSharing: Bool
+    /// Localized message for the last failed change of `clipboardSharing`.
+    private(set) var clipboardError: String?
     /// What this Mac has (`VZLinuxRosettaDirectoryShare.availability`), reread after an install.
     private(set) var rosettaState: RosettaState
     /// True while the system install of Rosetta runs.
@@ -128,6 +133,7 @@ final class VMSettingsModel {
         savedSSHUser = config.sshUser ?? "nido"
         sshUser = config.sshUser ?? "nido"
         rosetta = config.rosetta
+        clipboardSharing = config.clipboardSharing
         guestRegistersRosetta = config.guestRegistersRosetta
         readRosettaState = rosettaState
         systemInstallRosetta = installRosetta
@@ -162,6 +168,9 @@ final class VMSettingsModel {
     /// Agent access (an agent driving the guest's screen) is for macOS guests only, and not for
     /// a template, which never runs (as Sharing, it changes after Edit Template in the library).
     var showsAgent: Bool { guest == .macos && !isTemplate }
+    /// The clipboard switch: macOS guests only (the text goes through Nido Agent, so the view
+    /// shows it with agent access on), never a template.
+    var showsClipboardSharing: Bool { guest == .macos && !isTemplate }
     /// The enabled sections of S08, in order, by id: the Italian names they always had, which
     /// also name the rows for the UI tests (`settings-section-<id>`). `sectionTitle` is the copy.
     var sectionNames: [String] {
@@ -622,6 +631,26 @@ final class VMSettingsModel {
             return false
         } catch {
             shareError = Self.sentence(error)
+            return false
+        }
+    }
+
+    // MARK: - Clipboard
+
+    /// Writes `clipboardSharing` (only that key, under the config lock): allowed while the VM
+    /// runs, since it changes nothing of the machine, so sharing can be turned off at any time.
+    @discardableResult
+    func setClipboardSharing(_ on: Bool) async -> Bool {
+        guard showsClipboardSharing else { return false }
+        clipboardError = nil
+        let bundle = bundle
+        do {
+            let config = try await Task.detached { try bundle.updateConfig { $0.clipboardSharing = on } }.value
+            clipboardSharing = config.clipboardSharing
+            onConfigurationChanged()
+            return true
+        } catch {
+            clipboardError = Self.sentence(error)
             return false
         }
     }

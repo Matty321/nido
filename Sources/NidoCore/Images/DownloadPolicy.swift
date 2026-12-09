@@ -4,7 +4,7 @@ import Foundation
 /// Decides which download URLs Nido accepts: HTTPS only, exact host allowlist,
 /// no embedded credentials, no non-default port.
 public enum DownloadPolicy {
-    public static let allowedHosts: Set<String> = ["cloud.debian.org", "cloud-images.ubuntu.com"]
+    public static let allowedHosts: Set<String> = ["cloud.debian.org", "cloud-images.ubuntu.com", "dl.fedoraproject.org"]
 
     public static func validate(_ url: URL) throws(NidoError) {
         guard url.scheme?.lowercased() == "https",

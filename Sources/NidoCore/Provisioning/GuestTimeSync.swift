@@ -39,14 +39,26 @@ public enum GuestTimeSync {
     public enum Client: Sendable, Equatable {
         case timesyncd
         case chrony
+        /// Fedora's chrony (`chronyd.service`, its pool in `/etc/chrony.conf`).
+        case chronyd
 
         /// File written by the seed.
         var path: String { self == .timesyncd ? GuestTimeSync.path : GuestTimeSync.chronyPath }
         var content: String { self == .timesyncd ? GuestTimeSync.content : GuestTimeSync.chronyContent }
         var holdBootCommand: String {
-            self == .timesyncd ? GuestTimeSync.holdBootCommand : GuestTimeSync.chronyHoldBootCommand
+            switch self {
+            case .timesyncd: GuestTimeSync.holdBootCommand
+            case .chrony: GuestTimeSync.chronyHoldBootCommand
+            case .chronyd: GuestTimeSync.fedoraChronyHoldBootCommand
+            }
         }
-        var command: [String] { self == .timesyncd ? GuestTimeSync.command : GuestTimeSync.chronyCommand }
+        var command: [String] {
+            switch self {
+            case .timesyncd: GuestTimeSync.command
+            case .chrony: GuestTimeSync.chronyCommand
+            case .chronyd: GuestTimeSync.fedoraChronyCommand
+            }
+        }
     }
 
     /// chrony reads every `*.sources` file of this directory.
@@ -66,4 +78,18 @@ public enum GuestTimeSync {
 
     /// Run first in `runcmd`: starts chrony again with only `server`.
     static let chronyCommand = ["systemctl", "restart", "chrony.service"]
+
+    // MARK: - chronyd (Fedora)
+
+    /// cloud-init `bootcmd` item, once per instance: chronyd is stopped, the `pool` and `server`
+    /// lines of Fedora's `/etc/chrony.conf` (the Fedora NTP pool) are commented out, the
+    /// directory of `chronyPath` is added as a `sourcedir` (Fedora's file has none), and the
+    /// file's SELinux label is put back after `sed -i`. Seen on 2026-12-09 in a throwaway
+    /// Fedora 45 VM: `pool 2.fedora.pool.ntp.org iburst`, `sourcedir /run/chrony-dhcp` only.
+    /// Idempotent; constants only; a step that fails leaves the pool (refused by the relay).
+    public static let fedoraChronyHoldBootCommand =
+        "[cloud-init-per, instance, nido-timesync-hold, sh, -c, 'systemctl stop chronyd.service; sed -i -e \"s/^pool /#pool /\" -e \"s/^server /#server /\" /etc/chrony.conf; grep -qx \"sourcedir /etc/chrony/sources.d\" /etc/chrony.conf || echo \"sourcedir /etc/chrony/sources.d\" >> /etc/chrony.conf; restorecon /etc/chrony.conf; exit 0']"
+
+    /// Run first in `runcmd`: starts chronyd again with only `server`.
+    static let fedoraChronyCommand = ["systemctl", "restart", "chronyd.service"]
 }

@@ -39,6 +39,13 @@ public enum GuestPanicSettings {
     /// line), then the sysctl values.
     static let commands = [["update-grub"], ["sysctl", "--system"]]
 
+    /// Fedora boots with BLS entries, not from `/etc/default/grub.d`: `grubby` sets the console
+    /// arguments of every installed kernel and of `/etc/kernel/cmdline` (later kernels). It
+    /// replaces the image's `console=` arguments (`tty1`, `ttyAMA0`: no PL011 on
+    /// Virtualization.framework) with `console=tty0 console=hvc0`, as on Debian. Seen on
+    /// 2026-12-09 in a throwaway Fedora 45 VM. A `runcmd` item; constants only.
+    public static let fedoraKernelCommand = "[grubby, --update-kernel=ALL, --args, 'console=tty0 console=hvc0']"
+
     /// Constant script of `GuestCommand.applyPanicSettings`, run as root with `/bin/sh -c`.
     /// Idempotent: each file is written whole (to a temporary name `grub-mkconfig` and `sysctl`
     /// ignore, then renamed), never appended to.
@@ -52,5 +59,17 @@ public enum GuestPanicSettings {
         }
         lines += ["update-grub", "sysctl --system >/dev/null"]
         return lines.joined(separator: "\n") + "\n"
+    }()
+
+    /// Constant script of `GuestCommand.applyFedoraPanicSettings`: the sysctl file as above, then
+    /// `grubby` for the command line (as `fedoraKernelCommand` in the seed) and `sysctl --system`.
+    public static let fedoraApplyScript: String = {
+        [
+            "set -eu", "umask 022", "mkdir -p /etc/sysctl.d",
+            "cat > '\(sysctlPath).nido-new' <<'NIDO_EOF'", sysctlContent + "NIDO_EOF",
+            "mv -f '\(sysctlPath).nido-new' '\(sysctlPath)'",
+            "grubby --update-kernel=ALL --args='console=tty0 console=hvc0'",
+            "sysctl --system >/dev/null",
+        ].joined(separator: "\n") + "\n"
     }()
 }

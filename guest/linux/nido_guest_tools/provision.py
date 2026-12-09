@@ -227,6 +227,23 @@ class System:
                               stderr=subprocess.STDOUT, timeout=timeout)
         return proc.returncode, proc.stdout.decode("utf-8", "replace")
 
+    def selinux_enabled(self):
+        return os.path.exists("/sys/fs/selinux/enforce")
+
+    def which(self, name):
+        return shutil.which(name)
+
+    def relabel(self, path):
+        """Gives `path` the SELinux labels of where it now is (Fedora): a tree extracted under
+        /var/lib keeps var_lib_t after the rename, and systemd may not execute var_lib_t. Nothing
+        without SELinux (Debian, Ubuntu)."""
+        restorecon = self.which("restorecon")
+        if not self.selinux_enabled() or restorecon is None:
+            return
+        code, out = self.run([restorecon, "-RF", path], timeout=600)
+        if code != 0:
+            raise StepFailed("unexpected_error", "restorecon", out.strip()[-200:])
+
     def extract(self, archive, dest):
         code, out = self.run(["tar", "--zstd", "-x", "--no-same-owner", "-f", archive, "-C", dest],
                              timeout=3600)
@@ -678,6 +695,7 @@ class Provisioner:
             self.sys.sync()
             os.rename(incoming, dest)
             shutil.rmtree(stage, ignore_errors=True)
+        self.sys.relabel(dest)
         self.sys.sync()
 
     def link(self, version):

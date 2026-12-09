@@ -136,6 +136,24 @@ public struct VMConfig: Codable, Sendable, Equatable {
     /// copy is disposable, the base's allow/deny reaches it. Optional, no schema bump, not in
     /// `stateHash()`. Cleared with `disposable` (`DisposableVMs.claim`); clones never inherit it.
     public var freshBaseID: UUID?
+    /// The TCP ports of the guest the Mac reaches on `127.0.0.1` (controlled network only:
+    /// `GvproxyProcess`, `EgressFilter`). Empty by default. Optional and additive, no schema
+    /// bump: the key is written only when there is a forward, so every other bundle stays byte
+    /// for byte what it was; a list that does not decode reads as none. Not in `stateHash()`
+    /// (gvproxy holds the forwards, not the machine).
+    public var portForwards: [PortForward] {
+        get { portForwardList ?? [] }
+        set { portForwardList = newValue.isEmpty ? nil : newValue }
+    }
+    /// The `portForwards` key as the file has it (nil when absent or empty).
+    private var portForwardList: [PortForward]?
+    /// Linux, `nido create --iso`: the real path of the installer ISO on the Mac
+    /// (`InstallerMedia`), attached as a read-only USB drive while the file is there (a VM whose
+    /// ISO is gone starts without it, with a warning). Such a VM has no cloud-init seed and is of
+    /// no known distribution (`linuxDistribution` nil). Optional and additive, no schema bump:
+    /// the key (`installerISO`) is written only for such a VM. In `stateHash()` only through
+    /// `effectiveStateHash(installerAttached:)`: the drive changes the machine. Clones keep it.
+    public var installerISOPath: String?
     /// The `architecture` key as the file has it. Nil for arm64: the key is written only for an
     /// x86_64 VM, so every arm64 bundle stays byte-for-byte what it was.
     private var architectureID: CPUArchitecture?
@@ -186,7 +204,8 @@ public struct VMConfig: Codable, Sendable, Equatable {
         macProvisioningSent: Bool? = nil,
         disposable: Bool? = nil,
         freshBaseID: UUID? = nil,
-        architecture: CPUArchitecture = .arm64
+        architecture: CPUArchitecture = .arm64,
+        installerISOPath: String? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.id = id
@@ -223,13 +242,14 @@ public struct VMConfig: Codable, Sendable, Equatable {
         self.disposable = disposable
         self.freshBaseID = freshBaseID
         self.architectureID = architecture == .arm64 ? nil : architecture
+        self.installerISOPath = installerISOPath
     }
 
     /// The distribution of a Linux VM (Debian 13 when none is recorded); nil for macOS and for
     /// a distribution this build does not know.
     public var linuxDistribution: LinuxDistribution? {
         guard guest == .linux else { return nil }
-        guard let distributionID else { return .debian13 }
+        guard let distributionID else { return installerISOPath == nil ? .debian13 : nil }
         return LinuxDistribution(rawValue: distributionID)
     }
 
@@ -242,7 +262,9 @@ public struct VMConfig: Codable, Sendable, Equatable {
         case distributionID = "distribution"
         case backgroundRequestsOff, agentAccess, guestKeyboardLayoutID
         case macAccountFullName, macProvisioningSent, disposable, freshBaseID
+        case portForwardList = "portForwards"
         case architectureID = "architecture"
+        case installerISOPath = "installerISO"
     }
 
     /// Fields missing from the file (older schemas) take their defaults; a missing
@@ -284,9 +306,14 @@ public struct VMConfig: Codable, Sendable, Equatable {
         macProvisioningSent = (try? c.decodeIfPresent(Bool.self, forKey: .macProvisioningSent)) ?? nil
         disposable = (try? c.decodeIfPresent(Bool.self, forKey: .disposable)) ?? nil
         freshBaseID = (try? c.decodeIfPresent(UUID.self, forKey: .freshBaseID)) ?? nil
+        // Entry by entry: one that does not decode drops only itself, never the user's others.
+        let entries = (try? c.decodeIfPresent([PortForward.Lenient].self, forKey: .portForwardList)) ?? nil
+        let forwards = entries?.compactMap(\.value) ?? []
+        portForwardList = forwards.isEmpty ? nil : forwards
         // A value this build does not know fails the decode: never guess an unknown architecture.
         let decodedArchitecture = try c.decodeIfPresent(CPUArchitecture.self, forKey: .architectureID)
         architectureID = decodedArchitecture == .arm64 ? nil : decodedArchitecture
+        installerISOPath = (try? c.decodeIfPresent(String.self, forKey: .installerISOPath)) ?? nil
     }
 
     /// Accepts a guest account name for `sshUser`: `^[a-z_][a-z0-9_-]{0,31}$` (ASCII only), so it
@@ -311,7 +338,7 @@ public struct VMConfig: Codable, Sendable, Equatable {
     /// the relay, nor the other way round. A controlled VM also records the relay's uplink
     /// (`gvproxy` since 0.6): a state saved by 0.5.x behind vmnet never resumes behind gvproxy,
     /// it is discarded with `SuspendedState.configChangedWarning` and the VM starts from cold.
-    public func stateHash() -> String {
+    public func stateHash(installerAttached: Bool = false) -> String {
         struct MachineShape: Encodable {
             let cpuCount: Int
             let memoryBytes: UInt64
@@ -324,6 +351,8 @@ public struct VMConfig: Codable, Sendable, Equatable {
             let controlledNetworkUplink: String?
             /// Omitted (nil) unless true: the virtio-socket device exists only then.
             let agentAccess: Bool?
+            /// Omitted (nil) unless the installer ISO's USB drive is attached.
+            let installerMedia: Bool?
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -332,7 +361,8 @@ public struct VMConfig: Codable, Sendable, Equatable {
             sharedFolders: sharedFolders, rosetta: rosetta,
             controlledNetwork: controlledNetwork == true ? true : nil,
             controlledNetworkUplink: controlledNetwork == true ? "gvproxy" : nil,
-            agentAccess: agentAccess == true ? true : nil)
+            agentAccess: agentAccess == true ? true : nil,
+            installerMedia: installerAttached ? true : nil)
         let data: Data
         do {
             data = try encoder.encode(shape)
@@ -348,12 +378,14 @@ public struct VMConfig: Codable, Sendable, Equatable {
     /// `attachedShareNames` (a folder missing on the Mac is left out at start) and Rosetta only if
     /// its device was attached. A saved state stores this hash (ruling R-M3A-12): when every
     /// configured device is attached it equals `stateHash()`.
-    public func effectiveStateHash(attachedShareNames: [String], rosettaAttached: Bool) -> String {
+    public func effectiveStateHash(
+        attachedShareNames: [String], rosettaAttached: Bool, installerAttached: Bool = false
+    ) -> String {
         var effective = self
         let attached = Set(attachedShareNames)
         effective.sharedFolders = sharedFolders.filter { attached.contains($0.name) }
         effective.rosetta = rosetta && rosettaAttached
-        return effective.stateHash()
+        return effective.stateHash(installerAttached: installerAttached)
     }
 
     /// Decodes a config, rejecting schema versions this build does not understand.

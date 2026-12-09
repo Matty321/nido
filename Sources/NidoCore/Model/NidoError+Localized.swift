@@ -158,6 +158,8 @@ extension NidoError: LocalizedError {
             L10n.string("invalid domain list: \(reason)", language: language)
         case .controlledNetworkUnavailable(let reason):
             L10n.string("controlled network unavailable: \(reason)", language: language)
+        case .invalidPortForward(let reason):
+            L10n.string("invalid port forward: \(reason)", language: language)
         case .controlledNetworkInterrupted:
             L10n.string("controlled network interrupted: restart the VM", language: language)
         case .unsupportedDiskImage(let reason):

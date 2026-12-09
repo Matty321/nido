@@ -92,6 +92,8 @@ public struct MacInstaller: Sendable {
         var availableCapacity: @Sendable (URL) throws -> UInt64 = SnapshotStore.volumeAvailableCapacity
         var installer: any MacOSInstalling = LiveMacOSInstaller()
         var passwords: any GuestPasswordStore = KeychainGuestPasswordStore()
+        /// Runs `/usr/sbin/diskutil` for the new disk (`createDisk`).
+        var runner: any ProcessRunner = SystemProcessRunner()
     }
 
     /// Largest accepted disk: `diskBytes + SnapshotStore.spaceMargin` must still fit in an `off_t`.
@@ -137,7 +139,8 @@ public struct MacInstaller: Sendable {
         let key = try CloudInitSeed.validatePublicKey(r.publicKey)
         try ResourceLimits.validate(cpuCount: r.cpuCount, memoryBytes: r.memoryBytes)
         guard r.diskBytes > 0 else { throw NidoError.invalidResources(L10n.string("disk: size is zero")) }
-        // `ftruncate` takes an `off_t` and the free-space check adds the margin: neither may overflow.
+        // The size stays within an `off_t` (what a disk image can address) and the free-space
+        // check adds the margin: neither may overflow.
         guard r.diskBytes <= Self.maxDiskBytes else {
             throw NidoError.invalidResources(L10n.string("disk: size too large (\(String(r.diskBytes)) bytes)"))
         }
@@ -180,7 +183,7 @@ public struct MacInstaller: Sendable {
             let lock = try BundleLock.acquire(bundle, owner: owner)
             defer { lock.release() }
 
-            try createDisk(bundle.diskURL, size: r.diskBytes)
+            try Self.createDisk(bundle.diskURL, size: r.diskBytes, runner: environment.runner)
             _ = try VZMacAuxiliaryStorage(
                 creatingStorageAt: bundle.auxiliaryStorageURL, hardwareModel: hardwareModel, options: [])
             try MachineFileCopy.protect(bundle.auxiliaryStorageURL)
@@ -279,11 +282,26 @@ public struct MacInstaller: Sendable {
         }
     }
 
-    /// A new, empty (sparse) disk image of `size` bytes, 0600.
-    private func createDisk(_ url: URL, size: UInt64) throws {
-        let fd = try PrivateFile.open(url, flags: O_WRONLY | O_CREAT | O_EXCL, label: url.lastPathComponent)
-        defer { _ = Darwin.close(fd) }
-        guard ftruncate(fd, off_t(size)) == 0, fsync(fd) == 0 else { throw posixError() }
+    /// `/usr/sbin/diskutil`, which makes the disk image.
+    static let diskutil = URL(fileURLWithPath: "/usr/sbin/diskutil")
+
+    /// A new, empty disk of `size` bytes at `url`, 0600: an ASIF image (Apple Sparse Image
+    /// Format), made by `diskutil image create blank` with no file system (the installer
+    /// partitions it). It stays sparse outside APFS too (a copy to another volume, an archive);
+    /// Virtualization reads it like a raw image. `url` must not exist: diskutil would replace a
+    /// file there (`.unsafePath`). A failed diskutil is `.processFailed`.
+    static func createDisk(_ url: URL, size: UInt64, runner: any ProcessRunner) throws {
+        var info = stat()
+        guard lstat(url.path, &info) != 0, errno == ENOENT else { throw NidoError.unsafePath(url.path) }
+        let result = try runner.run(
+            executable: diskutil,
+            arguments: ["image", "create", "blank", "--format", "ASIF", "--size", String(size), "-fs", "None", url.path],
+            stdin: nil, timeout: 120, maxOutput: 64 << 10)
+        guard result.status == 0, !result.timedOut else {
+            throw NidoError.processFailed(executable: diskutil.path, status: result.status)
+        }
+        // diskutil leaves the umask's mode (0644): private like every machine file, and flushed.
+        try MachineFileCopy.protect(url)
     }
 
     private func posixError() -> POSIXError {

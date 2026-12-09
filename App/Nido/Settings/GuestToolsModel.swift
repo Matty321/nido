@@ -8,8 +8,9 @@ import Observation
 protocol GuestToolsServicing: Sendable {
     /// Installs the Guest Tools of this Nido in the running VM (`GuestToolsInstaller`).
     func install(on bundle: VMBundle) async throws -> GuestToolsInstaller.Outcome
-    /// Writes the anti-hang settings (`GuestCommand.applyPanicSettings`).
-    func applyPanicSettings(on bundle: VMBundle) async throws
+    /// Writes the anti-hang settings (`GuestCommand.applyPanicSettings`, or
+    /// `applyFedoraPanicSettings` for a Fedora VM).
+    func applyPanicSettings(on bundle: VMBundle, fedora: Bool) async throws
     /// Turns off the background requests (`GuestCommand.quietBackground`).
     func quietBackground(on bundle: VMBundle, ubuntu: Bool) async throws
     /// Records `~/.ssh/id_ed25519.pub` when it is the key authorized in the VM (`GuestSSH.adoptDefaultKey`).
@@ -25,9 +26,9 @@ struct LiveGuestToolsServices: GuestToolsServicing {
         try await GuestToolsInstaller().install(on: bundle)
     }
 
-    func applyPanicSettings(on bundle: VMBundle) async throws {
+    func applyPanicSettings(on bundle: VMBundle, fedora: Bool) async throws {
         let ssh = GuestSSH(bundle: bundle, config: try bundle.readConfig(), runner: SystemProcessRunner())
-        _ = try await ssh.run(.applyPanicSettings, timeout: .seconds(180))
+        _ = try await ssh.run(fedora ? .applyFedoraPanicSettings : .applyPanicSettings, timeout: .seconds(180))
     }
 
     func quietBackground(on bundle: VMBundle, ubuntu: Bool) async throws {
@@ -79,6 +80,12 @@ final class GuestToolsModel {
     private(set) var sshKeyPath: String?
     /// Ubuntu (the row says what is turned off); nil until `load()`, false for Debian.
     private(set) var isUbuntu = false
+    /// Fedora: the panic settings go through grubby, and there are no apt requests to turn off.
+    private(set) var isFedora = false
+    /// Whether Settings shows "Background requests": apt's and Ubuntu's, so only on Debian and
+    /// Ubuntu (not on Fedora, nor on a VM installed from an ISO, of no known distribution).
+    var offersQuieting: Bool { usesApt }
+    private(set) var usesApt = false
     /// A VM created before 0.7.4 whose background requests nobody turned off: the Rete view
     /// suggests "Spegni" (`GuestBackgroundRequests.mayNeedQuieting`); false after "Spegni" or
     /// "Non ora", both recorded in the config.
@@ -129,6 +136,8 @@ final class GuestToolsModel {
         installedVersion = config?.guestToolsVersion
         sshKeyPath = config?.sshPublicKeyPath
         isUbuntu = config?.linuxDistribution?.isUbuntu ?? false
+        isFedora = config?.linuxDistribution?.isFedora ?? false
+        usesApt = config?.linuxDistribution.map { !$0.isFedora } ?? false
         suggestsQuieting = suggests
     }
 
@@ -210,7 +219,8 @@ final class GuestToolsModel {
                     : String(localized: "Guest Tools installed in \(name). The monitor starts responding after the next restart, if it isn’t already.")
                 onInstalled()
             case .panic:
-                try await Task.detached { try await services.applyPanicSettings(on: bundle) }.value
+                let fedora = isFedora
+                try await Task.detached { try await services.applyPanicSettings(on: bundle, fedora: fedora) }.value
                 message = String(localized: "Hang protection settings applied: they take effect from the next restart of \(name).")
             case .quiet:
                 let ubuntu = isUbuntu

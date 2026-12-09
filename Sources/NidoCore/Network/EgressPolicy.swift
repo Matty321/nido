@@ -193,6 +193,13 @@ public struct EgressPolicy: Codable, Equatable, Sendable {
     public static let ubuntuBase = exact(
         ["archive.ubuntu.com", "security.ubuntu.com", "ports.ubuntu.com"] + sharedBase)
 
+    /// The base list of a new Fedora VM: the one mirror `FedoraRepos` names, with `ollama pull`
+    /// and the time server. Exact names only. Left out on purpose: Fedora's metalink server and
+    /// its mirrors (about a hundred, by location; the seed clears the metalink), the openh264
+    /// codec repository (off in the seed) and the Fedora NTP pool (the seed pins
+    /// `GuestTimeSync.server`).
+    public static let fedoraBase = exact([FedoraRepos.mirror] + sharedBase)
+
     /// The base list of a new macOS VM (`MacInstaller`), and what `nido net reset` writes for
     /// one: device activation, software update and the clock, nothing else. Exact names only.
     ///
@@ -227,6 +234,7 @@ public struct EgressPolicy: Codable, Equatable, Sendable {
     public static func base(
         for distribution: LinuxDistribution?, architecture: CPUArchitecture = .arm64
     ) -> EgressPolicy {
+        if distribution?.isFedora == true { return fedoraBase }
         guard (distribution ?? .debian13).isUbuntu else { return base }
         guard architecture == .x86_64 else { return ubuntuBase }
         return EgressPolicy(v: ubuntuBase.v, allow: ubuntuBase.allow.filter { $0.name != "ports.ubuntu.com" })

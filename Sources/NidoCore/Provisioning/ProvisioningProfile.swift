@@ -23,6 +23,12 @@ public struct ProvisioningProfile: Codable, Sendable, Equatable {
         "ca-certificates", "curl", "wget", "git", "python3", "python3-venv", "python3-pip",
         "openssh-server", "iproute2", "procps", "util-linux", "jq", "tar", "zstd",
     ]
+
+    /// The same packages under Fedora's names (`venv` is part of Fedora's `python3`).
+    public static let fedoraPackages = [
+        "ca-certificates", "curl", "wget", "git", "python3", "python3-pip",
+        "openssh-server", "iproute", "procps-ng", "util-linux", "jq", "tar", "zstd",
+    ]
 }
 
 /// Phase 2 as the user chose it at creation (spec C): Ollama after the first boot, with at most

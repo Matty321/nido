@@ -362,7 +362,8 @@ final class WizardModel: Identifiable {
         suggestedName = name
     }
 
-    /// The image to download: the catalog's image of `distribution`.
+    /// The image to download: the catalog's image of `distribution` (nil outside the catalog;
+    /// the wizard offers only distributions with an image for this Mac, the source's otherwise).
     private var catalogImage: CloudImage? {
         guard case .catalog(let image, _, _) = images else { return nil }
         // The source's image is the default (tests give their own); another distribution, its own.
@@ -1215,8 +1216,8 @@ final class WizardModel: Identifiable {
     /// The confirmation rows: where the image comes from and how much it can weigh, before any request.
     var downloadRows: [Row] {
         switch images {
-        case .catalog:
-            let image = catalogImage ?? distribution.image(for: host.architecture)
+        case .catalog(let source, _, _):
+            let image = catalogImage ?? source
             let size: String
             let most = ByteSize.text(image.maxBytes)
             if imageURL != nil, let bytes = imageBytes {
@@ -1298,8 +1299,8 @@ final class WizardModel: Identifiable {
 
     private var downloadHost: String {
         switch images {
-        case .catalog:
-            let image = catalogImage ?? distribution.image(for: host.architecture)
+        case .catalog(let source, _, _):
+            let image = catalogImage ?? source
             return image.url.host() ?? image.url.absoluteString
         case .localFile: return String(localized: "local file")
         }
@@ -1357,8 +1358,8 @@ final class WizardModel: Identifiable {
     }
 
     func checkForNewBuild() async {
-        guard case .catalog(_, let store, _) = images, buildNotice?.actionLabel != nil else { return }
-        let image = catalogImage ?? distribution.image(for: host.architecture)
+        guard case .catalog(let source, let store, _) = images, buildNotice?.actionLabel != nil else { return }
+        let image = catalogImage ?? source
         buildCheck = .checking
         let result: BuildCheck
         do {
@@ -1371,14 +1372,14 @@ final class WizardModel: Identifiable {
             result = .failed(Self.sentence(error))
         }
         // The distribution may have changed meanwhile: that reset the check, keep it reset.
-        guard buildCheck == .checking, image == (catalogImage ?? distribution.image(for: host.architecture)) else { return }
+        guard buildCheck == .checking, image == (catalogImage ?? source) else { return }
         buildCheck = result
     }
 
     private func refreshImageOnDisk() {
         switch images {
-        case .catalog(_, _, let cacheRoot):
-            let image = catalogImage ?? distribution.image(for: host.architecture)
+        case .catalog(let source, _, let cacheRoot):
+            let image = catalogImage ?? source
             let file = cacheRoot.appendingPathComponent(image.fileName, isDirectory: false)
             let digest = cacheRoot.appendingPathComponent(image.sidecarName, isDirectory: false)
             cachedImageBytes = FileManager.default.fileExists(atPath: digest.path) ? Self.fileSize(file) : nil
@@ -1767,8 +1768,8 @@ final class WizardModel: Identifiable {
         do {
             let url: URL
             switch images {
-            case .catalog(_, let store, _):
-                let image = catalogImage ?? distribution.image(for: host.architecture)
+            case .catalog(let source, let store, _):
+                let image = catalogImage ?? source
                 // The confirmation is the Download step itself: "Scarica" was just pressed.
                 // After "Cerca una nuova build" found one: the cached copy is replaced.
                 url = try await store.ensureImage(

@@ -6,13 +6,13 @@ import NidoCore
 extension CLISupport {
     /// Refuses (`.vmRunningInApp`) when the app runs the VM: its folders change live from the app
     /// only. A VM run by `nido start` (owner `cli`) keeps the stopped-VM rule of `editConfig`.
-    private static func refuseIfRunningInApp(_ bundle: VMBundle, _ name: VMName) throws {
+    static func refuseIfRunningInApp(_ bundle: VMBundle, _ name: VMName) throws {
         if BundleLock.holder(bundle)?.owner == .app { throw NidoError.vmRunningInApp(name.rawValue) }
     }
 
     /// Runs an edit; a VM the app started between the check and the lock is refused the same way.
     /// A template is refused (`.isTemplate`), as in the app, checked in the config read under the lock.
-    private static func editShares(
+    static func editStoppedConfig(
         _ bundle: VMBundle, _ name: VMName, _ edit: (inout VMConfig) throws -> Void
     ) throws -> VMConfig {
         try refuseIfRunningInApp(bundle, name)
@@ -39,7 +39,7 @@ extension CLISupport {
         let url = try SharedFolder.validate(hostPath: path, paths: paths, imageCache: imageCache, home: home)
         if let name { try SharedFolder.validateName(name) }
         var added = SharedFolder(name: name ?? "", hostPath: url.path, readOnly: !readWrite)
-        let config = try editShares(bundle, vmName) { config in
+        let config = try editStoppedConfig(bundle, vmName) { config in
             if name == nil {
                 added.name = SharedFolder.defaultName(for: url, taken: config.sharedFolders.map(\.name))
             }
@@ -75,7 +75,7 @@ extension CLISupport {
     public static func removeShare(vm: String, name: String, paths: NidoPaths) throws -> String {
         let vmName = try VMName(vm)
         let bundle = try VMBundle.open(vmName, paths: paths)
-        let config = try editShares(bundle, vmName) { config in
+        let config = try editStoppedConfig(bundle, vmName) { config in
             config.sharedFolders = try SharedFolder.removing(name, from: config.sharedFolders)
         }
         return ([L10n.string("Shared folder \(printable(name)) removed. Takes effect at the next start of \(config.name.rawValue).")]

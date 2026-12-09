@@ -117,6 +117,17 @@ struct GuestFixture {
         #expect(call.arguments.filter { $0 == "--" }.count == 1)
     }
 
+    /// Fedora (BLS entries, no update-grub): the sysctl file, then grubby and sysctl.
+    @Test func fedoraPanicSettingsCommandIsFixed() throws {
+        let script = GuestPanicSettings.fedoraApplyScript
+        #expect(try GuestCommand.applyFedoraPanicSettings.argv() == ["sudo", "-n", "/bin/sh", "-c", script])
+        #expect(script.contains("/etc/sysctl.d/90-nido.conf"))
+        #expect(script.contains(GuestPanicSettings.sysctlContent))
+        #expect(script.contains("\ngrubby --update-kernel=ALL --args='console=tty0 console=hvc0'"))
+        #expect(script.contains("\nsysctl --system"))
+        for debian in ["update-grub", "grub.d"] { #expect(!script.contains(debian)) }
+    }
+
     @Test func existingVMPanicSettingsCommandIsFixed() async throws {
         let script = GuestPanicSettings.applyScript
         #expect(try GuestCommand.applyPanicSettings.argv() == ["sudo", "-n", "/bin/sh", "-c", script])

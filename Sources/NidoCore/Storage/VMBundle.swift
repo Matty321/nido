@@ -20,6 +20,12 @@ public struct VMBundle: Sendable {
     /// macOS only: `VZMacHardwareModel.dataRepresentation` from the IPSW the VM was installed from.
     public var hardwareModelURL: URL { url.appendingPathComponent("hardware-model.bin") }
     public var seedURL: URL { url.appendingPathComponent("seed.iso") }
+    /// Whether the bundle has an entry named `seed.iso` (of any type: `verifyInnerFiles` then
+    /// checks it). A Linux VM made from an installer ISO (`VMFactory.createLinuxFromISO`) has none.
+    public var hasSeed: Bool {
+        var info = stat()
+        return lstat(seedURL.path, &info) == 0
+    }
     public var consoleLogURL: URL { url.appendingPathComponent("console.log") }
     public var knownHostsURL: URL { url.appendingPathComponent("known_hosts") }
     /// macOS only: the SSH public key chosen at creation (0600), shown in the "Accesso da
@@ -209,14 +215,19 @@ public struct VMBundle: Sendable {
     }
 
     /// Files the virtual machine of `guest` is built from; see `verifyInnerFiles(for:)`.
-    /// Linux: config, disk, EFI variable store, machine identifier, cloud-init seed. macOS: config,
+    /// Linux: config, disk, EFI variable store, machine identifier, cloud-init seed (except for a
+    /// VM made from an installer ISO that has none). macOS: config,
     /// disk, auxiliary storage, hardware model, machine identifier (no seed, no EFI store).
     /// `state.vzvmsave` is included only when an entry of that name exists (of any type: a symlink
     /// there is caught).
     public func innerFileURLs(for guest: GuestOS) -> [URL] {
         var urls: [URL]
         switch guest {
-        case .linux: urls = [configURL, diskURL, nvramURL, machineIdentifierURL, seedURL]
+        case .linux:
+            urls = [configURL, diskURL, nvramURL, machineIdentifierURL]
+            // Only a VM made from an installer ISO may lack the seed; any other missing seed is
+            // refused as before.
+            if hasSeed || (try? readConfig())?.installerISOPath == nil { urls.append(seedURL) }
         case .macos: urls = [configURL, diskURL, auxiliaryStorageURL, hardwareModelURL, machineIdentifierURL]
         }
         var info = stat()

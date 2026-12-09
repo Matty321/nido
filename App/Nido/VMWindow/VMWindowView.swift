@@ -154,6 +154,18 @@ struct VMWindowView: View {
             .animation(.default, value: model.rollbackBanner)
             .allowsHitTesting(false)
         }
+        .overlay(alignment: .bottom) {
+            // Edit › Send / Copy clipboard: what happened, for a few seconds.
+            if let message = model.clipboardMessage {
+                NidoNotice(kind: .info, verbatim: message, identifier: "clipboard-notice")
+                    .padding(Theme.Space.l)
+                    .task(id: message) {
+                        try? await Task.sleep(for: .seconds(5))
+                        if model.clipboardMessage == message { model.dismissClipboardMessage() }
+                    }
+            }
+        }
+        .focusedSceneValue(\.vmWindow, model)
         .background(Theme.Color.surface)
         .ignoresSafeArea(.container, edges: .top)
         .background(WindowAccessor(bridge: window))

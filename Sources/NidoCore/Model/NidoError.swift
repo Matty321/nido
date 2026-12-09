@@ -131,6 +131,8 @@ public enum NidoError: Error, Equatable, Sendable {
     /// gvproxy did not start (or is not the expected binary) for a controlled VM (the reason,
     /// localized): the VM has no network.
     case controlledNetworkUnavailable(String)
+    /// A port forward of `config.json` Nido refuses (the reason, localized; see `PortForward.validate`).
+    case invalidPortForward(String)
     /// SSH to a controlled-network VM whose `gvproxy` is gone (`ssh-forward.json` names a PID that
     /// is dead or not a `gvproxy`): the VM has no network until it is restarted.
     case controlledNetworkInterrupted

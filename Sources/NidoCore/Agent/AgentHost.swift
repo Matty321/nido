@@ -79,6 +79,59 @@ public enum AgentHost {
         }
     }
 
+    /// The most UTF-8 bytes of text the Edit menu moves either way (Nido Agent's limit, 1 MiB).
+    public static let maxClipboardBytes = AgentProtocol.maxClipboardBytes
+
+    /// Edit › Copy VM Clipboard to Mac: the text on the guest's clipboard through Nido Agent,
+    /// straight over `session`'s vsock (the VM's owner only, as `setClipboard`). A concealed item
+    /// is refused by the helper; Nido Agent 1.0.7 and older answer `badRequest`. The text is
+    /// never logged.
+    @MainActor
+    public static func readClipboard(session: VMSession) async -> AgentAnswer {
+        let client = AgentClient(channel: VsockGuestChannel(session: session))
+        return await readClipboard(perform: { request throws(AgentFailure) in try await client.perform(request) })
+    }
+
+    /// `readClipboard` with the helper injected: the answer carries `clipboard` and `truncated`,
+    /// cleaned like every answer the guest can write in (cut at `maxClipboardBytes`).
+    static func readClipboard(
+        perform: @Sendable (AgentRequest) async throws(AgentFailure) -> (AgentReply, Data?)
+    ) async -> AgentAnswer {
+        do {
+            let (reply, _) = try await perform(AgentRequest(action: .readClipboard))
+            var answer = AgentAnswer(ok: reply.ok, error: reply.error, message: reply.message)
+            answer.clipboard = reply.clipboard
+            answer.truncated = reply.truncated
+            return answer.cleaned
+        } catch {
+            return AgentAnswer.failure(error.code, error.message).cleaned
+        }
+    }
+
+    /// Edit › Send Mac Clipboard to VM: `text` on the guest's clipboard as plain text (not
+    /// concealed, never cleared), through Nido Agent over `session`'s vsock. Empty text or more
+    /// than `maxClipboardBytes` is refused here (`badRequest`) and never sent.
+    @MainActor
+    public static func writeClipboard(_ text: String, session: VMSession) async -> AgentAnswer {
+        let client = AgentClient(channel: VsockGuestChannel(session: session))
+        return await writeClipboard(text, perform: { request throws(AgentFailure) in try await client.perform(request) })
+    }
+
+    /// `writeClipboard` with the helper injected.
+    static func writeClipboard(
+        _ text: String, perform: @Sendable (AgentRequest) async throws(AgentFailure) -> (AgentReply, Data?)
+    ) async -> AgentAnswer {
+        guard (1...maxClipboardBytes).contains(text.utf8.count) else {
+            return AgentAnswer.failure(.badRequest, L10n.string("the text must be 1 byte to 1 MiB"))
+        }
+        do {
+            let (reply, _) = try await perform(AgentRequest(action: .writeClipboard(text: text)))
+            return AgentAnswer(ok: reply.ok, error: reply.error, message: reply.message).cleaned
+        } catch {
+            return AgentAnswer.failure(error.code, error.message).cleaned
+        }
+    }
+
     /// `perform` with `onActivity(true)` before each request and `onActivity(false)` after it,
     /// also when it throws. `status` is not activity: Nido asks it itself (the Agent pane every
     /// 3 s, setup's wait every 2 s), and it neither sees nor touches the guest's screen.

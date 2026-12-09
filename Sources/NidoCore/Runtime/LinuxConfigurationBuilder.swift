@@ -23,25 +23,31 @@ public struct GuestConfiguration {
     public let attachedShareNames: [String]
     /// Whether the Rosetta device is actually attached.
     public let rosettaAttached: Bool
+    /// Whether the installer ISO's USB drive is actually attached (`VMConfig.installerISOPath`).
+    public let installerAttached: Bool
     /// The relay of a controlled network (`VMConfig.controlledNetwork`), already running; nil on
     /// Apple's NAT. Whoever keeps the configuration shuts it down when the machine is gone.
     public let egressRelay: EgressRelay?
 
     public init(
         configuration: VZVirtualMachineConfiguration, warnings: [String],
-        attachedShareNames: [String] = [], rosettaAttached: Bool = false, egressRelay: EgressRelay? = nil
+        attachedShareNames: [String] = [], rosettaAttached: Bool = false, egressRelay: EgressRelay? = nil,
+        installerAttached: Bool = false
     ) {
         self.configuration = configuration
         self.warnings = warnings
         self.attachedShareNames = attachedShareNames
         self.rosettaAttached = rosettaAttached
         self.egressRelay = egressRelay
+        self.installerAttached = installerAttached
     }
 
     /// `VMConfig.effectiveStateHash` of `config` with the devices this configuration attaches:
     /// the hash a state saved from a machine built from it is stored with.
     public func stateHash(for config: VMConfig) -> String {
-        config.effectiveStateHash(attachedShareNames: attachedShareNames, rosettaAttached: rosettaAttached)
+        config.effectiveStateHash(
+            attachedShareNames: attachedShareNames, rosettaAttached: rosettaAttached,
+            installerAttached: installerAttached)
     }
 }
 
@@ -116,17 +122,32 @@ public enum LinuxConfigurationBuilder {
 
         // Main disk: host-cached reads/writes, every guest flush still a full sync (`F_FULLFSYNC`).
         // Measurements and decision: docs/DISK-CACHING.md. The seed is read-only and tiny, so the
-        // default attachment is enough.
+        // default attachment is enough. A VM made from an installer ISO has no seed.
         let disk = try VZDiskImageStorageDeviceAttachment(
             url: bundle.diskURL, readOnly: false, cachingMode: .cached, synchronizationMode: .full)
-        let seed = try VZDiskImageStorageDeviceAttachment(url: bundle.seedURL, readOnly: true)
-        configuration.storageDevices = [
-            VZVirtioBlockDeviceConfiguration(attachment: disk),
-            VZVirtioBlockDeviceConfiguration(attachment: seed),
-        ]
+        var storage: [VZStorageDeviceConfiguration] = [VZVirtioBlockDeviceConfiguration(attachment: disk)]
+        if bundle.hasSeed {
+            let seed = try VZDiskImageStorageDeviceAttachment(url: bundle.seedURL, readOnly: true)
+            storage.append(VZVirtioBlockDeviceConfiguration(attachment: seed))
+        }
+        // The installer ISO, read-only, after the disk: once the system is installed, the
+        // firmware boots it from the disk. An ISO gone from the Mac is left out with a warning.
+        var installerWarnings: [String] = []
+        var installerAttached = false
+        if let iso = config.installerISOPath {
+            if InstallerMedia.isRegularFile(iso) {
+                let attachment = try VZDiskImageStorageDeviceAttachment(url: URL(fileURLWithPath: iso), readOnly: true)
+                storage.append(VZUSBMassStorageDeviceConfiguration(attachment: attachment))
+                installerAttached = true
+            } else {
+                installerWarnings.append(ConsoleSanitizer.escapingControls(L10n.string(
+                    "Installer ISO not found on the Mac (\(iso)): the VM starts without it.")))
+            }
+        }
+        configuration.storageDevices = storage
 
         let network = try networkDevice(bundle: bundle, config: config, mac: mac, egress: egress, started: started)
-        var warnings = network.warnings
+        var warnings = installerWarnings + network.warnings
         let egressRelay = network.relay
         configuration.networkDevices = [network.device]
 
@@ -176,7 +197,8 @@ public enum LinuxConfigurationBuilder {
 
         return GuestConfiguration(
             configuration: configuration, warnings: warnings,
-            attachedShareNames: attachedShareNames, rosettaAttached: rosettaAttached, egressRelay: egressRelay)
+            attachedShareNames: attachedShareNames, rosettaAttached: rosettaAttached, egressRelay: egressRelay,
+            installerAttached: installerAttached)
     }
 
     /// The network device of a guest (Linux or macOS) with the config's MAC address: Apple's NAT,

@@ -315,10 +315,11 @@ final class LibraryModel {
         return "\((vm.distribution ?? .debian13).displayName) · \(vm.architecture.imageLabel)"
     }
 
-    /// The letter of the system tile: "M", "D", "U" (Ubuntu), or "?".
+    /// The letter of the system tile: "M", "D", "U" (Ubuntu), "F" (Fedora), or "?".
     nonisolated static func glyph(of vm: VMSummary) -> String {
         if case .unreadable = vm.status { return "?" }
         if vm.guest == .macos { return "M" }
+        if vm.distribution == .fedora45 { return "F" }
         return vm.distribution?.isUbuntu == true ? "U" : "D"
     }
 

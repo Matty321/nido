@@ -57,7 +57,7 @@ import Testing
     }
 
     @Test func payloadVersionIs160() {
-        #expect(GuestToolsPayload.version == "1.6.0")
+        #expect(GuestToolsPayload.version == "1.6.1")
     }
 
     @Test func payloadHasRuntimeFilesOnly() {

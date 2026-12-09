@@ -16,13 +16,14 @@ private final class Rig {
     private var nextID: UInt16 = 0x100
 
     init(allow: [String], gateway: String = "192.168.66.1", lease: String = "192.168.66.2",
-         mask: String = "255.255.255.0") throws
+         mask: String = "255.255.255.0", forwardedGuestPorts: Set<UInt16> = []) throws
     {
         decision = EgressDecision(policy: EgressPolicy(v: 1, allow: try allow.map(DomainPattern.init)))
         self.gateway = Wire.ip(gateway)
         self.lease = Wire.ip(lease)
         let network = EgressNetwork(
-            gateway: self.gateway, mask: Wire.ip(mask), guestMAC: EgressMAC(bytes: Wire.guestMAC))
+            gateway: self.gateway, mask: Wire.ip(mask), guestMAC: EgressMAC(bytes: Wire.guestMAC),
+            forwardedGuestPorts: forwardedGuestPorts)
         filter = EgressFilter(network: network, decision: decision) { [unowned self] in self.events.append($0) }
     }
 
@@ -594,6 +595,105 @@ private func DottedIP(_ address: UInt32) -> String { DNSLearner.dotted(address) 
         rig.now += EgressFilter.closingTimeout + 1
         rig.filter.sweep(now: rig.now)
         #expect(rig.out(fromGuest(Wire.ack)) == .drop)
+    }
+
+    // MARK: - Port forwards
+
+    /// A forwarded guest port works as port 22: the Mac opens, the guest only answers.
+    @Test func aForwardedPortFromTheHostAndItsRepliesPass() throws {
+        let rig = try Rig(allow: [], forwardedGuestPorts: [80])
+        rig.establish()
+        func fromHost(_ flags: UInt8, sport: UInt16 = 51000) -> [UInt8] {
+            Wire.eth(dst: Wire.guestMAC, src: Wire.gatewayMAC, type: 0x0800, Wire.tcp(
+                src: rig.gateway, dst: rig.lease, sport: sport, dport: 80, flags: flags))
+        }
+        func fromGuest(_ flags: UInt8, dport: UInt16 = 51000) -> [UInt8] {
+            rig.guestIP(dst: "192.168.66.1", Wire.tcp(
+                src: rig.lease, dst: rig.gateway, sport: 80, dport: dport, flags: flags, ack: 2))
+        }
+        #expect(rig.out(fromGuest(Wire.syn)) == .drop)
+        #expect(rig.out(fromGuest(Wire.syn | Wire.ack)) == .drop)
+        #expect(rig.inbound(fromHost(Wire.syn)) != nil)
+        #expect(rig.out(fromGuest(Wire.syn | Wire.ack)) == .forward)
+        #expect(rig.inbound(fromHost(Wire.ack)) != nil)
+        #expect(rig.out(fromGuest(Wire.ack)) == .forward)
+        #expect(rig.out(fromGuest(Wire.syn)) == .drop)
+        #expect(rig.out(fromGuest(Wire.ack, dport: 51001)) == .drop)
+        #expect(rig.inbound(fromHost(Wire.ack, sport: 52000)) == nil)
+        #expect(rig.inbound(fromHost(Wire.rst)) != nil)
+        rig.now += EgressFilter.closingTimeout + 1
+        rig.filter.sweep(now: rig.now)
+        #expect(rig.out(fromGuest(Wire.ack)) == .drop)
+    }
+
+    /// Only the forwarded ports open: another port from the gateway stays closed.
+    @Test func onlyTheForwardedPortsOpen() throws {
+        let rig = try Rig(allow: [], gateway: "192.168.127.1", lease: "192.168.127.2", forwardedGuestPorts: [80])
+        rig.establish()
+        func fromGateway(_ dport: UInt16, sport: UInt16) -> [UInt8] {
+            Wire.eth(dst: Wire.guestMAC, src: Wire.gatewayMAC, type: 0x0800, Wire.tcp(
+                src: rig.gateway, dst: rig.lease, sport: sport, dport: dport, flags: Wire.syn))
+        }
+        #expect(rig.inbound(fromGateway(80, sport: 51000)) != nil)
+        #expect(rig.inbound(fromGateway(22, sport: 51001)) != nil)
+        #expect(rig.inbound(fromGateway(8080, sport: 51002)) == nil)
+        #expect(rig.inbound(fromGateway(443, sport: 51003)) == nil)
+        // Not from anywhere but the gateway.
+        #expect(rig.inbound(rig.remoteTCP("93.184.215.14", 443, dport: 80, flags: Wire.syn)) == nil)
+    }
+
+    /// A connection the Mac opened to one port is never answered from another: the flow is the
+    /// pair of ports.
+    @Test func aReplyComesOnlyFromThePortTheMacOpened() throws {
+        let rig = try Rig(allow: [], forwardedGuestPorts: [80])
+        rig.establish()
+        let ssh = Wire.eth(dst: Wire.guestMAC, src: Wire.gatewayMAC, type: 0x0800, Wire.tcp(
+            src: rig.gateway, dst: rig.lease, sport: 51000, dport: 22, flags: Wire.syn))
+        #expect(rig.inbound(ssh) != nil)
+        let fromPort80 = rig.guestIP(dst: "192.168.66.1", Wire.tcp(
+            src: rig.lease, dst: rig.gateway, sport: 80, dport: 51000, flags: Wire.syn | Wire.ack, ack: 2))
+        #expect(rig.out(fromPort80) == .drop)
+        let fromPort22 = rig.guestIP(dst: "192.168.66.1", Wire.tcp(
+            src: rig.lease, dst: rig.gateway, sport: 22, dport: 51000, flags: Wire.syn | Wire.ack, ack: 2))
+        #expect(rig.out(fromPort22) == .forward)
+    }
+
+    /// Many connections to a forwarded port never push out an SSH session: each guest port has
+    /// its own budget of flows.
+    @Test func forwardedFlowsNeverEvictSSH() throws {
+        let rig = try Rig(allow: [], forwardedGuestPorts: [80])
+        rig.establish()
+        func syn(_ dport: UInt16, sport: UInt16) -> [UInt8] {
+            Wire.eth(dst: Wire.guestMAC, src: Wire.gatewayMAC, type: 0x0800, Wire.tcp(
+                src: rig.gateway, dst: rig.lease, sport: sport, dport: dport, flags: Wire.syn))
+        }
+        #expect(rig.inbound(syn(22, sport: 50000)) != nil)
+        for k in 0..<(EgressFilter.maxHostFlows + 10) {
+            rig.now += 1
+            #expect(rig.inbound(syn(80, sport: UInt16(51000 + k))) != nil)
+        }
+        let sshReply = rig.guestIP(dst: "192.168.66.1", Wire.tcp(
+            src: rig.lease, dst: rig.gateway, sport: 22, dport: 50000, flags: Wire.syn | Wire.ack, ack: 2))
+        #expect(rig.out(sshReply) == .forward)
+    }
+
+    /// From a forwarded port the guest reaches neither gvproxy's API on the gateway nor the Mac's
+    /// loopback behind 192.168.127.254.
+    @Test func aForwardedPortReachesNeitherTheAPINorTheMac() throws {
+        let rig = try Rig(allow: [], gateway: "192.168.127.1", lease: "192.168.127.2", forwardedGuestPorts: [80])
+        rig.establish()
+        #expect(rig.out(rig.guestTCP("192.168.127.1", 80, sport: 80)) == .drop)
+        #expect(rig.out(rig.guestTCP("192.168.127.1", 80, sport: 80, flags: Wire.syn | Wire.ack)) == .drop)
+        #expect(rig.out(rig.guestTCP("192.168.127.254", 8080, sport: 80, flags: Wire.ack)) == .drop)
+    }
+
+    /// A forwarded port opens nothing toward the Internet: from port 80 the guest still reaches
+    /// only allowed names.
+    @Test func aForwardedPortOpensNoDomain() throws {
+        let rig = try Rig(allow: [], forwardedGuestPorts: [80])
+        rig.establish()
+        #expect(rig.out(rig.guestTCP("93.184.215.14", 443, sport: 80)) == .drop)
+        #expect(rig.out(rig.guestTCP("93.184.215.14", 51000, sport: 80, flags: Wire.syn | Wire.ack)) == .drop)
     }
 
     @Test func unsolicitedInboundIsDropped() throws {

@@ -2,23 +2,29 @@
 import Foundation
 
 /// The uplink side of a controlled VM (gvproxy): the gateway (on the uplink subnet, which also
-/// serves DHCP and DNS), the subnet mask, and the guest's Ethernet address.
+/// serves DHCP and DNS), the subnet mask, the guest's Ethernet address, and the guest ports the
+/// Mac may open a TCP connection to besides SSH (`VMConfig.portForwards`).
 public struct EgressNetwork: Equatable, Sendable {
     /// IPv4 address of the gateway (host order).
     public let gateway: UInt32
     /// Subnet mask (host order).
     public let mask: UInt32
     public let guestMAC: EgressMAC
+    /// The guest's TCP ports gvproxy forwards from the Mac's loopback, besides 22.
+    public let forwardedGuestPorts: Set<UInt16>
 
-    public init(gateway: UInt32, mask: UInt32, guestMAC: EgressMAC) {
+    public init(gateway: UInt32, mask: UInt32, guestMAC: EgressMAC, forwardedGuestPorts: Set<UInt16> = []) {
         self.gateway = gateway
         self.mask = mask
         self.guestMAC = guestMAC
+        self.forwardedGuestPorts = forwardedGuestPorts
     }
 
     var subnet: UInt32 { gateway & mask }
     var subnetBroadcast: UInt32 { subnet | ~mask }
     func contains(_ address: UInt32) -> Bool { address & mask == subnet }
+    /// True for a guest TCP port the Mac may connect to through gvproxy: SSH or a forwarded one.
+    func opensToHost(_ guestPort: UInt16) -> Bool { guestPort == 22 || forwardedGuestPorts.contains(guestPort) }
 }
 
 /// Why the relay dropped a guest frame.
@@ -33,7 +39,7 @@ public enum EgressDenial: Hashable, Sendable {
     /// DNS (53) or DNS over TLS (853) to anything else than the relay's resolver.
     case dnsBypass
     /// Traffic to the uplink subnet (the Mac included) other than DHCP, the relay's DNS and the
-    /// replies of an SSH connection opened by the Mac.
+    /// replies of a connection the Mac opened to SSH or to a forwarded port.
     case hostSubnet
     /// Multicast or broadcast.
     case broadcast
@@ -147,7 +153,8 @@ public struct EgressEvent: Hashable, Sendable {
 /// - DHCP to the gateway or broadcast, for the guest's own hardware address;
 /// - DNS (UDP 53) to the gateway: an allowed name is forwarded as is and remembered, any other
 ///   gets a synthesized NXDOMAIN with a short negative TTL;
-/// - the replies of an SSH connection the Mac opened to the guest's port 22;
+/// - the replies of a TCP connection the Mac opened to the guest's port 22 or to a forwarded port
+///   (`EgressNetwork.forwardedGuestPorts`), from the port the Mac opened;
 /// - TCP/UDP to an address outside the uplink subnet that `EgressDecision` allows (learned for an
 ///   allowed name), except DNS and DNS over TLS; the flow is then remembered until it closes or
 ///   idles out, or its domain is removed from the list;
@@ -156,8 +163,8 @@ public struct EgressEvent: Hashable, Sendable {
 ///
 /// Uplink → guest (`inbound`): only frames for the guest's MAC (or broadcast DHCP), and of these
 /// only DHCP and ARP from the gateway, answers to the DNS queries the relay forwarded (matching
-/// transaction id, port and question; their A records are learned and TTLs clamped), SSH from
-/// the Mac, and packets of open allowed flows.
+/// transaction id, port and question; their A records are learned and TTLs clamped), TCP from
+/// the Mac to port 22 or a forwarded port, and packets of open allowed flows.
 final class EgressFilter {
     enum Outbound: Equatable {
         case forward
@@ -232,6 +239,8 @@ final class EgressFilter {
     /// Life of a forwarded DNS query waiting for its answer.
     static let queryTimeout: TimeInterval = 10
     static let maxPendingQueries = 256
+    /// Most connections the Mac keeps open to one guest port (22 or a forwarded one): the oldest of
+    /// that port goes first, so a burst on a forwarded port never pushes out an SSH session.
     static let maxHostFlows = 64
 
     let network: EgressNetwork
@@ -287,6 +296,12 @@ final class EgressFilter {
         let since: Date
     }
 
+    /// A connection the Mac opened: the guest port it opened (22 or forwarded) and the Mac's port.
+    private struct HostFlowKey: Hashable {
+        let guestPort: UInt16
+        let hostPort: UInt16
+    }
+
     private struct HostFlow {
         var lastSeen: Date
         /// Sequence number of the Mac's SYN: the guest's SYN+ACK must acknowledge it.
@@ -327,8 +342,8 @@ final class EgressFilter {
     private var flows: [FlowKey: Flow] = [:]
     /// TCP flows cut by a policy change: the guest's segments on them get a reset.
     private var cutFlows: [FlowKey: CutMark] = [:]
-    /// SSH connections opened by the Mac, by the Mac's port.
-    private var hostFlows: [UInt16: HostFlow] = [:]
+    /// Connections opened by the Mac to SSH or a forwarded port, by guest port and Mac port.
+    private var hostFlows: [HostFlowKey: HostFlow] = [:]
     private var pending: [PendingKey: Pending] = [:]
     /// CNAME targets of allowed names, learned only from answers to forwarded queries: while
     /// live, the guest may ask them directly (its resolver does when it keeps a CNAME longer
@@ -487,7 +502,9 @@ final class EgressFilter {
         guard f.mac(0) == gatewayMAC else { return deny(.spoofed, now: now) }
         if ip.dst == network.gateway {
             if ip.proto == 17, let ports, ports.dst == 53 { return dnsQuery(f, ip: ip, sport: ports.src, now: now) }
-            if ip.proto == 6, let ports, ports.src == 22, ip.l4Length >= 20, sshReply(f, ip: ip, hostPort: ports.dst, now: now) {
+            if ip.proto == 6, let ports, network.opensToHost(ports.src), ip.l4Length >= 20,
+                hostReply(f, ip: ip, key: HostFlowKey(guestPort: ports.src, hostPort: ports.dst), now: now)
+            {
                 return .forward
             }
             return deny(.hostSubnet, proto: proto, ip: DNSLearner.dotted(ip.dst), port: ports?.dst, now: now)
@@ -644,18 +661,18 @@ final class EgressFilter {
         return .forward
     }
 
-    /// A guest segment from port 22 to the Mac: passes only for a connection the Mac opened.
-    /// Never a SYN alone; a SYN+ACK only while the Mac's SYN is unanswered, acknowledging it.
-    /// A closing connection is not kept alive by the guest.
-    private func sshReply(_ f: ByteView, ip: IPv4, hostPort: UInt16, now: Date) -> Bool {
+    /// A guest segment from port 22 or a forwarded port to the Mac: passes only for a connection
+    /// the Mac opened to that same guest port. Never a SYN alone; a SYN+ACK only while the Mac's
+    /// SYN is unanswered, acknowledging it. A closing connection is not kept alive by the guest.
+    private func hostReply(_ f: ByteView, ip: IPv4, key: HostFlowKey, now: Date) -> Bool {
         let flags = ip.tcpFlags(f)
-        guard var flow = hostFlows[hostPort], flags & 0x02 == 0 || flags & 0x10 != 0 else { return false }
+        guard var flow = hostFlows[key], flags & 0x02 == 0 || flags & 0x10 != 0 else { return false }
         if flags & 0x02 != 0 {
             guard !flow.established, f.u32(ip.l4 + 8) == flow.hostSequence &+ 1 else { return false }
         }
         if !flow.closing { flow.lastSeen = now }
         if flags & 0x05 != 0 { flow.closing = true }
-        hostFlows[hostPort] = flow
+        hostFlows[key] = flow
         return true
     }
 
@@ -770,7 +787,9 @@ final class EgressFilter {
         guard let ports = ip.ports(f) else { return false }
         if ip.src == network.gateway {
             if ip.proto == 17, ports.src == 53 { return dnsAnswer(f, ip: ip, guestPort: ports.dst, now: now) }
-            if ip.proto == 6, ports.dst == 22, ip.l4Length >= 20 { return sshFromHost(f, ip: ip, hostPort: ports.src, now: now) }
+            if ip.proto == 6, network.opensToHost(ports.dst), ip.l4Length >= 20 {
+                return hostConnectionIn(f, ip: ip, key: HostFlowKey(guestPort: ports.dst, hostPort: ports.src), now: now)
+            }
             return false
         }
         guard !network.contains(ip.src) else { return false }
@@ -826,22 +845,27 @@ final class EgressFilter {
             && address != network.subnetBroadcast
     }
 
-    private func sshFromHost(_ f: ByteView, ip: IPv4, hostPort: UInt16, now: Date) -> Bool {
+    /// A segment of the Mac (through gvproxy) to the guest's port 22 or a forwarded port: a SYN
+    /// opens the flow, anything else passes only on a flow already open.
+    private func hostConnectionIn(_ f: ByteView, ip: IPv4, key: HostFlowKey, now: Date) -> Bool {
         let flags = ip.tcpFlags(f)
         if flags & 0x02 != 0, flags & 0x10 == 0 {
-            if hostFlows[hostPort] == nil, hostFlows.count >= Self.maxHostFlows,
-                let oldest = hostFlows.min(by: { $0.value.lastSeen < $1.value.lastSeen })?.key
-            {
-                hostFlows[oldest] = nil
+            if hostFlows[key] == nil {
+                let samePort = hostFlows.filter { $0.key.guestPort == key.guestPort }
+                if samePort.count >= Self.maxHostFlows,
+                    let oldest = samePort.min(by: { $0.value.lastSeen < $1.value.lastSeen })?.key
+                {
+                    hostFlows[oldest] = nil
+                }
             }
-            hostFlows[hostPort] = HostFlow(lastSeen: now, hostSequence: f.u32(ip.l4 + 4))
+            hostFlows[key] = HostFlow(lastSeen: now, hostSequence: f.u32(ip.l4 + 4))
             return true
         }
-        guard var flow = hostFlows[hostPort] else { return false }
+        guard var flow = hostFlows[key] else { return false }
         if flags & 0x10 != 0 { flow.established = true }
         if !flow.closing { flow.lastSeen = now }
         if flags & 0x05 != 0 { flow.closing = true }
-        hostFlows[hostPort] = flow
+        hostFlows[key] = flow
         return true
     }
 

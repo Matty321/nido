@@ -25,6 +25,8 @@ public enum GuestCommand: Equatable, Sendable {
     /// in a VM created before them and runs `update-grub` and `sysctl --system`: a constant
     /// script, idempotent, only when the user asks for it (never automatically).
     case applyPanicSettings
+    /// The same for a Fedora VM (`GuestPanicSettings.fedoraApplyScript`: grubby, no update-grub).
+    case applyFedoraPanicSettings
     /// Turns off the guest's background requests (`GuestBackgroundRequests`): apt's SRV lookups,
     /// and on Ubuntu snapd, motd-news, Ubuntu Pro, apt news, pollinate and the release check.
     /// A constant script, idempotent, only when the user asks for it.
@@ -126,6 +128,8 @@ public enum GuestCommand: Equatable, Sendable {
             return ["cat", "/opt/nido-guest-tools/VERSION"]
         case .applyPanicSettings:
             return ["sudo", "-n", "/bin/sh", "-c", GuestPanicSettings.applyScript]
+        case .applyFedoraPanicSettings:
+            return ["sudo", "-n", "/bin/sh", "-c", GuestPanicSettings.fedoraApplyScript]
         case .quietBackground(let ubuntu):
             return ["sudo", "-n", "/bin/sh", "-c", GuestBackgroundRequests.applyScript(ubuntu: ubuntu)]
         case .installMacAgent:

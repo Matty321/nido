@@ -31,6 +31,45 @@ struct VMSettingsModelTests {
         return (try VMBundle.create(config: config, paths: NidoPaths(root: root)), root)
     }
 
+    /// Clipboard sharing: off for a new VM, one switch per macOS VM written to `config.json`,
+    /// off again at any time (the VM running too: it changes nothing of the machine).
+    @Test func clipboardSharingSwitchesPerMacVM() async throws {
+        let (bundle, root) = try makeMacBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try VMSettingsModel(bundle: bundle)
+        #expect(model.showsClipboardSharing)
+        #expect(!model.clipboardSharing)
+        #expect(try bundle.readConfig().clipboardSharing == false)
+
+        #expect(await model.setClipboardSharing(true))
+        #expect(model.clipboardSharing)
+        #expect(try bundle.readConfig().clipboardSharing == true)
+        #expect(String(decoding: try Data(contentsOf: bundle.configURL), as: UTF8.self)
+            .contains("\"clipboardSharing\" : true"))
+
+        let lock = try BundleLock.acquire(bundle, owner: .cli)
+        defer { lock.release() }
+        #expect(await model.setClipboardSharing(false))
+        #expect(!model.clipboardSharing)
+        #expect(try bundle.readConfig().clipboardSharing == false)
+        #expect(String(decoding: try Data(contentsOf: bundle.configURL), as: UTF8.self)
+            .contains("\"clipboardSharing\" : false"))
+    }
+
+    @Test func clipboardSharingIsNotForLinuxOrTemplates() async throws {
+        let (bundle, root) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try VMSettingsModel(bundle: bundle)
+        #expect(!model.showsClipboardSharing)
+        #expect(!(await model.setClipboardSharing(true)))
+        #expect(try bundle.readConfig().clipboardSharing == false)
+
+        let (mac, macRoot) = try makeMacBundle()
+        defer { try? FileManager.default.removeItem(at: macRoot) }
+        try mac.updateConfig { $0.isTemplate = true }
+        #expect(!(try VMSettingsModel(bundle: mac)).showsClipboardSharing)
+    }
+
     @Test func rosettaHiddenOnIntel() throws {
         let (bundle, root) = try makeBundle()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -705,8 +744,8 @@ final class FakeGuestToolsServices: GuestToolsServicing {
         return .installed
     }
 
-    func applyPanicSettings(on bundle: VMBundle) async throws {
-        state.withLock { $0.calls.append("panic") }
+    func applyPanicSettings(on bundle: VMBundle, fedora: Bool) async throws {
+        state.withLock { $0.calls.append(fedora ? "panic-fedora" : "panic") }
     }
 
     func quietBackground(on bundle: VMBundle, ubuntu: Bool) async throws {
@@ -861,12 +900,28 @@ struct VMSettingsLiveTests {
         #expect(tools.quietNote.contains("Ubuntu Pro"))
         await tools.quietBackground()
         #expect(services.calls.last == "quiet-ubuntu")
+        #expect(tools.offersQuieting)
+
+        // Fedora: grubby instead of update-grub; nothing of apt to turn off.
+        try bundle.updateConfig { $0.distribution = .fedora45 }
+        await tools.load()
+        #expect(tools.isFedora && !tools.isUbuntu)
+        #expect(!tools.offersQuieting)
+        await tools.applyPanicSettings()
+        #expect(services.calls.last == "panic-fedora")
+        // From an installer ISO: no known distribution, nothing of apt to turn off.
+        try bundle.updateConfig { $0.distribution = nil; $0.installerISOPath = "/Users/Shared/x.iso" }
+        await tools.load()
+        #expect(!tools.offersQuieting && !tools.isFedora && !tools.isUbuntu)
+        try bundle.updateConfig { $0.installerISOPath = nil }
+        try bundle.updateConfig { $0.distribution = .ubuntu2604 }
+        await tools.load()
 
         // Stopped: explained, nothing run.
         running.on = false
         await tools.quietBackground()
         #expect(tools.failure?.title == "Avvia debian-13 per spegnere le richieste di sfondo.")
-        #expect(services.calls.count == 4)
+        #expect(services.calls.count == 5)
     }
 
     /// A VM created before 0.7.4: the Rete view suggests "Spegni" until it is done or declined,

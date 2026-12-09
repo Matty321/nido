@@ -10,7 +10,7 @@ The name stands for **N**ative **I**solated, **D**efault **O**ffline. *Nido* is 
 
 ## What Nido does
 
-- **Linux VMs from official cloud images**: Debian 13, Ubuntu Server 26.04 LTS and 24.04 LTS, for arm64 (amd64 on Intel Macs). Nido downloads them only from the projects’ official sources and verifies them before use (SHA-512 for Debian, SHA-256 and Ubuntu’s signature for Ubuntu). You can also start from a local disk image, raw or qcow2.
+- **Linux VMs from official cloud images**: Debian 13, Ubuntu Server 26.04 LTS and 24.04 LTS, for arm64 (amd64 on Intel Macs), and Fedora 45 Cloud on Apple silicon. Nido downloads them only from the projects’ official sources and verifies them before use (SHA-512 for Debian, SHA-256 and the project’s signature for Ubuntu and Fedora). You can also start from a local disk image, raw or qcow2, or boot any distribution’s installer ISO (`nido create <name> --iso <file>`).
 - **macOS VMs from an IPSW file**, yours or downloaded from Apple when you ask. Nido never changes or moves a file you chose, and downloads macOS from Apple only when you ask. Installation takes 4 to 20 minutes.
 - **Snapshots, suspend, clones and templates**: go back to an earlier state, pick up a suspended VM where you left it, copy a stopped VM in an instant, or save one as a template for new VMs.
 - **Shared folders and Rosetta**: share a Mac folder with a VM, read only unless you choose otherwise, and run x86_64 programs in Linux VMs with Rosetta.
@@ -127,4 +127,4 @@ The app ends up in `App/build/Build/Products/Release/Nido.app`; copy it to the A
 
 ## License
 
-Nido is free software under the Apache License 2.0: see [LICENSE](LICENSE). It includes `gvproxy` from the gvisor-tap-vsock project (Apache-2.0), whose license and notice ship inside the app, and it uses Sparkle (MIT) and swift-argument-parser (Apache-2.0). The Debian swirl on Debian VMs is the [Debian Open Use Logo](https://www.debian.org/logos/) (Copyright © 1999 Software in the Public Interest, Inc., and others; LGPL-3.0-or-later or CC-BY-SA-3.0). Apple, macOS, Debian and Ubuntu are trademarks of their owners; Nido isn’t affiliated with them.
+Nido is free software under the Apache License 2.0: see [LICENSE](LICENSE). It includes `gvproxy` from the gvisor-tap-vsock project (Apache-2.0), whose license and notice ship inside the app, and it uses Sparkle (MIT) and swift-argument-parser (Apache-2.0). The Debian swirl on Debian VMs is the [Debian Open Use Logo](https://www.debian.org/logos/) (Copyright © 1999 Software in the Public Interest, Inc., and others; LGPL-3.0-or-later or CC-BY-SA-3.0). Apple, macOS, Debian, Ubuntu and Fedora are trademarks of their owners; Nido isn’t affiliated with them.

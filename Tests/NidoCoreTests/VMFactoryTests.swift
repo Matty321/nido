@@ -257,6 +257,76 @@ extension VMFactoryTests {
         #expect(userData.contains(UbuntuQuiet.bootCommand))
     }
 
+    /// Fedora: chronyd pinned to the time server, dnf on the fixed mirror, the Fedora base list,
+    /// nothing of apt or Ubuntu.
+    @Test func fedoraSeedAndBaseList() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        var request = try env.request(disk: 4 * mib)
+        request.distribution = .fedora45
+        let recorder = NetworkConfigRecorder()
+        let bundle = try VMFactory(paths: env.paths, runner: recorder, host: .appleSilicon).createLinux(request)
+        #expect(try bundle.readConfig().distribution == .fedora45)
+        #expect(EgressPolicyStore.load(bundle: bundle) == EgressPolicy.fedoraBase)
+        #expect(EgressPolicy.fedoraBase.allow.map(\.description) == [
+            "mirrors.kernel.org", "registry.ollama.ai",
+            "dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com", "time.cloudflare.com",
+        ])
+        #expect(EgressPolicy.base(for: .fedora45) == EgressPolicy.fedoraBase)
+        #expect(!EgressPolicy.fedoraBase.allows("mirrors.fedoraproject.org"))
+        let userData = try #require(recorder.userData)
+        #expect(userData.contains(GuestTimeSync.fedoraChronyHoldBootCommand))
+        #expect(userData.contains("[systemctl, restart, chronyd.service]"))
+        #expect(userData.contains(FedoraRepos.path))
+        #expect(!userData.contains("timesyncd"))
+        #expect(!userData.contains(UbuntuQuiet.bootCommand))
+        #expect(!userData.contains("/etc/apt"))
+    }
+
+    /// `nido create --iso`: an empty sparse disk, no cloud-init seed, no key, no Guest Tools, a
+    /// controlled network with nothing allowed; the ISO's real path is recorded.
+    @Test func isoVMHasNoSeedAndAnEmptyDisk() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let iso = env.tmp.appendingPathComponent("installer.iso")
+        try Data(repeating: 0xCD, count: 4096).write(to: iso)
+        let link = env.tmp.appendingPathComponent("link.iso")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: iso)
+        let bundle = try VMFactory(paths: env.paths, runner: SeedRunner(status: 0), host: .appleSilicon)
+            .createLinuxFromISO(ISOVMRequest(
+                name: try VMName("inst"), iso: link, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 8 * mib))
+        #expect(!FileManager.default.fileExists(atPath: bundle.seedURL.path))
+        let config = try bundle.readConfig()
+        #expect(config.installerISOPath == (try InstallerMedia.resolve(iso)).path)
+        #expect(config.installerISOPath?.hasSuffix("/installer.iso") == true)
+        #expect(config.guest == .linux && config.controlledNetwork == true)
+        #expect(config.sshPublicKeyPath == nil && config.provisioning == nil && config.guestToolsVersion == nil)
+        #expect(!config.guestMountsSharedFolders && !config.guestRegistersRosetta)
+        #expect(config.linuxDistribution == nil)
+        #expect(EgressPolicyStore.load(bundle: bundle) == EgressPolicy.empty)
+        let attrs = try FileManager.default.attributesOfItem(atPath: bundle.diskURL.path)
+        #expect((attrs[.size] as? NSNumber)?.uint64Value == 8 * mib)
+        #expect(try mode(bundle.diskURL) == 0o600)
+        #expect(try Data(contentsOf: bundle.diskURL).allSatisfy { $0 == 0 })
+        try bundle.verifyInnerFiles(for: .linux)
+    }
+
+    @Test func isoMustBeAnExistingFile() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let factory = VMFactory(paths: env.paths, runner: SeedRunner(status: 0), host: .appleSilicon)
+        let missing = env.tmp.appendingPathComponent("missing.iso")
+        #expect(throws: NidoError.notFound(missing.path)) {
+            _ = try factory.createLinuxFromISO(ISOVMRequest(
+                name: try VMName("inst"), iso: missing, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 8 * mib))
+        }
+        #expect(throws: NidoError.notFound(env.tmp.path)) {
+            _ = try factory.createLinuxFromISO(ISOVMRequest(
+                name: try VMName("inst"), iso: env.tmp, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 8 * mib))
+        }
+        #expect(!FileManager.default.fileExists(atPath: env.paths.root.appendingPathComponent("inst.nidovm").path))
+    }
+
     /// The disk is compared with the qcow2's virtual size, not with its file size.
     @Test func qcow2DiskSmallerThanVirtualSizeIsRejectedWithoutBundle() throws {
         let env = try Env()

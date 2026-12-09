@@ -73,6 +73,20 @@ private func mode(_ url: URL) throws -> Int {
 private struct InjectedFailure: Error {}
 
 @Suite(.enabled(if: hasHdiutil)) struct VMClonerTests {
+    /// A VM from an ISO has no seed: its clone has none either and keeps the ISO.
+    @Test func cloneOfISOVMHasNoSeed() async throws {
+        let env = try CloneEnv()
+        defer { env.cleanup() }
+        let iso = env.tmp.appendingPathComponent("installer.iso")
+        try Data(count: 4096).write(to: iso)
+        let source = try VMFactory(paths: env.paths, runner: SystemProcessRunner()).createLinuxFromISO(
+            ISOVMRequest(name: try VMName("inst"), iso: iso, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 4 * mib))
+        let clone = try await env.cloner().clone(try VMName("inst"), as: try VMName("copia"), owner: .cli)
+        #expect(!FileManager.default.fileExists(atPath: clone.seedURL.path))
+        #expect(try clone.readConfig().installerISOPath == (try source.readConfig().installerISOPath))
+        try clone.verifyInnerFiles(for: .linux)
+    }
+
     @Test func cloneKeepsArchitecture() async throws {
         let env = try CloneEnv()
         defer { env.cleanup() }
@@ -141,6 +155,18 @@ private struct InjectedFailure: Error {}
 
         #expect(try clone.readConfig().agentAccess == nil)
         #expect(try env.source.readConfig().agentAccess == true)
+    }
+
+    /// Two VMs can't listen on the same Mac port: a clone starts without forwards.
+    @Test func cloneHasNoPortForwards() async throws {
+        let env = try CloneEnv()
+        defer { env.cleanup() }
+        _ = try env.source.updateConfig { $0.portForwards = [PortForward(hostPort: 8080, guestPort: 80)] }
+
+        let clone = try await env.cloner().clone(try VMName("sorgente"), as: try VMName("copia"), owner: .cli)
+
+        #expect(try clone.readConfig().portForwards.isEmpty)
+        #expect(try env.source.readConfig().portForwards == [PortForward(hostPort: 8080, guestPort: 80)])
     }
 
     @Test func cloneOfADisposableIsNotDisposable() async throws {

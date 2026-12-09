@@ -10,7 +10,7 @@ struct NetCommand: ParsableCommand {
         commandName: "net",
         abstract: L10n.string("Manage a VM’s controlled network: allowed domains and connection log."),
         discussion: L10n.string("Changes apply within seconds, even while the VM is running. Adding a domain asks for Touch ID or the Mac password; removing one doesn’t."),
-        subcommands: [List.self, Log.self, Allow.self, Deny.self, Reset.self]
+        subcommands: [List.self, Log.self, Allow.self, Deny.self, Reset.self, Forward.self]
     )
 
     /// Touch ID can be asked only from a terminal someone is using.
@@ -93,6 +93,56 @@ struct NetCommand: ParsableCommand {
             print(try await CLISupport.netReset(
                 vm: vm, paths: try CLISupport.preparedPaths(), interactive: NetCommand.isInteractive,
                 confirm: Terminal.confirm, authenticator: LocalOwnerAuthenticator()))
+        }
+    }
+    struct Forward: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            commandName: "forward",
+            abstract: L10n.string("Manage a VM’s port forwards: guest ports the Mac reaches on 127.0.0.1."),
+            discussion: L10n.string("Forwards apply only on the controlled network and change only while the VM is stopped."),
+            subcommands: [List.self, Add.self, Remove.self]
+        )
+
+        struct List: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "list", abstract: L10n.string("List a VM’s port forwards."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            func run() throws {
+                print(try CLISupport.netForwardList(vm: vm, paths: try CLISupport.preparedPaths()))
+            }
+        }
+
+        struct Add: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "add", abstract: L10n.string("Forward a Mac port on 127.0.0.1 to a port of a stopped VM."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            @Argument(help: ArgumentHelp(L10n.string("Mac port and guest port, for example 8080:80 (Mac ports from 1024).")))
+            var ports: String
+
+            func run() throws {
+                print(try CLISupport.netForwardAdd(vm: vm, spec: ports, paths: try CLISupport.preparedPaths()))
+            }
+        }
+
+        struct Remove: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "remove", abstract: L10n.string("Stop forwarding a Mac port to a stopped VM."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            @Argument(help: ArgumentHelp(L10n.string("Mac port of the forward, as in nido net forward list.")))
+            var macPort: String
+
+            func run() throws {
+                print(try CLISupport.netForwardRemove(vm: vm, macPort: macPort, paths: try CLISupport.preparedPaths()))
+            }
         }
     }
 }

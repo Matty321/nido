@@ -283,6 +283,74 @@ import Virtualization
         #expect(config.stateHash() != off)
     }
 
+    /// `--iso`: the key only when there is an ISO; the attached drive changes the machine.
+    @Test func installerISORoundTripsAndChangesTheStateHash() throws {
+        var config = try makeConfig()
+        let hash = config.stateHash()
+        #expect(!String(decoding: try config.encoded(), as: UTF8.self).contains("installerISO"))
+        config.installerISOPath = "/Users/Shared/debian.iso"
+        let written = String(decoding: try config.encoded(), as: UTF8.self)
+        #expect(written.contains(#""installerISO" : "\/Users\/Shared\/debian.iso""#)
+            || written.contains(#""installerISO" : "/Users/Shared/debian.iso""#))
+        #expect(try VMConfig.decode(try config.encoded()).installerISOPath == "/Users/Shared/debian.iso")
+        #expect(config.stateHash() == hash)  // the path alone: not attached
+        #expect(config.effectiveStateHash(attachedShareNames: [], rosettaAttached: false, installerAttached: true) != hash)
+        #expect(config.effectiveStateHash(attachedShareNames: [], rosettaAttached: false, installerAttached: false) == hash)
+        // A Linux VM from an ISO is of no known distribution.
+        #expect(config.linuxDistribution == nil)
+        config.installerISOPath = nil
+        #expect(config.linuxDistribution == .debian13)
+    }
+
+    /// No forward: the key is never written, so every existing `config.json` stays byte for byte.
+    @Test func portForwardsMissingAreEmpty() throws {
+        let config = try makeConfig()
+        let text = String(decoding: try config.encoded(), as: UTF8.self)
+        #expect(!text.contains("portForwards"))
+        let decoded = try VMConfig.decode(try config.encoded())
+        #expect(decoded.portForwards.isEmpty)
+        #expect(decoded.schemaVersion == VMConfig.currentSchemaVersion)
+    }
+
+    @Test func portForwardsRoundTripOutsideTheStateHash() throws {
+        var config = try makeConfig()
+        let hash = config.stateHash()
+        config.portForwards = [PortForward(hostPort: 8080, guestPort: 80)]
+        let text = String(decoding: try config.encoded(), as: UTF8.self)
+        #expect(text.contains("\"hostPort\" : 8080"))
+        #expect(text.contains("\"guestPort\" : 80"))
+        let decoded = try VMConfig.decode(try config.encoded())
+        #expect(decoded.portForwards == [PortForward(hostPort: 8080, guestPort: 80)])
+        #expect(decoded.schemaVersion == VMConfig.currentSchemaVersion)
+        // A forward lives in gvproxy, outside the machine: a saved state still resumes.
+        #expect(config.stateHash() == hash)
+        config.portForwards = []
+        #expect(!String(decoding: try config.encoded(), as: UTF8.self).contains("portForwards"))
+    }
+
+    private func withForwards(_ json: String) throws -> String {
+        let text = String(decoding: try makeConfig().encoded(), as: UTF8.self)
+        let edited = text.replacingOccurrences(of: "\"guest\"", with: "\"portForwards\" : \(json),\n  \"guest\"")
+        #expect(edited.contains("portForwards"))
+        return edited
+    }
+
+    /// A value that is not a list never fails the config: the VM starts without forwards.
+    @Test func malformedPortForwardsDecodeEmpty() throws {
+        #expect(try VMConfig.decode(Data(withForwards("\"8080:80\"").utf8)).portForwards.isEmpty)
+        #expect(try VMConfig.decode(Data(withForwards("[{\"hostPort\" : 70000, \"guestPort\" : 80}]").utf8))
+            .portForwards.isEmpty)
+    }
+
+    /// One entry that does not decode drops only itself: the other forwards are kept, and stay
+    /// when the config is written again.
+    @Test func aBadEntryKeepsTheOtherForwards() throws {
+        let json = "[{\"hostPort\" : 70000, \"guestPort\" : 80}, \"x\", {\"hostPort\" : 8080, \"guestPort\" : 80}]"
+        let decoded = try VMConfig.decode(Data(withForwards(json).utf8))
+        #expect(decoded.portForwards == [PortForward(hostPort: 8080, guestPort: 80)])
+        #expect(try VMConfig.decode(try decoded.encoded()).portForwards == [PortForward(hostPort: 8080, guestPort: 80)])
+    }
+
     @Test func disposableMissingIsNil() throws {
         var config = try makeConfig()
         let text = String(decoding: try config.encoded(), as: UTF8.self)

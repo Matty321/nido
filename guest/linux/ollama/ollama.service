@@ -8,7 +8,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/local/bin/ollama serve
+# Through /usr/bin/env (bin_t): on Fedora systemd then runs Ollama as unconfined_service_t,
+# like Ollama's own installer; the link's target in /usr/local/lib is lib_t and would stay init_t.
+ExecStart=/usr/bin/env /usr/local/bin/ollama serve
 User=ollama
 Group=ollama
 Environment=HOME=/usr/share/ollama

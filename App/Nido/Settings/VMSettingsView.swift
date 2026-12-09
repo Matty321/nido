@@ -278,6 +278,18 @@ struct VMSettingsView: View {
         if let agent {
             if let note = model.suspendedNote { suspendedNotice(note) }
             AgentSettingsSection(model: agent)
+            // The text goes through Nido Agent: the switch shows with agent access on.
+            if model.showsClipboardSharing, agent.agentAccess {
+                NidoToggleRow(
+                    verbatim: String(localized: "Share clipboard"),
+                    explanation: String(localized: "Edit › Send Mac Clipboard to VM and Copy VM Clipboard to Mac move text between your Mac and this VM, only when you choose them. Nothing is copied automatically."),
+                    isOn: Binding(get: { model.clipboardSharing },
+                                  set: { on in Task { await model.setClipboardSharing(on) } }))
+                    .accessibilityIdentifier("clipboard-toggle")
+                if let error = model.clipboardError {
+                    NidoNotice(kind: .error, verbatim: error, identifier: "clipboard-error")
+                }
+            }
         }
     }
 
@@ -483,15 +495,17 @@ struct VMSettingsView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("guest-tools-panic-row")
-        NidoInfoRow(verbatim: String(localized: "Background requests"), note: tools.quietNote) {
-            NidoButton(tools.busy == .quiet ? "Applying…" : "Turn Off") {
-                Task { await tools.quietBackground() }
+        if tools.offersQuieting {
+            NidoInfoRow(verbatim: String(localized: "Background requests"), note: tools.quietNote) {
+                NidoButton(tools.busy == .quiet ? "Applying…" : "Turn Off") {
+                    Task { await tools.quietBackground() }
+                }
+                .disabled(tools.isBusy)
+                .accessibilityIdentifier("guest-tools-quiet")
             }
-            .disabled(tools.isBusy)
-            .accessibilityIdentifier("guest-tools-quiet")
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("guest-tools-quiet-row")
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("guest-tools-quiet-row")
         Text("This needs \(model.name) running and its SSH key. Nido never changes a VM by itself.")
             .font(.nido(Theme.TypeSize.caption))
             .foregroundStyle(Theme.Color.textSecondary)

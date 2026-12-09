@@ -172,6 +172,7 @@ final class VMSessionStore {
     /// The VM's settings changed (S08): its window rereads whether a suspended state will resume.
     func configurationChanged(_ name: VMName) {
         models[name]?.syncSuspendedState()
+        models[name]?.reloadClipboardSharing()
     }
 
     /// "Riprendi" from the library for a VM paused in this app. False when no model of this app

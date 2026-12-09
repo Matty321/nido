@@ -289,6 +289,36 @@
         }
       }
     },
+    "%@ doesn’t use the controlled network" : {
+      "comment" : "Reason of an invalid port forward; %@ is the VM name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verwendet das kontrollierte Netzwerk nicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no usa la red controlada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’utilise pas le réseau contrôlé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non usa la rete controllata"
+          }
+        }
+      }
+    },
     "%@ exists and nido did not write it: use --force to overwrite it" : {
       "comment" : "Agent Mac: nido skill install refuses a foreign SKILL.md.",
       "extractionState" : "manual",
@@ -3383,6 +3413,35 @@
         }
       }
     },
+    "--iso can’t be combined with --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages or --no-guest-tools: you install the system from the ISO yourself" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--iso lässt sich nicht mit --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages oder --no-guest-tools kombinieren: Das System wird selbst aus dem ISO installiert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--iso no se combina con --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages ni --no-guest-tools: el sistema lo instalas tú desde la ISO"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--iso ne se combine pas avec --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages ou --no-guest-tools : vous installez vous-même le système depuis l’ISO"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "con --iso non si usano --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages e --no-guest-tools: il sistema lo installi tu dalla ISO"
+          }
+        }
+      }
+    },
     "--keep works only with --fresh" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3577,6 +3636,96 @@
         }
       }
     },
+    "Any program on this Mac can connect to 127.0.0.1:%@." : {
+      "comment" : "nido net forward add: who can reach the forwarded port; %@ is a Mac port.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Programm auf diesem Mac kann sich mit 127.0.0.1:%@ verbinden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier programa de este Mac puede conectarse a 127.0.0.1:%@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout programme de ce Mac peut se connecter à 127.0.0.1:%@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi programma di questo Mac può connettersi a 127.0.0.1:%@."
+          }
+        }
+      }
+    },
+    "Installer ISO not found on the Mac (%@): the VM starts without it." : {
+      "comment" : "Warning at start of a VM made with nido create --iso whose ISO file is gone; %@ is its path.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installations-ISO auf dem Mac nicht gefunden (%@): Die VM startet ohne sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO de instalación no encontrada en el Mac (%@): la VM se inicia sin ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO d’installation introuvable sur le Mac (%@) : la VM démarre sans elle."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO di installazione non trovata sul Mac (%@): la VM parte senza."
+          }
+        }
+      }
+    },
+    "at most %@ port forwards per VM" : {
+      "comment" : "Reason of an invalid port forward; %@ is the limit. [not a count of items shown]",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "höchstens %@ Portweiterleitungen pro VM"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "como máximo %@ reenvíos de puerto por VM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ redirections de port au maximum par VM"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "al massimo %@ inoltri di porta per VM"
+          }
+        }
+      }
+    },
     "Couldn’t delete the fresh Mac %@: %@. Delete it with nido delete %@." : {
       "comment" : "nido mcp --fresh, end of the session; the first and last %@ are the copy's VM name, the middle one the reason.",
       "extractionState" : "manual",
@@ -3609,6 +3758,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impossibile eliminare il Mac nuovo %@: %@. Eliminalo con nido delete %@."
+          }
+        }
+      }
+    },
+    "Forward a Mac port on 127.0.0.1 to a port of a stopped VM." : {
+      "comment" : "nido net forward add: abstract.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leitet einen Port des Mac auf 127.0.0.1 an einen Port einer gestoppten VM weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reenvía un puerto del Mac en 127.0.0.1 a un puerto de una VM detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirige un port du Mac sur 127.0.0.1 vers un port d’une VM arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltra una porta del Mac su 127.0.0.1 a una porta di una VM arrestata."
+          }
+        }
+      }
+    },
+    "Forwards apply only on the controlled network and change only while the VM is stopped." : {
+      "comment" : "nido net forward: discussion.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterleitungen gelten nur im kontrollierten Netzwerk und lassen sich nur ändern, solange die VM gestoppt ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los reenvíos solo se aplican en la red controlada y solo se cambian con la VM detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les redirections ne s’appliquent qu’au réseau contrôlé et ne se modifient que lorsque la VM est arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli inoltri valgono solo con la rete controllata e si cambiano solo a VM arrestata."
           }
         }
       }
@@ -3753,6 +3962,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "è in corso un checkpoint o un rollback"
+          }
+        }
+      }
+    },
+    "A Linux installer ISO: creates a Linux VM with an empty disk and the ISO as a read-only USB drive. You install the system in the Nido window; no cloud-init, no SSH key." : {
+      "comment" : "Help of nido create --iso.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linux-Installations-ISO: erstellt eine Linux-VM mit leerer Festplatte und dem ISO als schreibgeschütztem USB-Laufwerk. Das System wird im Nido-Fenster installiert; kein cloud-init, kein SSH-Schlüssel."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO de instalación de Linux: crea una VM Linux con un disco vacío y la ISO como unidad USB de solo lectura. El sistema se instala en la ventana de Nido; sin cloud-init ni clave SSH."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO d’installation Linux : crée une VM Linux avec un disque vide et l’ISO comme clé USB en lecture seule. Le système s’installe dans la fenêtre de Nido ; ni cloud-init ni clé SSH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO di installazione Linux: crea una VM Linux con un disco vuoto e la ISO come unità USB di sola lettura. Il sistema si installa nella finestra di Nido; niente cloud-init, niente chiave SSH."
           }
         }
       }
@@ -5152,31 +5391,31 @@
         }
       }
     },
-    "Catalog image to download and verify: debian-13, ubuntu-26.04 or ubuntu-24.04." : {
+    "Catalog image to download and verify: debian-13, ubuntu-26.04, ubuntu-24.04 or fedora-45 (Apple silicon only)." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Image aus dem Katalog, das heruntergeladen und geprüft wird: debian-13, ubuntu-26.04 oder ubuntu-24.04."
+            "value" : "Image aus dem Katalog, das heruntergeladen und geprüft wird: debian-13, ubuntu-26.04, ubuntu-24.04 oder fedora-45 (nur Apple Silicon)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Imagen del catálogo que se descarga y verifica: debian-13, ubuntu-26.04 o ubuntu-24.04."
+            "value" : "Imagen del catálogo que se descarga y verifica: debian-13, ubuntu-26.04, ubuntu-24.04 o fedora-45 (solo Apple silicon)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Image du catalogue à télécharger et vérifier : debian-13, ubuntu-26.04 ou ubuntu-24.04."
+            "value" : "Image du catalogue à télécharger et vérifier : debian-13, ubuntu-26.04, ubuntu-24.04 ou fedora-45 (Apple silicon uniquement)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Immagine del catalogo da scaricare e verificare: debian-13, ubuntu-26.04 o ubuntu-24.04."
+            "value" : "Immagine del catalogo da scaricare e verificare: debian-13, ubuntu-26.04, ubuntu-24.04 o fedora-45 (solo Apple silicon)."
           }
         }
       }
@@ -7022,6 +7261,36 @@
         }
       }
     },
+    "invalid port forward: %@" : {
+      "comment" : "A port forward of a VM Nido refuses; %@ is the reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ungültige Portweiterleitung: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "reenvío de puerto no válido: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "redirection de port non valide : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "inoltro della porta non valido: %@"
+          }
+        }
+      }
+    },
     "L1 table outside the file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7290,6 +7559,36 @@
         }
       }
     },
+    "List a VM’s port forwards." : {
+      "comment" : "nido net forward list: abstract.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listet die Portweiterleitungen einer VM auf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista los reenvíos de puerto de una VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste les redirections de port d’une VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca gli inoltri di porta di una VM."
+          }
+        }
+      }
+    },
     "List a VM’s shared folders." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7467,6 +7766,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accedi a %@ nella sua finestra."
+          }
+        }
+      }
+    },
+    "Mac port and guest port, for example 8080:80 (Mac ports from 1024)." : {
+      "comment" : "nido net forward add: help of the argument.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port des Mac und Port des Gastsystems, zum Beispiel 8080:80 (Mac-Ports ab 1024)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerto del Mac y puerto del sistema invitado, por ejemplo 8080:80 (puertos del Mac desde 1024)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port du Mac et port du système invité, par exemple 8080:80 (ports du Mac à partir de 1024)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta del Mac e porta del guest, per esempio 8080:80 (porte del Mac da 1024)."
+          }
+        }
+      }
+    },
+    "Mac port of the forward, as in nido net forward list." : {
+      "comment" : "nido net forward remove: help of the argument.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac-Port der Weiterleitung, wie in nido net forward list."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerto del Mac del reenvío, como en nido net forward list."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port du Mac de la redirection, comme dans nido net forward list."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta del Mac dell’inoltro, come in nido net forward list."
+          }
+        }
+      }
+    },
+    "Manage a VM’s port forwards: guest ports the Mac reaches on 127.0.0.1." : {
+      "comment" : "nido net forward: abstract.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwaltet die Portweiterleitungen einer VM: Ports des Gastsystems, die der Mac auf 127.0.0.1 erreicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestiona los reenvíos de puerto de una VM: puertos del sistema invitado que el Mac alcanza en 127.0.0.1."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gère les redirections de port d’une VM : ports du système invité que le Mac atteint sur 127.0.0.1."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltri di porta di una VM: porte del guest raggiungibili dal Mac su 127.0.0.1."
           }
         }
       }
@@ -8687,6 +9076,66 @@
         }
       }
     },
+    "no forward uses the Mac port %@" : {
+      "comment" : "Reason of an invalid port forward; %@ is a TCP port number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine Portweiterleitung verwendet Port %@ des Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ningún reenvío usa el puerto %@ del Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucune redirection n’utilise le port %@ du Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nessun inoltro usa la porta %@ del Mac"
+          }
+        }
+      }
+    },
+    "No port forwards for %@." : {
+      "comment" : "nido net forward list with none; %@ is the VM name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Portweiterleitungen für %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay reenvíos de puerto para %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune redirection de port pour %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun inoltro di porta per %@."
+          }
+        }
+      }
+    },
     "No VMs." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9381,6 +9830,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download parziale: %@ già in %@; nido image macos --download lo riprende."
+          }
+        }
+      }
+    },
+    "Port forward removed: 127.0.0.1:%@." : {
+      "comment" : "nido net forward remove; %@ is a Mac port.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitung entfernt: 127.0.0.1:%@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reenvío de puerto eliminado: 127.0.0.1:%@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirection de port supprimée : 127.0.0.1:%@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltro della porta rimosso: 127.0.0.1:%@."
+          }
+        }
+      }
+    },
+    "Port forward: 127.0.0.1:%@ → port %@ of %@." : {
+      "comment" : "nido net forward add; a Mac port, a guest port, the VM name. [not a count]",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitung: 127.0.0.1:%@ → Port %@ von %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reenvío de puerto: 127.0.0.1:%@ → puerto %@ de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirection de port : 127.0.0.1:%@ → port %@ de %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltro della porta: 127.0.0.1:%@ → porta %@ di %@."
+          }
+        }
+      }
+    },
+    "Port forwards for %@:" : {
+      "comment" : "Heading of nido net forward list; %@ is the VM name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitungen von %@:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reenvíos de puerto de %@:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirections de port de %@ :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltri di porta di %@:"
           }
         }
       }
@@ -10848,6 +11387,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "STATO"
+          }
+        }
+      }
+    },
+    "Stop forwarding a Mac port to a stopped VM." : {
+      "comment" : "nido net forward remove: abstract.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beendet die Weiterleitung eines Mac-Ports an eine gestoppte VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja de reenviar un puerto del Mac a una VM detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrête la redirection d’un port du Mac vers une VM arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smetti di inoltrare una porta del Mac a una VM arrestata."
           }
         }
       }
@@ -12388,6 +12957,36 @@
         }
       }
     },
+    "the guest port must be between 1 and 65535" : {
+      "comment" : "Reason of an invalid port forward.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Port im Gastsystem muss zwischen 1 und 65535 liegen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el puerto del sistema invitado debe estar entre 1 y 65535"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le port du système invité doit être compris entre 1 et 65535"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la porta del guest deve essere tra 1 e 65535"
+          }
+        }
+      }
+    },
     "the log was not cleared: there is no terminal to ask, use --yes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12419,6 +13018,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "il registro non è stato cancellato: non c’è un terminale per chiedere, usa --yes"
+          }
+        }
+      }
+    },
+    "the Mac port %@ is already in use" : {
+      "comment" : "Why the controlled network did not start: another program holds a forwarded Mac port; %@ is a TCP port number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@ des Mac wird bereits verwendet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el puerto %@ del Mac ya está en uso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le port %@ du Mac est déjà utilisé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la porta %@ del Mac è già in uso"
+          }
+        }
+      }
+    },
+    "the Mac port %@ is below 1024" : {
+      "comment" : "Reason of an invalid port forward; %@ is a TCP port number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@ des Mac liegt unter 1024"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el puerto %@ del Mac es inferior a 1024"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le port %@ du Mac est inférieur à 1024"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la porta %@ del Mac è sotto 1024"
+          }
+        }
+      }
+    },
+    "the Mac port %@ is forwarded twice" : {
+      "comment" : "Reason of an invalid port forward; %@ is a TCP port number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@ des Mac wird zweimal weitergeleitet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el puerto %@ del Mac se reenvía dos veces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le port %@ du Mac est redirigé deux fois"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la porta %@ del Mac è inoltrata due volte"
           }
         }
       }
@@ -13127,6 +13816,36 @@
         }
       }
     },
+    "the text must be 1 byte to 1 MiB" : {
+      "comment" : "Refusal of a clipboard text sent to the VM.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Text muss 1 Byte bis 1 MiB lang sein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el texto debe tener de 1 byte a 1 MiB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le texte doit faire de 1 octet à 1 Mio"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il testo deve essere da 1 byte a 1 MiB"
+          }
+        }
+      }
+    },
     "this VM’s owner can’t take checkpoints" : {
       "comment" : "Agent Mac: the process running the VM (Nido or nido start) does not handle an agent's checkpoint, rollback or checkpoints list.",
       "extractionState" : "manual",
@@ -13538,6 +14257,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VM %@ creata."
+          }
+        }
+      }
+    },
+    "VM %@ created. Open it in Nido to install the system from the ISO: it has no network until you allow domains with nido net allow %@." : {
+      "comment" : "After nido create --iso; both %@ are the VM name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ erstellt. Öffne sie in Nido, um das System aus dem ISO zu installieren: Sie hat kein Netzwerk, bis du mit nido net allow %@ Domains erlaubst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ creada. Ábrela en Nido para instalar el sistema desde la ISO: no tiene red hasta que permitas dominios con nido net allow %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ créée. Ouvrez-la dans Nido pour installer le système depuis l’ISO : elle n’a pas de réseau tant que vous n’autorisez pas de domaines avec nido net allow %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ creata. Aprila in Nido per installare il sistema dalla ISO: non ha rete finché non permetti dei domini con nido net allow %@."
           }
         }
       }
@@ -14193,6 +14942,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con --ipsw: il nome breve dell'account che creerai nell'assistente iniziale di macOS (usato da nido ssh)."
+          }
+        }
+      }
+    },
+    "write it as macPort:guestPort, for example 8080:80" : {
+      "comment" : "Reason of an invalid port forward: the expected form.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "schreib sie als MacPort:GastPort, zum Beispiel 8080:80"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escríbelo como puertoMac:puertoInvitado, por ejemplo 8080:80"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "écrivez-la sous la forme portMac:portInvité, par exemple 8080:80"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrivilo come portaMac:portaGuest, per esempio 8080:80"
           }
         }
       }

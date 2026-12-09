@@ -16,6 +16,8 @@ public enum CLIError: Error, Equatable, Sendable {
     case suspendNotCompleted(String)
     /// `create --ipsw` with an option of the Linux creation (image, template, profile).
     case ipswConflict
+    /// `create --iso` with another source or an option of cloud-init or macOS.
+    case isoConflict
     /// `create --ipsw` without `--user`.
     case missingUser
     /// `create --user` without `--ipsw`: a Linux guest's account is always `nido`.
@@ -126,7 +128,7 @@ extension CLIError: LocalizedError {
         case .imageSourceRequired:
             L10n.string("specify exactly one of --image or --image-file")
         case .unknownImage(let id):
-            L10n.string("unknown image: “\(id)” (available: \(CloudImageCatalog.all.map(\.id).joined(separator: ", ")))")
+            L10n.string("unknown image: “\(id)” (available: \(CloudImageCatalog.all(for: HostPlatform.current.architecture).map(\.id).joined(separator: ", ")))")
         case .invalidRoot(let path):
             L10n.string("NIDO_ROOT must be the absolute path of an existing directory: \(path)")
         case .vmFailed(let reason):
@@ -137,6 +139,8 @@ extension CLIError: LocalizedError {
             message
         case .ipswConflict:
             L10n.string("--ipsw can’t be combined with --image, --image-file, --from-template, --no-packages or --no-guest-tools: macOS is installed from the IPSW")
+        case .isoConflict:
+            L10n.string("--iso can’t be combined with --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages or --no-guest-tools: you install the system from the ISO yourself")
         case .missingUser:
             L10n.string("missing --user <name>: the short name of the account you’ll create in macOS Setup Assistant, used by nido ssh")
         case .userRequiresIPSW:

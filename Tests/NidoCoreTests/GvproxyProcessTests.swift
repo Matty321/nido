@@ -34,17 +34,20 @@ import Testing
         let bundle: VMBundle
         let config: VMConfig
 
-        init(name: String = "debian", mac: String = "AA:2C:F8:A8:10:19", runtimeRoot: URL? = nil) throws {
+        init(name: String = "debian", mac: String = "AA:2C:F8:A8:10:19", runtimeRoot: URL? = nil,
+             forwards: [PortForward] = []) throws {
             tmp = FileManager.default.temporaryDirectory
                 .appendingPathComponent("gvt-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
             // Kept short: the sockets live under it.
             self.runtimeRoot = runtimeRoot ?? FileManager.default.temporaryDirectory
                 .appendingPathComponent("gr-\(UUID().uuidString.prefix(8))", isDirectory: true)
-            config = VMConfig(
+            var config = VMConfig(
                 id: UUID(), name: try VMName(name), guest: .linux, cpuCount: 2,
                 memoryBytes: 4 * 1024 * 1024 * 1024, diskBytes: 20 * 1024 * 1024 * 1024,
                 macAddress: mac)
+            config.portForwards = forwards
+            self.config = config
             bundle = try VMBundle.create(config: config, paths: NidoPaths(root: tmp.appendingPathComponent("VMs")))
         }
 
@@ -367,6 +370,160 @@ import Testing
         #expect(eventually(2) { !processRunning(withArgument: marker) })
         #expect(!exists(env.bundle.sshForwardURL))
         #expect(((try? FileManager.default.contentsOfDirectory(atPath: env.runtimeRoot.path)) ?? []).isEmpty)
+    }
+
+    // MARK: - Port forwards
+
+    /// Without forwards the file is exactly what it was before forwards existed.
+    @Test func configurationWithoutForwardsIsUnchanged() {
+        let yaml = GvproxyProcess.configuration(mac: "aa:2c:f8:a8:10:19", sshPort: 50022, forwards: [])
+        #expect(yaml == """
+            stack:
+              subnet: 192.168.127.0/24
+              gatewayIP: 192.168.127.1
+              deviceIP: 192.168.127.2
+              hostIP: 192.168.127.254
+              dhcpStaticLeases:
+                192.168.127.2: "aa:2c:f8:a8:10:19"
+              forwards:
+                "127.0.0.1:50022": "192.168.127.2:22"
+
+            """)
+    }
+
+    @Test func configurationForwardsOnLoopbackOnly() {
+        let yaml = GvproxyProcess.configuration(
+            mac: "aa:2c:f8:a8:10:19", sshPort: 50022,
+            forwards: [PortForward(hostPort: 8080, guestPort: 80), PortForward(hostPort: 8443, guestPort: 443)])
+        #expect(yaml.contains("    \"127.0.0.1:50022\": \"192.168.127.2:22\"\n"))
+        #expect(yaml.contains("    \"127.0.0.1:8080\": \"192.168.127.2:80\"\n"))
+        #expect(yaml.contains("    \"127.0.0.1:8443\": \"192.168.127.2:443\"\n"))
+        #expect(!yaml.contains("0.0.0.0"))
+    }
+
+    /// gvproxy listens on the forwarded Mac port, on loopback.
+    @Test func startsWithAForward() throws {
+        let hostPort = try GvproxyProcess.freeLoopbackPort()
+        let env = try Env(forwards: [PortForward(hostPort: hostPort, guestPort: 80)])
+        defer { env.cleanup() }
+        let process = try env.start()
+        defer { process.stop() }
+        #expect(process.sshPort != hostPort)
+        #expect(acceptsTCP(hostPort))
+        let config = try String(
+            contentsOf: process.socketURL.deletingLastPathComponent().appendingPathComponent("gvproxy.yaml"), encoding: .utf8)
+        #expect(config.contains("\"127.0.0.1:\(hostPort)\": \"192.168.127.2:80\""))
+    }
+
+    /// Ready only when the vfkit socket exists and every forward listens, the SSH one and the
+    /// user's: a forward gvproxy fails to bind a moment later never passes for a working start.
+    @Test func readyNeedsEveryForwardListening() {
+        let forwards = [PortForward(hostPort: 8080, guestPort: 80)]
+        #expect(GvproxyProcess.isReady(socketExists: true, sshPort: 50022, forwards: forwards) { _ in true })
+        #expect(!GvproxyProcess.isReady(socketExists: true, sshPort: 50022, forwards: forwards) { $0 == 50022 })
+        #expect(!GvproxyProcess.isReady(socketExists: false, sshPort: 50022, forwards: forwards) { _ in true })
+        #expect(GvproxyProcess.isReady(socketExists: true, sshPort: 50022, forwards: []) { $0 == 50022 })
+    }
+
+    /// The taken port is named only from gvproxy's own line about it: a line that merely lists the
+    /// forward, next to a bind error on the SSH port, names nothing.
+    @Test func takenForwardComesFromTheBindErrorLine() {
+        let forwards = [PortForward(hostPort: 8080, guestPort: 80)]
+        let taken = """
+            time="x" level=info msg="forwarding 127.0.0.1:8080: to 192.168.127.2:80"
+            time="x" level=error msg="listen tcp 127.0.0.1:8080: bind: address already in use"
+            """
+        #expect(GvproxyProcess.takenForward(log: taken, forwards: forwards) == forwards[0])
+        let sshTaken = """
+            time="x" level=info msg="forwarding 127.0.0.1:8080: to 192.168.127.2:80"
+            time="x" level=error msg="listen tcp 127.0.0.1:50022: bind: address already in use"
+            """
+        #expect(GvproxyProcess.takenForward(log: sshTaken, forwards: forwards) == nil)
+        #expect(GvproxyProcess.takenForward(log: "", forwards: forwards) == nil)
+    }
+
+    /// After a start failed on a taken forward, the next start works once the port is free: the
+    /// claim and its lock were released.
+    @Test func aFailedStartReleasesTheClaim() throws {
+        let blocker = socket(AF_INET, SOCK_STREAM, 0)
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        _ = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(blocker, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        listen(blocker, 1)
+        var bound = sockaddr_in()
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &bound) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(blocker, $0, &length) }
+        }
+        let taken = UInt16(bigEndian: bound.sin_port)
+        let env = try Env(forwards: [PortForward(hostPort: taken, guestPort: 80)])
+        defer { env.cleanup() }
+        #expect(throws: NidoError.self) { _ = try env.start() }
+        close(blocker)
+        let process = try env.start()
+        defer { process.stop() }
+        #expect(acceptsTCP(taken))
+        #expect(process.forwards == [PortForward(hostPort: taken, guestPort: 80)])
+    }
+
+    /// The SSH port is never one of the forwarded Mac ports.
+    @Test func sshPortAvoidsTheForwardedPorts() throws {
+        let hostPort = try GvproxyProcess.freeLoopbackPort()
+        let env = try Env(forwards: [PortForward(hostPort: hostPort, guestPort: 80)])
+        defer { env.cleanup() }
+        let ports = PortSequence([hostPort])
+        let process = try GvproxyProcess.start(
+            vmID: env.config.id, bundle: env.bundle, binary: Self.signedBinary.get(),
+            runtimeRoot: env.runtimeRoot, timeout: .seconds(10), pickPort: ports.next)
+        defer { process.stop() }
+        #expect(process.sshPort != hostPort)
+        #expect(acceptsTCP(process.sshPort))
+        #expect(acceptsTCP(hostPort))
+    }
+
+    /// A forwarded Mac port another program holds: the start fails, naming the port, and nothing is
+    /// left running.
+    @Test func aTakenForwardPortFailsClosedNamingIt() throws {
+        let blocker = socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(blocker) }
+        var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        _ = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(blocker, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+        }
+        listen(blocker, 1)
+        var bound = sockaddr_in()
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &bound) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(blocker, $0, &length) }
+        }
+        let taken = UInt16(bigEndian: bound.sin_port)
+
+        let env = try Env(forwards: [PortForward(hostPort: taken, guestPort: 80)])
+        defer { env.cleanup() }
+        #expect(throws: NidoError.controlledNetworkUnavailable("la porta \(taken) del Mac è già in uso")) {
+            _ = try env.start()
+        }
+        let directory = env.runtimeRoot.appendingPathComponent(String(env.config.id.uuidString.lowercased().prefix(8)))
+        #expect(!exists(directory.appendingPathComponent("vfkit.sock")))
+        #expect(!exists(env.bundle.sshForwardURL))
+        #expect(!processRunning(withArgument: directory.path))
+    }
+
+    /// Forwards Nido refuses never reach gvproxy.
+    @Test func invalidForwardsAreRefusedBeforeTheStart() throws {
+        let env = try Env(forwards: [PortForward(hostPort: 80, guestPort: 80)])
+        defer { env.cleanup() }
+        #expect(throws: NidoError.invalidPortForward("la porta 80 del Mac è sotto 1024")) {
+            _ = try env.start()
+        }
+        #expect(!exists(env.bundle.sshForwardURL))
     }
 
     @Test func retriesOnceWhenThePortIsTaken() throws {

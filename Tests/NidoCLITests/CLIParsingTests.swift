@@ -209,9 +209,11 @@ extension CLIParsingTests {
         #expect(try parse(image: "ubuntu-24.04", architecture: .x86_64).image == .catalog(CloudImageCatalog.ubuntu2404Amd64))
     }
 
+    /// The catalog of this Mac's architecture: Fedora only on Apple silicon.
     @Test func unknownImageListsTheWholeCatalog() {
-        #expect(CLIError.unknownImage("x").errorDescription
-            == "immagine sconosciuta: \"x\" (disponibili: debian-13, ubuntu-26.04, ubuntu-24.04)")
+        let ids = HostPlatform.current.architecture == .arm64
+            ? "debian-13, ubuntu-26.04, ubuntu-24.04, fedora-45" : "debian-13, ubuntu-26.04, ubuntu-24.04"
+        #expect(CLIError.unknownImage("x").errorDescription == "immagine sconosciuta: \"x\" (disponibili: \(ids))")
     }
 
     @Test func systemNameShowsTheDistribution() throws {

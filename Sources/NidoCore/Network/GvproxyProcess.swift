@@ -16,7 +16,8 @@ import Synchronization
 ///   lives. A free lock marks an orphan left by a Nido that died (`sweepOrphans`).
 ///
 /// `gvproxy` is always started with a configuration file: the VM's MAC gets the static lease
-/// `192.168.127.2`, the only forward is `127.0.0.1:<sshPort>` to `192.168.127.2:22`. It is always
+/// `192.168.127.2`, the forwards are `127.0.0.1:<sshPort>` to `192.168.127.2:22` and the VM's port
+/// forwards (`VMConfig.portForwards`, none by default), all on `127.0.0.1`. It is always
 /// started with `-api-token-file` holding a fresh random token Nido never uses, so the HTTP API the
 /// gateway offers the guest on port 80 answers 401. `-listen` (the control API) is never passed.
 /// What `gvproxy` prints goes to `VMBundle.gvproxyLogURL`; it never holds traffic content
@@ -32,6 +33,8 @@ public final class GvproxyProcess: Sendable {
     public let clientSocketURL: URL
     /// The loopback port `gvproxy` forwards to the guest's SSH.
     public let sshPort: UInt16
+    /// The port forwards `gvproxy` was started with (`VMConfig.portForwards` at the start).
+    public let forwards: [PortForward]
     public let pid: Int32
 
     private let bundle: VMBundle
@@ -65,10 +68,14 @@ public final class GvproxyProcess: Sendable {
         FileManager.default.temporaryDirectory.appendingPathComponent("nido-gv", isDirectory: true)
     }
 
-    private init(socketURL: URL, clientSocketURL: URL, sshPort: UInt16, pid: Int32, bundle: VMBundle, claim: Claim) {
+    private init(
+        socketURL: URL, clientSocketURL: URL, sshPort: UInt16, forwards: [PortForward], pid: Int32, bundle: VMBundle,
+        claim: Claim
+    ) {
         self.socketURL = socketURL
         self.clientSocketURL = clientSocketURL
         self.sshPort = sshPort
+        self.forwards = forwards
         self.pid = pid
         self.bundle = bundle
         self.claim = claim
@@ -111,7 +118,19 @@ public final class GvproxyProcess: Sendable {
         guard directory.path.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || "/._-".contains($0)) })
         else { throw NidoError.controlledNetworkUnavailable(L10n.string("invalid gvproxy path")) }
 
-        let mac = try normalizedMAC(bundle.readConfig().macAddress)
+        let vmConfig = try bundle.readConfig()
+        let mac = try normalizedMAC(vmConfig.macAddress)
+        let forwards = vmConfig.portForwards
+        try PortForward.validate(forwards)
+        let forwardedPorts = Set(forwards.map(\.hostPort))
+        /// A free port for SSH that is not one of the forwarded Mac ports.
+        func pickSSHPort() throws -> UInt16 {
+            for _ in 0..<8 {
+                let port = try pickPort()
+                if !forwardedPorts.contains(port) { return port }
+            }
+            throw NidoError.controlledNetworkUnavailable(L10n.string("no free port for SSH"))
+        }
         try prepareRoot(runtimeRoot)
         let claim = try Claim.take(directory, root: runtimeRoot, name: short)
 
@@ -132,8 +151,9 @@ public final class GvproxyProcess: Sendable {
             let pid: Int32
             let logOffset: off_t
             do {
-                port = try pickPort()
-                try PrivateFile.writeAtomically(Data(configuration(mac: mac, sshPort: port).utf8), to: configURL)
+                port = try pickSSHPort()
+                try PrivateFile.writeAtomically(
+                    Data(configuration(mac: mac, sshPort: port, forwards: forwards).utf8), to: configURL)
                 _ = Darwin.unlink(socketURL.path)  // gvproxy refuses a path that exists
                 logOffset = lseek(logFD, 0, SEEK_END)
                 pid = try spawn(binary, arguments: [
@@ -146,7 +166,7 @@ public final class GvproxyProcess: Sendable {
                 throw (error as? NidoError) ?? NidoError.controlledNetworkUnavailable(L10n.string("gvproxy didn’t start"))
             }
             let process = GvproxyProcess(
-                socketURL: socketURL, clientSocketURL: clientSocketURL, sshPort: port, pid: pid,
+                socketURL: socketURL, clientSocketURL: clientSocketURL, sshPort: port, forwards: forwards, pid: pid,
                 bundle: bundle, claim: claim)
             do {
                 try PrivateFile.writeAtomically(Data(pidRecord(pid).utf8), to: directory.appendingPathComponent("gvproxy.pid"))
@@ -167,8 +187,15 @@ public final class GvproxyProcess: Sendable {
                 return process
             case .exited:
                 // The process is gone and reaped: the directory and the lock stay for the retry.
-                if attempt == 0, logText(bundle.gvproxyLogURL, from: logOffset).contains("address already in use") {
-                    continue
+                let log = logText(bundle.gvproxyLogURL, from: logOffset)
+                if log.contains("address already in use") {
+                    // A forwarded port is the user's choice: another SSH port would not free it.
+                    if let taken = takenForward(log: log, forwards: forwards) {
+                        process.stop()
+                        throw NidoError.controlledNetworkUnavailable(
+                            L10n.string("the Mac port \(String(taken.hostPort)) is already in use"))
+                    }
+                    if attempt == 0 { continue }
                 }
                 process.stop()
                 throw NidoError.controlledNetworkUnavailable(L10n.string("gvproxy stopped while starting"))
@@ -183,20 +210,35 @@ public final class GvproxyProcess: Sendable {
 
     private enum Readiness { case ready, exited, timedOut }
 
-    /// Ready once the vfkit socket exists (gvproxy creates it after binding the forward) and the SSH
-    /// port accepts a connection on 127.0.0.1.
+    /// Waits until `isReady` (the vfkit socket, which gvproxy creates after binding its forwards,
+    /// and every forward accepting on 127.0.0.1), the process exits, or `timeout`.
     private func waitUntilReady(timeout: Duration) -> Readiness {
         let deadline = DispatchTime.now() + timeout.seconds
         while DispatchTime.now() < deadline {
             if exited.wait(timeout: .now()) == .success { return .exited }
             var info = stat()
-            if lstat(socketURL.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFSOCK,
-                Self.acceptsLoopback(sshPort) {
+            let socketExists = lstat(socketURL.path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFSOCK
+            if Self.isReady(socketExists: socketExists, sshPort: sshPort, forwards: forwards, accepts: Self.acceptsLoopback) {
                 return .ready
             }
             usleep(20_000)
         }
         return exited.wait(timeout: .now()) == .success ? .exited : .timedOut
+    }
+
+    /// Ready once the vfkit socket exists and every forward accepts a connection on 127.0.0.1: the
+    /// SSH one and each port forward, so a forward gvproxy fails to bind never passes for a start.
+    static func isReady(
+        socketExists: Bool, sshPort: UInt16, forwards: [PortForward], accepts: (UInt16) -> Bool
+    ) -> Bool {
+        socketExists && accepts(sshPort) && forwards.allSatisfy { accepts($0.hostPort) }
+    }
+
+    /// The forward whose Mac port gvproxy could not bind, read from one line of its log that names
+    /// both the port and "address already in use" (a line that only lists the forward names nothing).
+    static func takenForward(log: String, forwards: [PortForward]) -> PortForward? {
+        let failures = log.split(separator: "\n").filter { $0.contains("address already in use") }
+        return forwards.first { forward in failures.contains { $0.contains("127.0.0.1:\(forward.hostPort):") } }
     }
 
     // MARK: - Exit and stop
@@ -407,20 +449,26 @@ public final class GvproxyProcess: Sendable {
     }
 
     /// The configuration file: gvproxy's default network, the VM's MAC on the static lease of
-    /// `guestAddress`, and the SSH forward as the only one. No DNS zones, no other forwards.
-    static func configuration(mac: String, sshPort: UInt16) -> String {
-        """
-        stack:
-          subnet: 192.168.127.0/24
-          gatewayIP: 192.168.127.1
-          deviceIP: \(guestAddress)
-          hostIP: 192.168.127.254
-          dhcpStaticLeases:
-            \(guestAddress): "\(mac)"
-          forwards:
-            "127.0.0.1:\(sshPort)": "\(guestAddress):22"
+    /// `guestAddress`, the SSH forward, then the VM's port forwards (`VMConfig.portForwards`,
+    /// already validated), all on `127.0.0.1`. No DNS zones. Without port forwards the file is
+    /// what it was before they existed.
+    static func configuration(mac: String, sshPort: UInt16, forwards: [PortForward]) -> String {
+        var text = """
+            stack:
+              subnet: 192.168.127.0/24
+              gatewayIP: 192.168.127.1
+              deviceIP: \(guestAddress)
+              hostIP: 192.168.127.254
+              dhcpStaticLeases:
+                \(guestAddress): "\(mac)"
+              forwards:
+                "127.0.0.1:\(sshPort)": "\(guestAddress):22"
 
-        """
+            """
+        for forward in forwards {
+            text += "    \"127.0.0.1:\(forward.hostPort)\": \"\(guestAddress):\(forward.guestPort)\"\n"
+        }
+        return text
     }
 
     /// 32 random bytes in hex. Nido never uses the token: it only locks gvproxy's HTTP API.

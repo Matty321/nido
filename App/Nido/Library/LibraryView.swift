@@ -317,7 +317,7 @@ struct LibraryView: View {
     private func startWizard() {
         guard wizard == nil else { return }
         let images: WizardImageSource = environment.imageFile.map { .localFile($0) }
-            ?? .catalog(LinuxDistribution.debian13.image(for: environment.host.architecture), store: environment.imageStore,
+            ?? .catalog(LinuxDistribution.debian13.image(for: environment.host.architecture) ?? CloudImageCatalog.debian13, store: environment.imageStore,
                         cacheRoot: environment.imageCacheRoot)
         let creator = LiveVMCreator(paths: environment.paths, passwords: environment.guestPasswords, host: environment.host)
         var checkHeadroom: (@Sendable (UInt64) async -> MemoryHeadroom?)?

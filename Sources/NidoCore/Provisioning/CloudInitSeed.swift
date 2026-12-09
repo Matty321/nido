@@ -61,15 +61,20 @@ public enum CloudInitSeed {
     /// instance) and restarted first in `runcmd`, so it never asks the Debian pool. With
     /// `timeClient: .chrony` (Ubuntu 26.04), the same with chrony's `nido.sources`, and the
     /// Ubuntu pools removed (`GuestTimeSync.chronyHoldBootCommand`).
+    ///
+    /// `fedora`: the packages under Fedora's names (cloud-init installs them with dnf),
+    /// `FedoraRepos`'s dnf override always, and the panic settings through `grubby` instead of
+    /// `/etc/default/grub.d` and `update-grub`. Pass it with `aptQuiet: false`.
     public static func userData(
         username: String, publicKey: String, profile: ProvisioningProfile = .empty,
         pinnedTimeServer: Bool = false, timeClient: GuestTimeSync.Client = .timesyncd,
-        quietUbuntu: Bool = false, aptQuiet: Bool = false, rosetta: Bool = true
+        quietUbuntu: Bool = false, aptQuiet: Bool = false, rosetta: Bool = true, fedora: Bool = false
     ) -> String {
+        let packageNames = fedora ? ProvisioningProfile.fedoraPackages : ProvisioningProfile.packages
         let packages =
             profile.essentialPackages
             ? "package_update: true\npackages:\n"
-                + ProvisioningProfile.packages.map { "  - \($0)" }.joined(separator: "\n") + "\n"
+                + packageNames.map { "  - \($0)" }.joined(separator: "\n") + "\n"
             : ""
         // `rosetta: false` (an Intel Mac has none) leaves out the Rosetta files and unit.
         var files = GuestSetup.writeFiles(SharedFolder.guestFiles + (rosetta ? RosettaSupport.guestFiles : []))
@@ -84,6 +89,11 @@ public enum CloudInitSeed {
                 + "    content: \"\(Data(timeClient.content.utf8).base64EncodedString())\""
             commands.insert("  - [" + timeClient.command.joined(separator: ", ") + "]", at: 0)
         }
+        if fedora {
+            files += "\n  - path: \(FedoraRepos.path)\n    owner: root:root\n"
+                + "    permissions: \"\(FedoraRepos.fileMode)\"\n    encoding: b64\n"
+                + "    content: \"\(Data(FedoraRepos.content.utf8).base64EncodedString())\""
+        }
         if aptQuiet {
             // apt's SRV lookups and apt-listchanges' network changelogs (`GuestAptSRV`,
             // `GuestAptListChanges`): both only refusals on the controlled network.
@@ -97,12 +107,16 @@ public enum CloudInitSeed {
             }
         }
         if profile.guestTools {
-            files += "\n" + guestToolsWriteFiles() + "\n" + panicSettingsWriteFiles()
+            files += "\n" + guestToolsWriteFiles() + "\n" + panicSettingsWriteFiles(fedora: fedora)
             commands += [
                 "  - [systemctl, daemon-reload]",
                 "  - [systemctl, enable, --now, \(guestToolsUnitName), \(aiBridgeUnitName)]",
             ]
-            commands += GuestPanicSettings.commands.map { "  - [" + $0.joined(separator: ", ") + "]" }
+            if fedora {
+                commands += ["  - " + GuestPanicSettings.fedoraKernelCommand, "  - [sysctl, --system]"]
+            } else {
+                commands += GuestPanicSettings.commands.map { "  - [" + $0.joined(separator: ", ") + "]" }
+            }
         }
         let document = withBootCommand(
             regenerateHostKeysBootCommand,
@@ -146,9 +160,10 @@ public enum CloudInitSeed {
         }.joined(separator: "\n")
     }
 
-    /// `write_files` entries of `GuestPanicSettings` (base64, `root:root`, `0644`).
-    private static func panicSettingsWriteFiles() -> String {
-        GuestPanicSettings.files.map { file in
+    /// `write_files` entries of `GuestPanicSettings` (base64, `root:root`, `0644`); on Fedora only
+    /// the sysctl file (`grubby` sets the command line).
+    private static func panicSettingsWriteFiles(fedora: Bool) -> String {
+        GuestPanicSettings.files.filter { !fedora || $0.path == GuestPanicSettings.sysctlPath }.map { file in
             "  - path: \(file.path)\n    owner: root:root\n    permissions: \"\(GuestPanicSettings.fileMode)\"\n"
                 + "    encoding: b64\n    content: \"\(Data(file.content.utf8).base64EncodedString())\""
         }.joined(separator: "\n")

@@ -32,10 +32,14 @@ protocol EgressUplink: AnyObject {
     /// `stop()` after the uplink was lost while the VM still runs: what lets `nido ssh` say the
     /// network was interrupted (the SSH forward record) stays until the plain `stop()`.
     func stopKeepingForwardRecord()
+    /// The guest ports the uplink forwards from the Mac besides 22 (gvproxy's port forwards, as
+    /// it was started with them): the filter lets the Mac's connections to them through.
+    var forwardedGuestPorts: Set<UInt16> { get }
 }
 
 extension EgressUplink {
     func stopKeepingForwardRecord() { stop() }
+    var forwardedGuestPorts: Set<UInt16> { [] }
 }
 
 /// The controlled network of one VM: relays Ethernet frames between the guest
@@ -186,8 +190,11 @@ public final class EgressRelay: @unchecked Sendable {
             }
             self.pipe = pipe
             let events: (EgressEvent) -> Void = { pipe.post($0) }
+            // Exactly the forwards gvproxy was started with, never a later read of config.json.
             filter = EgressFilter(
-                network: EgressNetwork(gateway: uplink.gateway, mask: uplink.mask, guestMAC: mac),
+                network: EgressNetwork(
+                    gateway: uplink.gateway, mask: uplink.mask, guestMAC: mac,
+                    forwardedGuestPorts: uplink.forwardedGuestPorts),
                 decision: EgressDecision(policy: EgressPolicyStore.load(bundle: bundle) ?? .empty),
                 events: events)
         } else {

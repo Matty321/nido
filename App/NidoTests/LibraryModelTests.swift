@@ -1058,6 +1058,12 @@ struct LibraryCloneTests {
         #expect(LibraryModel.glyph(of: mac) == "M")
         #expect(LibraryModel.system(of: linux) == "Debian 13 · arm64")
         #expect(LibraryModel.glyph(of: linux) == "D")
+        for (distribution, glyph) in [(LinuxDistribution.ubuntu2604, "U"), (.ubuntu2404, "U"), (.fedora45, "F")] {
+            let vm = VMSummary(configID: UUID(), name: "vm", status: .stopped, cpuCount: 2, memoryBytes: 4 << 30,
+                               diskBytes: 20 << 30, distribution: distribution, architecture: .arm64)
+            #expect(LibraryModel.glyph(of: vm) == glyph)
+            #expect(LibraryModel.system(of: vm) == "\(distribution.displayName) · arm64")
+        }
         #expect(LibraryModel.system(of: summary("rotta", .unreadable(running: nil))) == "Sistema sconosciuto")
         #expect(model.menuActions(for: mac) == [.clone, .delete])
         #expect(model.menuActions(for: linux) == [.clone, .saveAsTemplate, .delete])

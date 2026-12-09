@@ -29,6 +29,36 @@ public enum Checksums {
         return result
     }
 
+    /// Parses Fedora's `CHECKSUM` (BSD format): `SHA256 (name) = digest`, the tag of `algorithm`
+    /// and a digest of `algorithm.hexLength` hex chars ending the line. Comments (`#`), other
+    /// algorithms and malformed lines are skipped. The name is everything between `(` and the
+    /// last `) = `, so it may itself hold parentheses.
+    public static func parseBSD(_ text: String, algorithm: ChecksumAlgorithm) -> [String: String] {
+        let prefix = Array((algorithm == .sha512 ? "SHA512 (" : "SHA256 (").utf8)
+        let separator = Array(") = ".utf8)
+        let hexLength = algorithm.hexLength
+        var result: [String: String] = [:]
+        for rawLine in text.split(whereSeparator: \.isNewline) {
+            let line = Array(rawLine.utf8)
+            let nameEnd = line.count - hexLength - separator.count
+            guard nameEnd > prefix.count, line.starts(with: prefix),
+                  Array(line[nameEnd..<(nameEnd + separator.count)]) == separator,
+                  line[(nameEnd + separator.count)...].allSatisfy(isHexDigit)
+            else { continue }
+            let name = String(decoding: line[prefix.count..<nameEnd], as: UTF8.self)
+            result[name] = String(decoding: line[(nameEnd + separator.count)...], as: UTF8.self).lowercased()
+        }
+        return result
+    }
+
+    /// A checksum list written in `format`.
+    public static func parse(_ text: String, algorithm: ChecksumAlgorithm, format: ChecksumFormat) -> [String: String] {
+        switch format {
+        case .sums: parseSums(text, algorithm: algorithm)
+        case .bsd: parseBSD(text, algorithm: algorithm)
+        }
+    }
+
     /// Streams the file and returns its digest (`algorithm`) as lowercase hex.
     public static func digest(of file: URL, algorithm: ChecksumAlgorithm) throws -> String {
         switch algorithm {

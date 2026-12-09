@@ -2,6 +2,20 @@
 
 Le versioni di Nido, dalla più recente. L'app mostra la sezione della versione installata al primo avvio dopo un aggiornamento (menu Aiuto › Novità di Nido per rivederla).
 
+## [0.11.0] – 2026-12-10
+
+### VM Linux
+- **Inoltro delle porte.** Sulla rete controllata una VM può offrire porte TCP al tuo Mac, solo su 127.0.0.1: `nido net forward add <vm> 8080:80`, `list` e `remove`, con la VM ferma. Di base non ce n’è nessuno, e qualsiasi programma del tuo Mac può collegarsi a una porta inoltrata. I cloni non ereditano gli inoltri.
+- **Fedora 45.** `nido create --image fedora-45` crea una VM Fedora Cloud 45 (Apple silicon), con l’immagine verificata tramite il CHECKSUM firmato di Fedora. I pacchetti arrivano da mirrors.kernel.org, l’unico sito della sua lista di base, e SELinux resta attivo.
+- **Da una ISO di installazione.** `nido create <nome> --iso <file>` crea una VM Linux che avvia l’installer di qualsiasi distribuzione: disco vuoto, ISO collegata in sola lettura, rete controllata senza nulla di permesso. Nido non la configura: niente chiave e niente Guest Tools.
+
+### VM macOS
+- **Appunti quando li chiedi.** Attiva **Condividi appunti** in Impostazioni › Agent della VM, poi scegli **Modifica › Invia appunti del Mac alla VM** o **Modifica › Copia appunti della VM sul Mac**. Solo testo semplice, fino a 1 MiB, e solo quando scegli il comando: nulla viene mai copiato in automatico. Serve Nido Agent 1.0.8.
+- **Dischi che restano piccoli quando li copi.** Le nuove VM macOS hanno un disco ASIF (Apple Sparse Image Format), che resta piccolo anche su un disco esterno o in un archivio. Le VM esistenti tengono il loro disco.
+
+### Guest Tools 1.6.1
+- Ollama funziona su Fedora con SELinux attivo.
+
 ## [0.10.1] – 2026-11-24
 
 ### Un Mac per gli agenti

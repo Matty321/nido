@@ -29,6 +29,7 @@ final class GvproxyUplink: EgressUplink, @unchecked Sendable {
     /// gvproxy's fixed gateway MAC (spike): seeded into the filter at start, so a resumed
     /// guest (which keeps its ARP cache and sends no ARP for a while) reaches the gateway at once.
     var gatewayMAC: EgressMAC? { Self.gatewayHardwareAddress }
+    var forwardedGuestPorts: Set<UInt16> { Set((process?.forwards ?? []).map(\.guestPort)) }
     static let gatewayHardwareAddress = EgressMAC(bytes: [0x5A, 0x94, 0xEF, 0xE4, 0x0C, 0xDD])
 
     private let fd: Int32

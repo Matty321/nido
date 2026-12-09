@@ -82,8 +82,64 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
         let full = CloudInitSeed.userData(
             username: "nido", publicKey: "ssh-ed25519 AAAA", profile: .standard, pinnedTimeServer: true,
             timeClient: .chrony, quietUbuntu: true, aptQuiet: true, rosetta: true)
-        #expect(sha256(full) == "b8411b9bdc3761293867ed63231b80847e18c480b95a773fc08ec4f1f0a2e1af")
+        #expect(sha256(full) == "7e3d1e06a55e4f8e44a3e8606ba06e15ac2653614bf08c34a374ee71029ddac3")
         #expect(CloudInitSeed.userData(username: "nido", publicKey: "ssh-ed25519 AAAA") == plain)
+    }
+
+    /// Fedora: the essential packages under their Fedora names, installed by cloud-init's
+    /// package module, which runs dnf there; dnf pointed at one fixed mirror (no metalink: dnf5
+    /// ignores the baseurl of a repository with one) and the openh264 repository off; nothing of apt or
+    /// Debian's boot loader; key-only login as everywhere.
+    @Test func fedoraSeedUsesDnfAndNoApt() throws {
+        let ud = CloudInitSeed.userData(
+            username: "nido", publicKey: validKey, profile: .standard, pinnedTimeServer: true,
+            timeClient: .chronyd, fedora: true)
+        _ = try MiniYAML.parse(ud)
+        #expect(ud.contains("package_update: true\npackages:\n"))
+        for name in ProvisioningProfile.fedoraPackages { #expect(ud.contains("  - \(name)\n")) }
+        for name in ["python3-venv", "iproute2", "procps\n"] { #expect(!ud.contains("  - \(name)")) }
+        #expect(!ProvisioningProfile.packages.contains("procps-ng"))
+        // The repositories: a write_files entry for dnf5's override directory.
+        #expect(ud.contains("  - path: \(FedoraRepos.path)\n"))
+        #expect(ud.contains(Data(FedoraRepos.content.utf8).base64EncodedString()))
+        #expect(FedoraRepos.content.contains(
+            "[fedora]\nbaseurl=https://mirrors.kernel.org/fedora/releases/$releasever/Everything/$basearch/os/\nmetalink=\n"))
+        #expect(FedoraRepos.content.contains(
+            "[updates]\nbaseurl=https://mirrors.kernel.org/fedora/updates/$releasever/Everything/$basearch/\nmetalink=\n"))
+        #expect(FedoraRepos.content.contains("[fedora-cisco-openh264]\nenabled=0\n"))
+        // No apt, no update-grub, no debconf: the panic settings go through grubby.
+        for debian in ["/etc/apt", "apt-get", "apt.conf", "update-grub", "debconf", "grub.d", "timesyncd"] {
+            #expect(!ud.contains(debian), "\(debian)")
+        }
+        #expect(ud.contains(GuestPanicSettings.fedoraKernelCommand))
+        #expect(ud.contains("[sysctl, --system]"))
+        #expect(ud.contains(GuestPanicSettings.sysctlPath))
+        // chronyd, Fedora's own NTP client, asks only the time server.
+        #expect(ud.contains(GuestTimeSync.fedoraChronyHoldBootCommand))
+        #expect(ud.contains("[systemctl, restart, chronyd.service]"))
+        #expect(ud.contains(GuestTimeSync.chronyPath))
+        // Key-only, as every seed.
+        #expect(ud.contains("ssh_pwauth: false") && ud.contains("lock_passwd: true") && ud.contains("disable_root: true"))
+        for bad in ["password", "chpasswd", "plain_text_passwd", "hashed_passwd"] { #expect(!ud.contains(bad)) }
+        // Without packages the repositories are still set: a later dnf works on the controlled network.
+        let bare = CloudInitSeed.userData(username: "nido", publicKey: validKey, fedora: true)
+        #expect(bare.contains(FedoraRepos.path) && !bare.contains("packages:"))
+        #expect(!CloudInitSeed.userData(username: "nido", publicKey: validKey).contains(FedoraRepos.path))
+    }
+
+    /// chronyd on Fedora: its pool lines in chrony.conf commented out, the directory of
+    /// `nido.sources` added, the SELinux label put back; constants only.
+    @Test func fedoraChronyHold() {
+        let hold = GuestTimeSync.fedoraChronyHoldBootCommand
+        #expect(hold.hasPrefix("[cloud-init-per, instance, nido-timesync-hold, sh, -c, '"))
+        #expect(hold.contains("systemctl stop chronyd.service"))
+        #expect(hold.contains("/etc/chrony.conf"))
+        #expect(hold.contains("sourcedir /etc/chrony/sources.d"))
+        #expect(hold.contains("restorecon"))
+        #expect(GuestTimeSync.Client.chronyd.path == GuestTimeSync.chronyPath)
+        #expect(GuestTimeSync.Client.chronyd.command == ["systemctl", "restart", "chronyd.service"])
+        #expect(LinuxDistribution.fedora45.timeClient == .chronyd)
+        #expect(LinuxDistribution.fedora45.isFedora && !LinuxDistribution.ubuntu2604.isFedora)
     }
 
     @Test func seedWithoutRosetta() throws {

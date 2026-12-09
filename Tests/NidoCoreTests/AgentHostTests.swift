@@ -190,3 +190,54 @@ import Testing
         #expect(failed == .failure(.notReady, "waiting"))
     }
 }
+
+/// The owner's Edit menu (`AgentHost.readClipboard`, `writeClipboard`): straight to the helper,
+/// text only, never through the control socket.
+@Suite struct AgentHostClipboardSharingTests {
+    @Test func readsTheGuestText() async {
+        let sent = Mutex<[AgentRequest]>([])
+        let answer = await AgentHost.readClipboard(
+            perform: { @Sendable request async throws(AgentFailure) -> (AgentReply, Data?) in
+                sent.withLock { $0.append(request) }
+                return (AgentReply(ok: true, truncated: false, clipboard: "riga 1\nriga\t2"), nil)
+            })
+        #expect(sent.withLock { $0 } == [AgentRequest(action: .readClipboard)])
+        #expect(answer.ok && answer.clipboard == "riga 1\nriga\t2" && answer.truncated == false)
+    }
+
+    /// A concealed item (refused by the helper), an older helper, a lost session: failed answers,
+    /// cleaned; a guest that sends more than the limit is cut and marked truncated.
+    @Test func readFailuresAreAnswers() async {
+        let concealed = await AgentHost.readClipboard(
+            perform: { @Sendable _ async throws(AgentFailure) -> (AgentReply, Data?) in
+                (AgentReply(ok: false, error: .badRequest, message: "concealed\u{9B}2J"), nil)
+            })
+        #expect(concealed == .failure(.badRequest, "concealed 2J"))
+        let lost = await AgentHost.readClipboard(
+            perform: { @Sendable _ async throws(AgentFailure) -> (AgentReply, Data?) in
+                throw AgentFailure(code: .notReady, message: "waiting")
+            })
+        #expect(lost == .failure(.notReady, "waiting"))
+        let big = String(repeating: "a", count: AgentProtocol.maxClipboardBytes + 10)
+        let cut = await AgentHost.readClipboard(
+            perform: { @Sendable _ async throws(AgentFailure) -> (AgentReply, Data?) in
+                (AgentReply(ok: true, clipboard: big), nil)
+            })
+        #expect(cut.clipboard?.utf8.count == AgentProtocol.maxClipboardBytes && cut.truncated == true)
+    }
+
+    @Test func writesPlainTextWithinTheLimit() async {
+        let sent = Mutex<[AgentRequest]>([])
+        let perform = { @Sendable (request: AgentRequest) async throws(AgentFailure) -> (AgentReply, Data?) in
+            sent.withLock { $0.append(request) }
+            return (AgentReply(ok: true), nil)
+        }
+        #expect(await AgentHost.writeClipboard("ciao", perform: perform) == AgentAnswer(ok: true))
+        #expect(sent.withLock { $0 } == [AgentRequest(action: .writeClipboard(text: "ciao"))])
+        // Empty or over the limit: refused here, nothing sent.
+        let over = String(repeating: "é", count: AgentProtocol.maxClipboardBytes / 2 + 1)
+        #expect(await AgentHost.writeClipboard(over, perform: perform).error == .badRequest)
+        #expect(await AgentHost.writeClipboard("", perform: perform).error == .badRequest)
+        #expect(sent.withLock { $0 }.count == 1)
+    }
+}

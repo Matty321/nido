@@ -34875,6 +34875,382 @@
           }
         }
       }
+    },
+    "Share clipboard" : {
+      "comment" : "Settings › Agent: switch of the clipboard sharing of one macOS VM.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi appunti"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir portapapeles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le presse-papiers"
+          }
+        }
+      }
+    },
+    "Edit › Send Mac Clipboard to VM and Copy VM Clipboard to Mac move text between your Mac and this VM, only when you choose them. Nothing is copied automatically." : {
+      "comment" : "Explanation of the Share clipboard switch; the two names are the Edit menu commands.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica › Invia appunti del Mac alla VM e Copia appunti della VM sul Mac spostano testo tra il Mac e questa VM, solo quando li scegli. Niente viene copiato in automatico."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten › Zwischenablage des Mac an VM senden und Zwischenablage der VM auf Mac kopieren übertragen Text zwischen deinem Mac und dieser VM, nur wenn du sie wählst. Nichts wird automatisch kopiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edición › Enviar portapapeles del Mac a la VM y Copiar portapapeles de la VM al Mac pasan texto entre tu Mac y esta VM, solo cuando los eliges. Nada se copia automáticamente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Édition › Envoyer le presse-papiers du Mac à la VM et Copier le presse-papiers de la VM sur le Mac font passer du texte entre votre Mac et cette VM, seulement quand vous les choisissez. Rien n’est copié automatiquement."
+          }
+        }
+      }
+    },
+    "Send Mac Clipboard to VM" : {
+      "comment" : "Edit menu command of a VM window (clipboard sharing on).",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia appunti del Mac alla VM"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage des Mac an VM senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar portapapeles del Mac a la VM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer le presse-papiers du Mac à la VM"
+          }
+        }
+      }
+    },
+    "Copy VM Clipboard to Mac" : {
+      "comment" : "Edit menu command of a VM window (clipboard sharing on).",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia appunti della VM sul Mac"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage der VM auf Mac kopieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar portapapeles de la VM al Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le presse-papiers de la VM sur le Mac"
+          }
+        }
+      }
+    },
+    "The Mac’s clipboard has no text to send." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli appunti del Mac non contengono testo da inviare."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zwischenablage des Mac enthält keinen Text zum Senden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El portapapeles del Mac no tiene texto que enviar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le presse-papiers du Mac ne contient pas de texte à envoyer."
+          }
+        }
+      }
+    },
+    "The text on the Mac’s clipboard is over 1 MiB: it wasn’t sent to %@." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo negli appunti del Mac supera 1 MiB: non è stato inviato a %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text in der Zwischenablage des Mac ist größer als 1 MiB: Er wurde nicht an %@ gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto del portapapeles del Mac supera 1 MiB: no se ha enviado a %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte du presse-papiers du Mac dépasse 1 Mio : il n’a pas été envoyé à %@."
+          }
+        }
+      }
+    },
+    "Mac clipboard sent to %@." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appunti del Mac inviati a %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage des Mac an %@ gesendet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portapapeles del Mac enviado a %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presse-papiers du Mac envoyé à %@."
+          }
+        }
+      }
+    },
+    "The clipboard of %@ has no text." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli appunti di %@ non contengono testo."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zwischenablage von %@ enthält keinen Text."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El portapapeles de %@ no tiene texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le presse-papiers de %@ ne contient pas de texte."
+          }
+        }
+      }
+    },
+    "Clipboard of %@ copied to the Mac, cut at 1 MiB." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appunti di %@ copiati sul Mac, tagliati a 1 MiB."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage von %@ auf den Mac kopiert, bei 1 MiB gekürzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portapapeles de %@ copiado al Mac, cortado a 1 MiB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presse-papiers de %@ copié sur le Mac, coupé à 1 Mio."
+          }
+        }
+      }
+    },
+    "Clipboard of %@ copied to the Mac." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appunti di %@ copiati sul Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage von %@ auf den Mac kopiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portapapeles de %@ copiado al Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Presse-papiers de %@ copié sur le Mac."
+          }
+        }
+      }
+    },
+    "Nido Agent in %@ refused it: the text may be concealed (a password), or Nido Agent needs an update (Settings › Agent)." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent in %@ l’ha rifiutato: il testo potrebbe essere nascosto (una password), oppure Nido Agent va aggiornato (Impostazioni › Agent)."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent in %@ hat abgelehnt: Der Text ist vielleicht verborgen (ein Passwort), oder Nido Agent braucht ein Update (Einstellungen › Agent)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent en %@ lo ha rechazado: puede que el texto esté oculto (una contraseña) o que Nido Agent necesite una actualización (Ajustes › Agent)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent dans %@ l’a refusé : le texte est peut-être masqué (un mot de passe), ou Nido Agent doit être mis à jour (Réglages › Agent)."
+          }
+        }
+      }
+    },
+    "Nido Agent in %@ isn’t answering: log in to the VM and try again." : {
+      "comment" : "%@ is the VM name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent in %@ non risponde: accedi alla VM e riprova."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent in %@ antwortet nicht: Melde dich in der VM an und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent en %@ no responde: inicia sesión en la VM y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido Agent dans %@ ne répond pas : ouvrez une session dans la VM et réessayez."
+          }
+        }
+      }
+    },
+    "The clipboard couldn’t be moved: %@." : {
+      "comment" : "%@ is the reason, from Nido Agent.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile spostare gli appunti: %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zwischenablage konnte nicht übertragen werden: %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se ha podido pasar el portapapeles: %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le presse-papiers n’a pas pu être transféré : %@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

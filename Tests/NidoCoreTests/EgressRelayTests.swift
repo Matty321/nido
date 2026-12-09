@@ -17,10 +17,14 @@ private final class FakeUplink: EgressUplink, @unchecked Sendable {
     nonisolated(unsafe) private var handler: (() -> Void)?
     nonisolated(unsafe) private var lostHandler: ((String) -> Void)?
 
-    init(queue: DispatchQueue, guestAddress: UInt32? = nil, gatewayMAC: EgressMAC? = nil) {
+    let forwardedGuestPorts: Set<UInt16>
+
+    init(queue: DispatchQueue, guestAddress: UInt32? = nil, gatewayMAC: EgressMAC? = nil,
+         forwardedGuestPorts: Set<UInt16> = []) {
         self.queue = queue
         self.guestAddress = guestAddress
         self.gatewayMAC = gatewayMAC
+        self.forwardedGuestPorts = forwardedGuestPorts
     }
 
     func onPacketsAvailable(_ handler: @escaping () -> Void) { self.handler = handler }
@@ -169,6 +173,43 @@ private let guestMACText = "52:54:00:aa:bb:cc"
 
         relay.shutdown()
         #expect(eventually { uplink.stopped })
+    }
+
+    /// The forwards gvproxy was started with reach the filter (from the uplink, never from a later
+    /// read of `config.json`): the Mac's connection to a forwarded port gets to the guest, one to
+    /// another port does not.
+    @Test func forwardedPortsOfTheUplinkReachTheFilter() throws {
+        let bundle = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: bundle.url) }
+        // config.json says something else: the relay must not read it.
+        var config = VMConfig(
+            id: UUID(), name: try VMName("relay"), guest: .linux, cpuCount: 2,
+            memoryBytes: 4 * 1024 * 1024 * 1024, diskBytes: 20 * 1024 * 1024 * 1024, macAddress: guestMACText)
+        config.portForwards = [PortForward(hostPort: 8443, guestPort: 443)]
+        try bundle.writeConfig(config)
+        nonisolated(unsafe) var fake: FakeUplink?
+        let relay = try EgressRelay(
+            bundle: bundle, guestMAC: guestMACText,
+            options: .init(events: nil, startUplink: { queue in
+                let uplink = FakeUplink(
+                    queue: queue, guestAddress: lease, gatewayMAC: EgressMAC(bytes: Wire.gatewayMAC),
+                    forwardedGuestPorts: [80])
+                fake = uplink
+                return uplink
+            }))
+        defer { relay.shutdown() }
+        let uplink = try #require(fake)
+        let guest = relay.guestHandle.fileDescriptor
+        func fromMac(_ dport: UInt16) -> [UInt8] {
+            Wire.eth(dst: Wire.guestMAC, src: Wire.gatewayMAC, type: 0x0800, Wire.tcp(
+                src: gateway, dst: lease, sport: 51000, dport: dport, flags: Wire.syn))
+        }
+        uplink.inject(fromMac(80))
+        #expect(receive(guest) == fromMac(80))
+        uplink.inject(fromMac(443))
+        #expect(receive(guest, within: 0.3) == nil)
+        uplink.inject(fromMac(8080))
+        #expect(receive(guest, within: 0.3) == nil)
     }
 
     @Test func policyChangesApplyLiveAndAHostileFileKeepsTheLastGoodOne() throws {

@@ -29,6 +29,34 @@ import Testing
         #expect(map == ["good.raw": hexA])
     }
 
+    /// Fedora's `CHECKSUM` (BSD format): `SHA256 (name) = digest`, comments skipped; a line
+    /// with another algorithm, a digest of the wrong length or anything around it is skipped.
+    @Test func parsesBSDLines() {
+        let a = String(repeating: "ab", count: 32), b = String(repeating: "CD", count: 32)
+        let text = """
+        # Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2: 596705280 bytes
+        SHA256 (Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2) = \(a)
+        SHA256 (name (with) parens.img) = \(b)
+        SHA512 (other.img) = \(a)
+        SHA256 (short.img) = \(a.dropLast())
+        SHA256 (long.img) = \(a)0
+        SHA256 () = \(a)
+        SHA256(nospace.img) = \(a)
+        SHA256 (spaces.img)  = \(a)
+         SHA256 (lead.img) = \(a)
+        SHA256 (trail.img) = \(a) 
+        SHA256 (nothex.img) = \(String(repeating: "g", count: 64))
+        \(a)  sums-style.img
+        """
+        #expect(Checksums.parseBSD(text, algorithm: .sha256) == [
+            "Fedora-Cloud-Base-Generic-45-1.4.aarch64.qcow2": a,
+            "name (with) parens.img": b.lowercased(),
+        ])
+        #expect(Checksums.parseBSD(text, algorithm: .sha512).isEmpty)
+        #expect(Checksums.parse(text, algorithm: .sha256, format: .bsd) == Checksums.parseBSD(text, algorithm: .sha256))
+        #expect(Checksums.parse(text, algorithm: .sha256, format: .sums) == ["sums-style.img": a])
+    }
+
     @Test func sha512OfFixtureFile() throws {
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("nido-checksum-\(UUID().uuidString)")

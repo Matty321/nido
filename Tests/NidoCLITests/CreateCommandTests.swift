@@ -86,6 +86,69 @@ private final class Sink: Sendable {
 }
 
 @Suite(.italian) struct CreateCommandTests {
+    // MARK: - create --iso
+
+    @Test func createParsesISOOptions() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let iso = env.tmp.appendingPathComponent("debian-13-netinst.iso")
+        try Data(count: 4096).write(to: iso)
+        func parse(
+            iso path: String? = nil, image: String? = nil, imageFile: String? = nil, ipsw: String? = nil,
+            fromTemplate: String? = nil, sshKey: String? = nil, user: String? = nil, account: String? = nil,
+            noPackages: Bool = false, noGuestTools: Bool = false, agent: Bool = false,
+            cpus: Int? = nil, memory: String? = nil, disk: String? = nil
+        ) throws -> ISOCreateOptions {
+            try CLISupport.parseISOCreateOptions(
+                name: "inst", iso: path ?? iso.path, image: image, imageFile: imageFile, ipsw: ipsw,
+                fromTemplate: fromTemplate, sshKey: sshKey, user: user, account: account,
+                noPackages: noPackages, noGuestTools: noGuestTools, agent: agent,
+                cpus: cpus, memory: memory, disk: disk, physicalMemory: 32 * gib)
+        }
+
+        let defaults = try parse()
+        #expect(defaults.name.rawValue == "inst")
+        #expect(defaults.iso.lastPathComponent == "debian-13-netinst.iso")
+        #expect(defaults.cpuCount == 2 && defaults.memoryBytes == 4 * gib && defaults.diskBytes == 20 * gib)
+        let explicit = try parse(cpus: 4, memory: "8G", disk: "40G")
+        #expect(explicit.cpuCount == 4 && explicit.memoryBytes == 8 * gib && explicit.diskBytes == 40 * gib)
+
+        // --iso excludes every other source and everything cloud-init or macOS would use.
+        #expect(throws: CLIError.isoConflict) { _ = try parse(image: "debian-13") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(imageFile: "/d.img") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(ipsw: "/x.ipsw") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(fromTemplate: "base") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(sshKey: "/k.pub") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(user: "mattia") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(account: "Mattia") }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(noPackages: true) }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(noGuestTools: true) }
+        #expect(throws: CLIError.isoConflict) { _ = try parse(agent: true) }
+        #expect(CLIError.isoConflict.errorDescription?.contains("--iso") == true)
+
+        // A file that doesn't exist, or a folder, is refused before anything is created.
+        let missing = env.tmp.appendingPathComponent("missing.iso").path
+        #expect(throws: NidoError.notFound(missing)) { _ = try parse(iso: missing) }
+        #expect(throws: NidoError.notFound(env.tmp.path)) { _ = try parse(iso: env.tmp.path) }
+    }
+
+    @Test func createFromISOHasNoSeed() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let iso = env.tmp.appendingPathComponent("installer.iso")
+        try Data(count: 4096).write(to: iso)
+        let options = try CLISupport.parseISOCreateOptions(
+            name: "inst", iso: iso.path, image: nil, imageFile: nil, ipsw: nil, fromTemplate: nil,
+            sshKey: nil, user: nil, account: nil, noPackages: false, noGuestTools: false, agent: false,
+            cpus: nil, memory: "2G", disk: "1G", physicalMemory: 32 * gib)
+        let message = try CLISupport.createFromISO(options, paths: env.paths)
+        #expect(message.contains("inst"))
+        let bundle = try VMBundle.open(try VMName("inst"), paths: env.paths)
+        #expect(!FileManager.default.fileExists(atPath: bundle.seedURL.path))
+        #expect(try bundle.readConfig().installerISOPath?.hasSuffix("/installer.iso") == true)
+        #expect(throws: NidoError.alreadyExists("inst")) { _ = try CLISupport.createFromISO(options, paths: env.paths) }
+    }
+
     // MARK: - create --ipsw
 
     @Test func createParsesIPSWOptions() throws {

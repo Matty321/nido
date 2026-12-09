@@ -16,7 +16,7 @@ struct CreateCommand: AsyncParsableCommand {
     @Argument(help: ArgumentHelp(L10n.string("VM name.")))
     var name: String
 
-    @Option(help: ArgumentHelp(L10n.string("Catalog image to download and verify: debian-13, ubuntu-26.04 or ubuntu-24.04.")))
+    @Option(help: ArgumentHelp(L10n.string("Catalog image to download and verify: debian-13, ubuntu-26.04, ubuntu-24.04 or fedora-45 (Apple silicon only).")))
     var image: String?
 
     @Option(name: .customLong("image-file"), help: ArgumentHelp(HostChecks.imageFileHelp()))
@@ -24,6 +24,9 @@ struct CreateCommand: AsyncParsableCommand {
 
     @Option(help: ArgumentHelp(L10n.string("A macOS restore image (.ipsw): creates a macOS VM. Get one from Apple with nido image macos --download.")))
     var ipsw: String?
+
+    @Option(help: ArgumentHelp(L10n.string("A Linux installer ISO: creates a Linux VM with an empty disk and the ISO as a read-only USB drive. You install the system in the Nido window; no cloud-init, no SSH key.")))
+    var iso: String?
 
     @Option(help: ArgumentHelp(L10n.string("With --ipsw: the short name of the account you’ll create in macOS Setup Assistant (used by nido ssh).")))
     var user: String?
@@ -65,6 +68,14 @@ struct CreateCommand: AsyncParsableCommand {
     var yes = false
 
     func run() async throws {
+        if let iso {
+            let options = try CLISupport.parseISOCreateOptions(
+                name: name, iso: iso, image: image, imageFile: imageFile, ipsw: ipsw, fromTemplate: fromTemplate,
+                sshKey: sshKey, user: user, account: account, noPackages: noPackages || passwordStdin || choosePassword,
+                noGuestTools: noGuestTools, agent: agent, cpus: cpus, memory: memory, disk: disk)
+            print(try CLISupport.createFromISO(options, paths: try CLISupport.preparedPaths()))
+            return
+        }
         if let ipsw {
             guard fromTemplate == nil else { throw CLIError.ipswConflict }
             try await createMac(ipsw: ipsw)

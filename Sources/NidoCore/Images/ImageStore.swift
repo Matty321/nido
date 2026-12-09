@@ -145,7 +145,7 @@ public actor ImageStore {
                 // Validate everything before asking or touching the network.
                 try DownloadPolicy.validate(image.url)
                 try DownloadPolicy.validate(image.checksumsURL)
-                if let signature = image.signature { try DownloadPolicy.validate(signature.url) }
+                if let url = image.signature?.url { try DownloadPolicy.validate(url) }
                 startDownload(image, confirm: confirm)
             }
         }
@@ -436,13 +436,18 @@ public actor ImageStore {
     // MARK: - Network
 
     /// The checksum list of `image`, parsed; when the image has a `signature`, only after it
-    /// verified with the built-in key (before anything in the list is read).
+    /// verified with the built-in key (before anything in the list is read). A list signed in
+    /// place gives only its signed text to the parser.
     private func fetchSums(_ image: CloudImage) async throws -> [String: String] {
-        let data = try await fetchChecksums(image.checksumsURL)
-        if let signature = image.signature {
-            try DownloadPolicy.validate(signature.url)
+        var data = try await fetchChecksums(image.checksumsURL)
+        if let signature = image.signature, signature.url == nil {
+            let (text, created) = try OpenPGPSignature.verifyCleartext(data, keys: signature.keys)
+            try acceptSignature(created, of: image)
+            data = Data(text.utf8)
+        } else if let signature = image.signature, let url = signature.url {
+            try DownloadPolicy.validate(url)
             let transfer = StreamingTransfer(
-                url: signature.url, policy: DownloadPolicy.validate, sink: .memory,
+                url: url, policy: DownloadPolicy.validate, sink: .memory,
                 limit: OpenPGPSignature.maxBytes,
                 overLimit: .downloadFailed(L10n.string("checksum list signature over the \(ByteSize.format(OpenPGPSignature.maxBytes)) limit")))
             let signed: Data
@@ -454,7 +459,7 @@ public actor ImageStore {
             let created = try OpenPGPSignature.verify(signed, of: data, keys: signature.keys)
             try acceptSignature(created, of: image)
         }
-        let sums = Checksums.parseSums(String(decoding: data, as: UTF8.self), algorithm: image.checksum)
+        let sums = Checksums.parse(String(decoding: data, as: UTF8.self), algorithm: image.checksum, format: image.checksumFormat)
         if let manifest = image.manifest { try await checkManifest(manifest, sums: sums, of: image) }
         return sums
     }

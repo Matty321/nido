@@ -56,6 +56,12 @@ protocol VMSessionHandle: AnyObject {
     /// Puts `text` on the guest's clipboard through Nido Agent, over this session's own vsock
     /// (`AgentHost.setClipboard`); `notRunning` for every other session, including the fakes.
     func setGuestClipboard(_ text: String, clearAfter: Int) async -> AgentAnswer
+    /// Edit › Send Mac Clipboard to VM (`AgentHost.writeClipboard`); `notRunning` for every
+    /// other session.
+    func writeGuestClipboard(_ text: String) async -> AgentAnswer
+    /// Edit › Copy VM Clipboard to Mac (`AgentHost.readClipboard`); `notRunning` for every other
+    /// session.
+    func readGuestClipboard() async -> AgentAnswer
 }
 
 extension VMSessionHandle {
@@ -74,6 +80,8 @@ extension VMSessionHandle {
         onWarning: (String) -> Void, onActivity: @escaping @Sendable (Bool) -> Void
     ) -> AgentControlServer? { nil }
     func setGuestClipboard(_ text: String, clearAfter: Int) async -> AgentAnswer { .failure(.notRunning, "") }
+    func writeGuestClipboard(_ text: String) async -> AgentAnswer { .failure(.notRunning, "") }
+    func readGuestClipboard() async -> AgentAnswer { .failure(.notRunning, "") }
     func updateSharedFolders(_ folders: [SharedFolder]) throws -> [String] {
         throw NidoError.notFound(String(localized: "shared folder device", comment: "What wasn’t found: completes NidoCore’s “not found: %@”."))
     }
@@ -102,6 +110,16 @@ extension VMSession: VMSessionHandle {
     func setGuestClipboard(_ text: String, clearAfter: Int) async -> AgentAnswer {
         guard guest == .macos else { return .failure(.notRunning, "") }
         return await AgentHost.setClipboard(text, clearAfter: clearAfter, session: self)
+    }
+
+    func writeGuestClipboard(_ text: String) async -> AgentAnswer {
+        guard guest == .macos else { return .failure(.notRunning, "") }
+        return await AgentHost.writeClipboard(text, session: self)
+    }
+
+    func readGuestClipboard() async -> AgentAnswer {
+        guard guest == .macos else { return .failure(.notRunning, "") }
+        return await AgentHost.readClipboard(session: self)
     }
 
     var machineIsGone: Bool {
@@ -410,6 +428,12 @@ final class VMWindowModel {
     @ObservationIgnored private var agentSnapshotWork = false
     /// The Mac the app acts as (`AppEnvironment.host`), shown in the AI view and the provisioning.
     let host: HostPlatform
+    /// The Mac's clipboard (the Edit menu's Send and Copy).
+    @ObservationIgnored private let pasteboard: any TextPasteboard
+    /// `VMConfig.clipboardSharing`, as last read (`reloadClipboardSharing`).
+    private(set) var clipboardSharing = false
+    /// Said after Send or Copy, until dismissed or the next one.
+    private(set) var clipboardMessage: String?
 
     init(
         name: VMName, paths: NidoPaths, factory: any SessionFactory, passwords: any GuestPasswordStore,
@@ -420,8 +444,10 @@ final class VMWindowModel {
         firstRunSetup: (@Sendable (
             VMBundle, VMConfig, @escaping @Sendable (MacAgentSetupEvent) -> Void
         ) async throws -> Bool)? = nil,
-        rollbackGrace: Duration = .milliseconds(500), host: HostPlatform = .current
+        rollbackGrace: Duration = .milliseconds(500), host: HostPlatform = .current,
+        pasteboard: any TextPasteboard = SystemTextPasteboard()
     ) {
+        self.pasteboard = pasteboard
         self.rollbackGrace = rollbackGrace
         self.host = host
         self.agentHoldSleep = agentHoldSleep
@@ -527,6 +553,70 @@ final class VMWindowModel {
         (text.prefix(1).uppercased() + text.dropFirst()) + (text.hasSuffix(".") ? "" : ".")
     }
 
+    // MARK: - Edit › Send / Copy clipboard
+
+    /// Whether the Edit menu's two clipboard commands are enabled: a macOS VM with clipboard
+    /// sharing on (Settings › Agent), running in this window.
+    var canShareClipboard: Bool { guest == .macos && clipboardSharing && state == .running }
+
+    /// Rereads `clipboardSharing` from the VM's config (Settings changed it, or a start).
+    func reloadClipboardSharing() {
+        clipboardSharing = (try? VMBundle.open(name, paths: paths).readConfig())?.clipboardSharing ?? false
+    }
+
+    /// Edit › Send Mac Clipboard to VM: the text on the Mac's clipboard to the guest's, through
+    /// Nido Agent. Only when the user chooses it; no text or more than 1 MiB is refused with a
+    /// message and nothing is sent.
+    func sendMacClipboardToVM() async {
+        reloadClipboardSharing()
+        guard canShareClipboard, let session else { return }
+        guard let text = pasteboard.string(), !text.isEmpty else {
+            clipboardMessage = String(localized: "The Mac’s clipboard has no text to send.")
+            return
+        }
+        guard text.utf8.count <= AgentHost.maxClipboardBytes else {
+            clipboardMessage = String(localized: "The text on the Mac’s clipboard is over 1 MiB: it wasn’t sent to \(name.rawValue).")
+            return
+        }
+        let answer = await session.writeGuestClipboard(text)
+        clipboardMessage = answer.ok
+            ? String(localized: "Mac clipboard sent to \(name.rawValue).")
+            : Self.clipboardFailure(answer, name: name.rawValue)
+    }
+
+    /// Edit › Copy VM Clipboard to Mac: the text on the guest's clipboard to the Mac's. A refusal
+    /// (a concealed item, an older Nido Agent) leaves the Mac's clipboard as it was.
+    func copyVMClipboardToMac() async {
+        reloadClipboardSharing()
+        guard canShareClipboard, let session else { return }
+        let answer = await session.readGuestClipboard()
+        guard answer.ok, let text = answer.clipboard else {
+            clipboardMessage = Self.clipboardFailure(answer, name: name.rawValue)
+            return
+        }
+        guard !text.isEmpty else {
+            clipboardMessage = String(localized: "The clipboard of \(name.rawValue) has no text.")
+            return
+        }
+        pasteboard.setString(text)
+        clipboardMessage = answer.truncated == true
+            ? String(localized: "Clipboard of \(name.rawValue) copied to the Mac, cut at 1 MiB.")
+            : String(localized: "Clipboard of \(name.rawValue) copied to the Mac.")
+    }
+
+    func dismissClipboardMessage() { clipboardMessage = nil }
+
+    nonisolated static func clipboardFailure(_ answer: AgentAnswer, name: String) -> String {
+        switch answer.error {
+        case .badRequest?:
+            String(localized: "Nido Agent in \(name) refused it: the text may be concealed (a password), or Nido Agent needs an update (Settings › Agent).")
+        case .notReady?:
+            String(localized: "Nido Agent in \(name) isn’t answering: log in to the VM and try again.")
+        default:
+            String(localized: "The clipboard couldn’t be moved: \(answer.message ?? "").")
+        }
+    }
+
     /// Settings › Agent: `text` to the clipboard of the guest running here, for `clearAfter`
     /// seconds; `notRunning` unless the VM runs (not paused, not stopping) in this window.
     func copyToGuestClipboard(_ text: String, clearAfter: Int) async -> AgentAnswer {
@@ -602,6 +692,7 @@ final class VMWindowModel {
             if let config = try? bundle.readConfig() {
                 resolveGuest(config.guest)
                 agentTarget = (bundle, config)
+                clipboardSharing = config.clipboardSharing
             }
             // Read before the session creates console.log.
             firstBoot = Self.isFirstBoot(bundle)

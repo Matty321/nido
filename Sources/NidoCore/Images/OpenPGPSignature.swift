@@ -27,11 +27,12 @@ public struct OpenPGPPublicKey: Sendable, Equatable {
     }
 }
 
-/// Detached OpenPGP signatures over a checksum list (Ubuntu's `SHA256SUMS.gpg`), verified without
-/// `gpg`: RFC 4880 v4 signatures of a binary document (type 0x00) by an RSA key with SHA-256 or
-/// SHA-512, PKCS#1 v1.5 through Security.framework. Anything else is refused: other packet
-/// versions, algorithms or signature types, unknown critical subpackets, an expired signature,
-/// an issuer fingerprint other than the key's.
+/// OpenPGP signatures over a checksum list, verified without `gpg`: detached ones (Ubuntu's
+/// `SHA256SUMS.gpg`, RFC 4880 v4 signatures of a binary document, type 0x00) and lists signed in
+/// place (Fedora's `CHECKSUM`, the cleartext framework of RFC 4880 §7, canonical text, type
+/// 0x01), by an RSA key with SHA-256 or SHA-512, PKCS#1 v1.5 through Security.framework.
+/// Anything else is refused: other packet versions, algorithms or signature types, unknown
+/// critical subpackets, an expired signature, an issuer fingerprint other than the key's.
 public enum OpenPGPSignature {
     /// Largest signature file read.
     public static let maxBytes: UInt64 = 64 << 10
@@ -50,7 +51,73 @@ public enum OpenPGPSignature {
     /// checked only with the key of that fingerprint, one without an issuer with each key.
     @discardableResult
     public static func verify(_ signature: Data, of data: Data, keys: [OpenPGPPublicKey], now: Date = Date()) throws -> Date {
-        let bytes = try OpenPGP.dearmor(signature)
+        try verify(packets: try OpenPGP.dearmor(signature), of: data, keys: keys, now: now, type: 0x00, hashes: [8, 10])
+    }
+
+    /// A list signed in place (RFC 4880 §7): `-----BEGIN PGP SIGNED MESSAGE-----` as the first
+    /// line, `Hash:` headers only (SHA256, SHA512), a blank line, the text, then one armored
+    /// signature and nothing after it but blank lines. Returns the signed text alone (dash
+    /// escapes removed, trailing spaces and tabs dropped, lines joined with LF) and the
+    /// signature's creation time: only that text may be read, never the file around it. A
+    /// file without the BEGIN line says the signature is missing; any other layout is refused.
+    public static func verifyCleartext(
+        _ data: Data, keys: [OpenPGPPublicKey], now: Date = Date()
+    ) throws -> (text: String, created: Date) {
+        func unreadable() -> NidoError { .downloadFailed(L10n.string("unreadable OpenPGP signature")) }
+        let begin = Array("-----BEGIN PGP SIGNED MESSAGE-----".utf8)
+        let beginSignature = Array("-----BEGIN PGP SIGNATURE-----".utf8)
+        let endSignature = Array("-----END PGP SIGNATURE-----".utf8)
+        // Split on the bytes; a CR before the LF is part of the line end.
+        let lines = data.split(separator: UInt8(ascii: "\n"), omittingEmptySubsequences: false).map { line in
+            line.last == UInt8(ascii: "\r") ? Array(line.dropLast()) : Array(line)
+        }
+        guard lines.first == begin else {
+            if lines.contains(begin) { throw unreadable() }
+            throw NidoError.downloadFailed(L10n.string("checksum list signature missing"))
+        }
+        var index = 1
+        var hashes: Set<UInt8> = []
+        while index < lines.count, !lines[index].isEmpty {
+            let header = String(decoding: lines[index], as: UTF8.self)
+            guard header.hasPrefix("Hash: ") else { throw unreadable() }
+            for name in header.dropFirst(6).split(separator: ",", omittingEmptySubsequences: false) {
+                switch name.trimmingCharacters(in: .whitespaces) {
+                case "SHA256": hashes.insert(8)
+                case "SHA512": hashes.insert(10)
+                default: throw unreadable()
+                }
+            }
+            index += 1
+        }
+        index += 1  // the blank line
+        var text: [[UInt8]] = []
+        while index < lines.count, lines[index] != beginSignature {
+            var line = lines[index]
+            if line.first == UInt8(ascii: "-") {
+                guard line.starts(with: Array("- ".utf8)) else { throw unreadable() }
+                line.removeFirst(2)
+            }
+            while let last = line.last, last == UInt8(ascii: " ") || last == UInt8(ascii: "\t") { line.removeLast() }
+            text.append(line)
+            index += 1
+        }
+        guard index < lines.count, let end = lines[index...].firstIndex(of: endSignature),
+            lines[(end + 1)...].allSatisfy(\.isEmpty)
+        else { throw unreadable() }
+        let armor = Data(lines[index...end].joined(separator: [UInt8(ascii: "\n")]))
+        // RFC 4880 §7.1: the signed text has CRLF line ends and no line end after its last line.
+        let signed = Data(text.joined(separator: Array("\r\n".utf8)))
+        let created = try verify(
+            packets: try OpenPGP.dearmor(armor), of: signed, keys: keys, now: now,
+            type: 0x01, hashes: hashes.isEmpty ? [8, 10] : hashes)
+        return (String(decoding: Array(text.joined(separator: [UInt8(ascii: "\n")])), as: UTF8.self), created)
+    }
+
+    /// The signature packets of `bytes` checked against `data`: of signature type `type`, with
+    /// a hash among `hashes` (OpenPGP's ids: 8 SHA-256, 10 SHA-512).
+    private static func verify(
+        packets bytes: [UInt8], of data: Data, keys: [OpenPGPPublicKey], now: Date, type: UInt8, hashes: Set<UInt8>
+    ) throws -> Date {
         var offset = 0
         var checked = 0
         var otherIssuer: String?
@@ -63,7 +130,7 @@ public enum OpenPGPSignature {
             let issuer = OpenPGP.issuer(of: body)
             let candidates = issuer.map { issuer in keys.filter { $0.fingerprint.hasSuffix(issuer) } } ?? keys
             for key in candidates {
-                if let created = try? verifyPacket(body, data: data, key: key, now: now) {
+                if let created = try? verifyPacket(body, data: data, key: key, now: now, type: type, hashes: hashes) {
                     return Date(timeIntervalSince1970: TimeInterval(created))
                 }
             }
@@ -81,12 +148,14 @@ public enum OpenPGPSignature {
     }
 
     /// The signature's creation time when valid.
-    static func verifyPacket(_ body: [UInt8], data: Data, key: OpenPGPPublicKey, now: Date) throws -> UInt32 {
+    static func verifyPacket(
+        _ body: [UInt8], data: Data, key: OpenPGPPublicKey, now: Date, type: UInt8 = 0x00, hashes: Set<UInt8> = [8, 10]
+    ) throws -> UInt32 {
         func invalid() -> NidoError { .downloadFailed(L10n.string("invalid checksum list signature")) }
         var reader = OpenPGP.Reader(body, from: 0)
-        guard try reader.byte() == 4, try reader.byte() == 0x00, try reader.byte() == 1 else { throw invalid() }
+        guard try reader.byte() == 4, try reader.byte() == type, try reader.byte() == 1 else { throw invalid() }
         let hashAlgorithm = try reader.byte()
-        guard hashAlgorithm == 8 || hashAlgorithm == 10 else { throw invalid() }
+        guard hashAlgorithm == 8 || hashAlgorithm == 10, hashes.contains(hashAlgorithm) else { throw invalid() }
         let hashedLength = Int(try reader.uint16())
         let hashed = try reader.bytes(hashedLength)
         let hashedEnd = reader.offset
@@ -309,5 +378,38 @@ public enum UbuntuCloudImageKey {
     }()
 
     /// The keys a list may be signed with: today only `key`.
+    public static let keys: [OpenPGPPublicKey] = [key]
+}
+
+/// The key that signs Fedora 45's checksum lists: "Fedora (45) <fedora-45-primary@fedoraproject.org>",
+/// RSA 4096, created 2025-07-29. Taken on 2026-12-09 from Fedora's `fedora-repos` package
+/// (`RPM-GPG-KEY-fedora-45-primary`) and checked against the fingerprint on
+/// fedoraproject.org/security; a test recomputes the fingerprint from these bytes.
+///
+/// Fedora signs each release with its own key: a catalog entry for another release brings
+/// that release's key, checked the same way (docs/SECURITY.md).
+public enum FedoraCloudImageKey {
+    public static let fingerprint = "4F50A6114CD5C6976A7F1179655A4B02F577861E"
+
+    static let packetBody = """
+        BGiIvJgBEAD3LK442lirRR/SSY884GtAlFjC4VbtOW82pks44Nu/7sbWQOboA9kyCs69j/lCFKsq12yU+yk0rOSNHQT1aKwe\
+        64GOi9MokcOYK1gq0DtBvakl25o1pnBok+zuBUfwTQAsNTbevw1t5rdBJKusnuPPHjTnVdjVS9HU4QhZunI/7Y9QleX2oXkN\
+        2VFi0mhF2y8gU4Tve0xxSTjfgYM6ObV3W9vMusxmAabvCfdcVPpy9iEZxyjwNL4Svkw3bt50plmnRuWRXA+P6R3SK/1XKBW/\
+        9jVr4bgs6d763VfVCMbKLpQvuWIX6/UUOEc9LDziEjxjNBPFfLq+N7kN8235B26fuj+3XM2OqLtRv4/bl0Mryn13VrJlhvdL\
+        SlmkjROlzywrGvZ/geqyqaSuEZMnWN6znxV/qt8+tEHJXNFO882wHOLTq+5F6Bm/aJvdGxSffIFQyylcEzGaNgsH7AvkZPMq\
+        k2nMJ3y1KQx+LxdLM5hwGSexdaQ0wyW5DMH1Xn49J0nNE/IPWgBlRVAz146CNHMy0kR0J9dAUxg+1GeGKYnZ+q9mvs0782rF\
+        UqgJLq1gIBEVxYVh8eaO4u1wxWb+/LSx6OjZ7yFmZjN3c6V67Fwql/0EONicQgI/2FyxLeYmQr19Cl3EY7b50Ql95RT5OqtA\
+        nqcYrzsjuv4n489F/ObRjwARAQAB
+        """
+
+    /// The key; a build whose bytes do not match `fingerprint` stops here (and in the tests).
+    public static let key: OpenPGPPublicKey = {
+        guard let data = Data(base64Encoded: packetBody), let key = try? OpenPGPPublicKey(packetBody: [UInt8](data)),
+            key.fingerprint == fingerprint
+        else { preconditionFailure("embedded Fedora key is invalid") }
+        return key
+    }()
+
+    /// The keys a Fedora 45 list may be signed with.
     public static let keys: [OpenPGPPublicKey] = [key]
 }

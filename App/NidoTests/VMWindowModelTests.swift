@@ -41,6 +41,19 @@ final class FakeSession: VMSessionHandle, MachineStateSaving {
         checkpointHandling = checkpoints
         return nil
     }
+    /// Texts written to the guest's clipboard (`writeGuestClipboard`), in order.
+    private(set) var clipboardWrites: [String] = []
+    /// Reads of the guest's clipboard, and what they answer.
+    private(set) var clipboardReads = 0
+    var guestClipboard = AgentAnswer(ok: true, clipboard: "dal guest")
+    func writeGuestClipboard(_ text: String) async -> AgentAnswer {
+        clipboardWrites.append(text)
+        return AgentAnswer(ok: true)
+    }
+    func readGuestClipboard() async -> AgentAnswer {
+        clipboardReads += 1
+        return guestClipboard
+    }
     /// What the configuration left out (shown in the window's bar).
     var warnings: [String] = []
     var startError: NidoError?
@@ -318,12 +331,86 @@ struct VMWindowModelTests {
 
     // MARK: - Agent banner and frozen display
 
-    private func macRoot(agentAccess: Bool?) throws -> TempRoot {
+    private func macRoot(agentAccess: Bool?, clipboardSharing: Bool = false) throws -> TempRoot {
         let root = try TempRoot(vms: ["mac"])
         try root.bundle("mac").writeConfig(VMConfig(
             id: UUID(), name: try VMName("mac"), guest: .macos, cpuCount: 2, memoryBytes: 4 << 30,
-            diskBytes: 8 << 30, macAddress: "7a:80:2e:82:30:a5", agentAccess: agentAccess))
+            diskBytes: 8 << 30, macAddress: "7a:80:2e:82:30:a5", clipboardSharing: clipboardSharing,
+            agentAccess: agentAccess))
         return root
+    }
+
+    // MARK: - Edit › Send / Copy clipboard
+
+    private func clipboardModel(_ root: TempRoot, _ factory: FakeSessionFactory, _ pasteboard: FakePasteboard)
+        throws -> VMWindowModel
+    {
+        VMWindowModel(
+            name: try VMName("mac"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore(),
+            agentHoldSleep: { _ in }, firstRunSetup: { _, _, _ in true }, pasteboard: pasteboard)
+    }
+
+    /// Sharing off: both commands disabled, nothing reaches Nido Agent, the Mac's clipboard untouched.
+    @Test func clipboardCommandsNeedSharing() async throws {
+        let root = try macRoot(agentAccess: true, clipboardSharing: false)
+        let factory = FakeSessionFactory()
+        let pasteboard = FakePasteboard(text: "dal Mac")
+        let model = try clipboardModel(root, factory, pasteboard)
+        await model.start()
+        #expect(model.state == .running)
+        #expect(!model.canShareClipboard)
+        await model.sendMacClipboardToVM()
+        await model.copyVMClipboardToMac()
+        let session = try #require(factory.made.first)
+        #expect(session.clipboardWrites.isEmpty && session.clipboardReads == 0)
+        #expect(pasteboard.text == "dal Mac" && pasteboard.writes == 0)
+    }
+
+    /// Sharing on: Send passes the Mac's text to Nido Agent, Copy puts the guest's on the Mac.
+    @Test func clipboardCommandsMoveText() async throws {
+        let root = try macRoot(agentAccess: true, clipboardSharing: true)
+        let factory = FakeSessionFactory()
+        let pasteboard = FakePasteboard(text: "dal Mac")
+        let model = try clipboardModel(root, factory, pasteboard)
+        #expect(!model.canShareClipboard)  // not running yet
+        await model.start()
+        #expect(model.canShareClipboard)
+        await model.sendMacClipboardToVM()
+        let session = try #require(factory.made.first)
+        #expect(session.clipboardWrites == ["dal Mac"])
+        #expect(model.clipboardMessage != nil)
+
+        await model.copyVMClipboardToMac()
+        #expect(session.clipboardReads == 1)
+        #expect(pasteboard.text == "dal guest" && pasteboard.writes == 1)
+
+        // A refusal of the guest (a concealed item) leaves the Mac's clipboard as it was.
+        session.guestClipboard = .failure(.badRequest, "concealed")
+        await model.copyVMClipboardToMac()
+        #expect(pasteboard.text == "dal guest" && pasteboard.writes == 1)
+        #expect(model.clipboardMessage != nil)
+
+        // Turned off in Settings while running: disabled again.
+        try root.bundle("mac").updateConfig { $0.clipboardSharing = false }
+        model.reloadClipboardSharing()
+        #expect(!model.canShareClipboard)
+    }
+
+    /// Over Nido Agent's limit, or no text: refused with a message, nothing sent.
+    @Test func clipboardTextOverTheLimitIsRefused() async throws {
+        let root = try macRoot(agentAccess: true, clipboardSharing: true)
+        let factory = FakeSessionFactory()
+        let pasteboard = FakePasteboard(text: String(repeating: "a", count: AgentHost.maxClipboardBytes + 1))
+        let model = try clipboardModel(root, factory, pasteboard)
+        await model.start()
+        await model.sendMacClipboardToVM()
+        let session = try #require(factory.made.first)
+        #expect(session.clipboardWrites.isEmpty)
+        #expect(model.clipboardMessage?.contains("MiB") == true)
+        pasteboard.text = nil
+        await model.sendMacClipboardToVM()
+        #expect(session.clipboardWrites.isEmpty)
+        #expect(model.clipboardMessage != nil)
     }
 
     /// A model whose 3 s hold waits for `release()` instead of the clock.
@@ -2536,5 +2623,18 @@ struct GuestKeystrokesTests {
         #expect(try GuestKeystrokes.keystrokes(for: command, layout: USLayout()).count == command.count)
         let all = try GuestKeystrokes.keystrokes(for: command, layout: USLayout())
         #expect(!all.contains { $0.keyCode == 36 || $0.keyCode == 76 })
+    }
+}
+
+/// The Mac's clipboard in the tests.
+@MainActor
+final class FakePasteboard: TextPasteboard {
+    var text: String?
+    private(set) var writes = 0
+    init(text: String?) { self.text = text }
+    func string() -> String? { text }
+    func setString(_ string: String) {
+        text = string
+        writes += 1
     }
 }

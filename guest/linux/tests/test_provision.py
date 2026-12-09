@@ -37,6 +37,7 @@ class FakeSystem:
         # Each time the provisioner reads the archive Nido sends on stdin.
         self.downloads = []
         self.extracts = []
+        self.relabeled = []
         self.users = set()
         self.unit_enabled = False
         self.active = False
@@ -75,6 +76,9 @@ class FakeSystem:
         return io.BytesIO(body)
 
     # processes
+    def relabel(self, path):
+        self.relabeled.append(path)
+
     def extract(self, archive, dest):
         self.extracts.append(archive)
         os.makedirs(os.path.join(dest, "bin"))
@@ -215,6 +219,13 @@ class ProvisionTests(unittest.TestCase):
         return os.listdir(self.paths.tmp)
 
     # --- install ---------------------------------------------------------------------------
+
+    def test_installRelabelsTheMovedTree(self):
+        # Fedora (SELinux enforcing): the tree is extracted under /var/lib and keeps var_lib_t
+        # after the rename, which systemd may not execute; the new version dir is relabeled.
+        code, _, err = self.run_step("ollama-install", ARCHIVE)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.sys.relabeled, [os.path.join(self.paths.lib, VERSION)])
 
     def test_installIsIdempotent(self):
         code, _, err = self.run_step("ollama-install", ARCHIVE)
@@ -766,3 +777,49 @@ class ProvisionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelabelTests(unittest.TestCase):
+    """`System.relabel`: restorecon only where SELinux is on (Fedora), nothing on Debian."""
+
+    class Recording(provision.System):
+        def __init__(self, selinux, found=True, code=0):
+            self.selinux, self.found, self.code, self.calls = selinux, found, code, []
+
+        def selinux_enabled(self):
+            return self.selinux
+
+        def which(self, name):
+            return "/usr/sbin/" + name if self.found else None
+
+        def run(self, argv, timeout=60):
+            self.calls.append(argv)
+            return self.code, "restorecon: boom\n"
+
+    def test_fedoraRunsRestorecon(self):
+        s = self.Recording(selinux=True)
+        s.relabel("/usr/local/lib/nido-ollama/1.0")
+        self.assertEqual(s.calls, [["/usr/sbin/restorecon", "-RF", "/usr/local/lib/nido-ollama/1.0"]])
+
+    def test_debianDoesNothing(self):
+        for s in (self.Recording(selinux=False), self.Recording(selinux=True, found=False)):
+            s.relabel("/x")
+            self.assertEqual(s.calls, [])
+
+    def test_failureIsReported(self):
+        s = self.Recording(selinux=True, code=1)
+        with self.assertRaises(provision.StepFailed) as ctx:
+            s.relabel("/x")
+        self.assertEqual(ctx.exception.code, "unexpected_error")
+
+
+class OllamaUnitTests(unittest.TestCase):
+    def test_execStartGoesThroughABinTExecutable(self):
+        # Fedora (SELinux): systemd runs a bin_t executable as unconfined_service_t, like the
+        # unit of Ollama's own installer; the link's target in /usr/local/lib is lib_t, which
+        # would stay init_t and can't write Ollama's home (usr_t). /usr/bin/env is bin_t and
+        # changes nothing on Debian and Ubuntu.
+        unit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ollama", "ollama.service")
+        with open(unit, encoding="utf-8") as f:
+            lines = [l for l in f.read().splitlines() if l.startswith("ExecStart=")]
+        self.assertEqual(lines, ["ExecStart=/usr/bin/env /usr/local/bin/ollama serve"])

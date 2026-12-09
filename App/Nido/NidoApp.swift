@@ -32,6 +32,7 @@ struct NidoApp: App {
         .commands {
             CommandLinkCommands(updates: (try? setup.result?.get())?.updates)
             ReleaseNotesCommands()
+            ClipboardCommands()
         }
 
         // "What’s New in Nido": opened by the library at the first launch of a new version, and from

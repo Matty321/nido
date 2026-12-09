@@ -2,6 +2,20 @@
 
 Every Nido release, newest first. The first time Nido opens after an update, it shows the notes for the installed version (choose Help › What’s New in Nido to read them again).
 
+## [0.11.0] – 2026-12-10
+
+### Linux VMs
+- **Port forwards.** On the controlled network a VM can offer TCP ports to your Mac, on 127.0.0.1 only: `nido net forward add <vm> 8080:80`, `list` and `remove`, with the VM stopped. There are none by default, and any program on your Mac can connect to a forwarded port. Clones don’t inherit forwards.
+- **Fedora 45.** `nido create --image fedora-45` makes a Fedora Cloud 45 VM (Apple silicon), its image verified with Fedora’s signed CHECKSUM. Packages come from mirrors.kernel.org, the only site on its base list, and SELinux stays enforcing.
+- **From an installer ISO.** `nido create <name> --iso <file>` makes a Linux VM that starts the installer of any distribution: an empty disk, the ISO attached read-only, the controlled network with nothing allowed. Nido doesn’t set it up: no key and no Guest Tools.
+
+### macOS VMs
+- **Clipboard when you ask.** Turn on **Share clipboard** in the VM’s Settings › Agent, then choose **Edit › Send Mac Clipboard to VM** or **Edit › Copy VM Clipboard to Mac**. Plain text only, up to 1 MiB, and only when you choose the command: nothing is ever copied automatically. It needs Nido Agent 1.0.8.
+- **Disks that stay small when copied.** New macOS VMs get an ASIF disk (Apple Sparse Image Format), which keeps its small size on an external drive or in an archive. Existing VMs keep their disk.
+
+### Guest Tools 1.6.1
+- Ollama runs on Fedora with SELinux enforcing.
+
 ## [0.10.1] – 2026-11-24
 
 ### A Mac for Agents

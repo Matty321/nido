@@ -191,7 +191,8 @@ public struct VMCloner: Sendable {
         case .plainClone:
             // A template is only used through `createFromTemplate` (or made startable again).
             guard !sourceConfig.isTemplate else { throw NidoError.isTemplate(bundle.displayName) }
-            userData = guest == .linux
+            // A VM made from an installer ISO has no seed: neither has its clone.
+            userData = guest == .linux && bundle.hasSeed
                 ? CloudInitSeed.userDataForClone(try CloudInitSeed.readFile("user-data", fromISO: bundle.seedURL))
                 : nil
         case .fromTemplate(let explicit):
@@ -251,6 +252,8 @@ public struct VMCloner: Sendable {
             config.aiBridge = nil
             // Agent access is a per-VM opt-in: a clone does not inherit it.
             config.agentAccess = nil
+            // Two VMs can't listen on the same Mac port: a clone starts without forwards.
+            config.portForwards = []
             // A fresh Mac's copy is an ordinary VM: it is never disposable.
             config.disposable = nil
             config.freshBaseID = nil

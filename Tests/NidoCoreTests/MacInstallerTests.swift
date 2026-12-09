@@ -86,6 +86,29 @@ private struct FakeInstaller: MacOSInstalling {
     }
 }
 
+/// Stands in for `/usr/sbin/diskutil`: records each call and, with `status` 0, leaves a small
+/// file at the image path (the last argument) readable by all, as diskutil does under the umask.
+private final class DiskutilRunner: ProcessRunner, @unchecked Sendable {
+    let status: Int32
+    let calls = Mutex<[(URL, [String])]>([])
+    init(status: Int32 = 0) { self.status = status }
+
+    func run(executable: URL, arguments: [String]) throws -> ProcessResult {
+        try run(executable: executable, arguments: arguments, stdin: nil, timeout: .infinity, maxOutput: .max)
+    }
+
+    func run(
+        executable: URL, arguments: [String], stdin: Data?, timeout: TimeInterval, maxOutput: Int
+    ) throws -> ProcessResult {
+        calls.withLock { $0.append((executable, arguments)) }
+        if status == 0, let path = arguments.last {
+            FileManager.default.createFile(
+                atPath: path, contents: Data("shdw".utf8), attributes: [.posixPermissions: 0o644])
+        }
+        return ProcessResult(status: status, stdout: Data(), stderr: Data("could not create".utf8))
+    }
+}
+
 private struct InstallEnv {
     let tmp: URL
     let paths: NidoPaths
@@ -101,9 +124,11 @@ private struct InstallEnv {
 
     func installer(
         _ fake: FakeInstaller, loader: FakeLoader = FakeLoader(), available: UInt64 = 1 << 50,
-        passwords: any GuestPasswordStore = MemoryGuestPasswordStore()
+        passwords: any GuestPasswordStore = MemoryGuestPasswordStore(),
+        diskutil: DiskutilRunner = DiskutilRunner()
     ) -> MacInstaller {
         var environment = MacInstaller.Environment()
+        environment.runner = diskutil
         environment.passwords = passwords
         environment.loader = loader
         environment.hostVersion = OperatingSystemVersion(majorVersion: 26, minorVersion: 7, patchVersion: 1)
@@ -281,7 +306,8 @@ private final class SpyPasswordStore: GuestPasswordStore, @unchecked Sendable {
         let env = try InstallEnv()
         defer { env.cleanup() }
         let fake = FakeInstaller()
-        let bundle = try await env.installer(fake).install(try env.request()) { _ in }
+        let diskutil = DiskutilRunner()
+        let bundle = try await env.installer(fake, diskutil: diskutil).install(try env.request()) { _ in }
 
         #expect(bundle.url.lastPathComponent == "mac.nidovm")
         #expect(env.rootEntries() == ["mac.nidovm"])
@@ -314,9 +340,15 @@ private final class SpyPasswordStore: GuestPasswordStore, @unchecked Sendable {
         #expect(try Data(contentsOf: bundle.hardwareModelURL) == testMacHardwareModel)
         #expect(VZMacMachineIdentifier(dataRepresentation: try Data(contentsOf: bundle.machineIdentifierURL)) != nil)
         #expect(try String(contentsOf: bundle.authorizedKeyURL, encoding: .utf8) == validKey + "\n")
-        let size = try FileManager.default.attributesOfItem(atPath: bundle.diskURL.path)[.size] as? NSNumber
-        #expect(size?.uint64Value == 64 * gib)
-        #expect(try MachineFileCopy.allocatedSize(bundle.diskURL) < 1 * gib)  // sparse
+        // An empty ASIF image of the requested size, made by diskutil in the staging folder.
+        let calls = diskutil.calls.withLock { $0 }
+        #expect(calls.count == 1)
+        #expect(calls.first?.0.path == "/usr/sbin/diskutil")
+        let arguments = try #require(calls.first?.1)
+        #expect(arguments.dropLast() == [
+            "image", "create", "blank", "--format", "ASIF", "--size", String(64 * gib), "-fs", "None"])
+        #expect(arguments.last?.hasSuffix("/disk.img") == true)
+        #expect(arguments.last?.contains("/.creating-") == true)
 
         // The installer ran on the complete staging folder, never on the final bundle.
         let seen = try #require(fake.record.seen.withLock { $0 })
@@ -429,6 +461,34 @@ private final class SpyPasswordStore: GuestPasswordStore, @unchecked Sendable {
         let result = await task.result
         #expect(throws: CancellationError.self) { try result.get() }
         #expect(env.rootEntries().isEmpty)
+    }
+
+    /// diskutil fails: nothing is installed and the staging folder is removed.
+    @Test func failedDiskLeavesNothing() async throws {
+        let env = try InstallEnv()
+        defer { env.cleanup() }
+        let fake = FakeInstaller()
+        await #expect(throws: NidoError.processFailed(executable: "/usr/sbin/diskutil", status: 1)) {
+            _ = try await env.installer(fake, diskutil: DiskutilRunner(status: 1)).install(try env.request()) { _ in }
+        }
+        #expect(fake.record.seen.withLock { $0 } == nil)
+        #expect(env.rootEntries().isEmpty)
+    }
+
+    /// The real diskutil: an ASIF image ("shdw" magic), sparse, 0600; an existing file is never
+    /// replaced (diskutil itself would overwrite it).
+    @Test func realDiskutilMakesAPrivateASIFImage() throws {
+        let env = try InstallEnv()
+        defer { env.cleanup() }
+        let url = env.tmp.appendingPathComponent("disk.img")
+        try MacInstaller.createDisk(url, size: 64 * gib, runner: SystemProcessRunner())
+        #expect(mode(url) == 0o600)
+        let head = try FileHandle(forReadingFrom: url).read(upToCount: 4)
+        #expect(head == Data("shdw".utf8))
+        #expect(try MachineFileCopy.allocatedSize(url) < 64 << 20)
+        #expect(throws: NidoError.unsafePath(url.path)) {
+            try MacInstaller.createDisk(url, size: gib, runner: SystemProcessRunner())
+        }
     }
 
     @Test func failedInstallLeavesNothing() async throws {

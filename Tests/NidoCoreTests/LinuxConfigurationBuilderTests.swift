@@ -86,6 +86,40 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
 }
 
 @Suite(.italian) struct LinuxConfigurationBuilderTests {
+    /// `--iso`: the installer as a read-only USB drive after the disk, no seed; without an ISO no
+    /// USB drive. An ISO gone from the Mac is a warning, and the VM starts without it.
+    @Test func isoIsAReadOnlyUSBDrive() throws {
+        let fx = try Fixture()
+        defer { fx.cleanup() }
+        let plain = try LinuxConfigurationBuilder.make(bundle: fx.bundle, config: fx.config, console: fx.console)
+        #expect(!plain.configuration.storageDevices.contains { $0 is VZUSBMassStorageDeviceConfiguration })
+        #expect(!plain.installerAttached)
+
+        let iso = fx.tmp.appendingPathComponent("installer.iso")
+        try Data(count: 4096).write(to: iso)
+        let bundle = try VMFactory(paths: NidoPaths(root: fx.tmp.appendingPathComponent("VMs")), runner: SeedRunner())
+            .createLinuxFromISO(ISOVMRequest(
+                name: try VMName("inst"), iso: iso, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 4 * mib))
+        let config = try bundle.updateConfig { $0.controlledNetwork = false }
+        let built = try LinuxConfigurationBuilder.make(bundle: bundle, config: config, console: fx.console)
+        let devices = built.configuration.storageDevices
+        #expect(devices.count == 2)
+        #expect(devices.first is VZVirtioBlockDeviceConfiguration)
+        let usb = try #require(devices.last as? VZUSBMassStorageDeviceConfiguration)
+        let attachment = try #require(usb.attachment as? VZDiskImageStorageDeviceAttachment)
+        #expect(attachment.isReadOnly)
+        #expect(attachment.url.path == config.installerISOPath)
+        #expect(built.installerAttached && built.warnings.isEmpty)
+        #expect(built.stateHash(for: config) != config.stateHash())
+
+        try FileManager.default.removeItem(at: iso)
+        let without = try LinuxConfigurationBuilder.make(bundle: bundle, config: config, console: fx.console)
+        #expect(without.configuration.storageDevices.count == 1)
+        #expect(!without.installerAttached)
+        #expect(without.warnings.count == 1)
+        #expect(without.stateHash(for: config) == config.stateHash())
+    }
+
     @Test func uncontrolledVMKeepsAppleNAT() throws {
         let f = try Fixture()
         defer { f.cleanup() }
