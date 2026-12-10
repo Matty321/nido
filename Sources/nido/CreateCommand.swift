@@ -64,10 +64,16 @@ struct CreateCommand: AsyncParsableCommand {
     @Flag(name: .customLong("no-guest-tools"), help: ArgumentHelp(L10n.string("Don’t install Nido’s Guest Tools at first boot.")))
     var noGuestTools = false
 
+    @Flag(name: .customLong("private-network"), help: ArgumentHelp(L10n.string("Put the new Linux VM on Nido’s private network (10.97.0.0/24, only with the other VMs on it).")))
+    var privateNetwork = false
+
     @Flag(help: ArgumentHelp(L10n.string("Confirm the download without asking.")))
     var yes = false
 
     func run() async throws {
+        if privateNetwork, iso != nil || ipsw != nil || fromTemplate != nil {
+            throw CLIError.privateNetworkCreateConflict
+        }
         if let iso {
             let options = try CLISupport.parseISOCreateOptions(
                 name: name, iso: iso, image: image, imageFile: imageFile, ipsw: ipsw, fromTemplate: fromTemplate,
@@ -126,8 +132,14 @@ struct CreateCommand: AsyncParsableCommand {
             name: options.name, baseImage: baseImage, cpuCount: options.cpuCount,
             memoryBytes: options.memoryBytes, diskBytes: options.diskBytes, publicKey: publicKey,
             profile: options.profile, sshPublicKeyPath: options.sshKeyPath.path, distribution: distribution)
-        _ = try VMFactory(paths: paths, runner: SystemProcessRunner()).createLinux(request)
+        var onPrivateNetwork = request
+        onPrivateNetwork.privateNetwork = privateNetwork
+        let bundle = try VMFactory(paths: paths, runner: SystemProcessRunner()).createLinux(onPrivateNetwork)
         print(L10n.string("VM \(options.name.rawValue) created."))
+        if let member = try? bundle.readConfig().privateNetwork {
+            let address = member.address
+            print(L10n.string("On the private network with the address \(address)."))
+        }
     }
 
     private func passwordSource() throws -> AccountPasswordSource {

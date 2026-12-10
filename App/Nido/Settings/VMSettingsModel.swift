@@ -48,6 +48,10 @@ final class VMSettingsModel {
 
     /// Rosetta for x86_64 binaries, as last read or written.
     private(set) var rosetta: Bool
+    /// `VMConfig.usbPassthrough` (#14), as last read or written.
+    private(set) var usbPassthrough: Bool
+    /// This app can receive USB devices (`USBPassthroughService.isAvailable`).
+    @ObservationIgnored private let usbAvailable: Bool
     /// macOS: text goes between the Mac's clipboard and the VM's (Edit menu of the VM window,
     /// only when the user asks), as last read or written. Off for every new VM.
     private(set) var clipboardSharing: Bool
@@ -110,9 +114,10 @@ final class VMSettingsModel {
         applyLiveShares: (@MainActor ([SharedFolder]) throws -> [String])? = nil,
         guestTools: GuestToolsModel? = nil,
         guestToolsServices: any GuestToolsServicing = LiveGuestToolsServices(),
-        host: HostPlatform = .current
+        host: HostPlatform = .current, usbAvailable: Bool = false
     ) throws {
         self.host = host
+        self.usbAvailable = usbAvailable
         let config = try bundle.readConfig()
         self.bundle = bundle
         self.applyLiveShares = applyLiveShares
@@ -126,6 +131,7 @@ final class VMSettingsModel {
         self.imageCache = imageCache
         self.home = home
         isTemplate = config.isTemplate
+        installerISOPath = config.installerISOPath
         sharedFolders = config.sharedFolders
         // A macOS guest mounts its folders by itself: the Linux fstab command never applies.
         legacyGuestCommand = config.guest == .macos || config.guestMountsSharedFolders
@@ -133,6 +139,7 @@ final class VMSettingsModel {
         savedSSHUser = config.sshUser ?? "nido"
         sshUser = config.sshUser ?? "nido"
         rosetta = config.rosetta
+        usbPassthrough = config.usbPassthrough
         clipboardSharing = config.clipboardSharing
         guestRegistersRosetta = config.guestRegistersRosetta
         readRosettaState = rosettaState
@@ -618,6 +625,7 @@ final class VMSettingsModel {
             }
             sharedFolders = config.sharedFolders
             rosetta = config.rosetta
+            usbPassthrough = config.usbPassthrough
             checkMissingShares()
             configurationWritten()
             return true
@@ -633,6 +641,60 @@ final class VMSettingsModel {
             shareError = Self.sentence(error)
             return false
         }
+    }
+
+    // MARK: - Installer ISO (#10)
+
+    /// The ISO of a VM made with `nido create --iso`, attached at every start while it's there.
+    private(set) var installerISOPath: String?
+    private(set) var installerISOError: String?
+    private var isDetachingInstallerISO = false
+
+    var showsInstallerISO: Bool { installerISOPath != nil }
+    /// Only a stopped VM that isn't suspended: its saved state was taken with the drive attached.
+    var canDetachInstallerISO: Bool {
+        showsInstallerISO && !isLocked && !isSuspended && !isTemplate && !isDetachingInstallerISO
+    }
+
+    var installerISONote: String {
+        if isLocked { return String(localized: "Can be detached only with the VM stopped.") }
+        return String(localized: "Attached at every start while the file exists. Detach it once the system is installed: the VM then starts from its disk. The file stays where it is.")
+    }
+
+    /// Removes `installerISO` from `config.json` under the bundle lock (`InstallerMedia.detach`).
+    @discardableResult
+    func detachInstallerISO() async -> Bool {
+        guard showsInstallerISO, !isDetachingInstallerISO else { return false }
+        isDetachingInstallerISO = true
+        defer { isDetachingInstallerISO = false }
+        installerISOError = nil
+        refresh()
+        guard !isLocked else {
+            installerISOError = Self.installerRunningMessage(name)
+            return false
+        }
+        let bundle = bundle
+        do {
+            let config = try await VMControl.editConfigAsync(bundle, owner: .app) { config in
+                guard !config.isTemplate else { throw NidoError.isTemplate(config.name.rawValue) }
+                try InstallerMedia.checkNotSuspended(bundle, config)
+                try InstallerMedia.detach(&config)
+            }
+            installerISOPath = config.installerISOPath
+            configurationWritten()
+            return true
+        } catch NidoError.vmMustBeStopped {
+            refresh()
+            installerISOError = Self.installerRunningMessage(name)
+            return false
+        } catch {
+            installerISOError = Self.sentence(error)
+            return false
+        }
+    }
+
+    nonisolated static func installerRunningMessage(_ name: String) -> String {
+        String(localized: "VM running: stop \(name) to detach its installer ISO.")
     }
 
     // MARK: - Clipboard
@@ -713,6 +775,40 @@ final class VMSettingsModel {
             shareError = String(localized: "Couldn’t install Rosetta: \(Self.sentence(error))")
         }
         rosettaState = readRosettaState()
+    }
+
+    // MARK: - USB devices (#14)
+
+    /// USB devices of the Mac go to Linux VMs, in a build that can receive them (macOS 27).
+    var showsUSB: Bool { guest == .linux && usbAvailable }
+
+    var isUSBLocked: Bool { isLocked || isTemplate || isEditingShares }
+
+    var usbExplanation: String {
+        if isLocked { return String(localized: "Can be changed only with the VM stopped.") }
+        return usbPassthrough
+            ? String(localized: "The VM starts with a USB controller. While it runs in the app, attach a device of the Mac from the USB button of its window. Its kernel needs USB support: in a Debian VM, install linux-image-arm64 (the cloud kernel has none).")
+            : String(localized: "Gives the VM a USB controller, so you can attach a USB device of the Mac while it runs. No device is attached by itself.")
+    }
+
+    /// Turns the VM's USB controller on or off for its next start. Refused while suspended: the
+    /// saved machine would no longer match.
+    @discardableResult
+    func setUSBPassthrough(_ on: Bool) async -> Bool {
+        guard !isTemplate else {
+            shareError = Self.templateMessage(name)
+            return false
+        }
+        let bundle = bundle
+        return await editSharing(runningMessage: Self.usbRunningMessage(name)) { config in
+            guard config.usbPassthrough != on else { return }
+            if bundle.hasSuspendedState(config) { throw NidoError.usbSuspended(config.name.rawValue) }
+            config.usbPassthrough = on
+        }
+    }
+
+    nonisolated static func usbRunningMessage(_ name: String) -> String {
+        String(localized: "VM running: stop \(name) to change its USB setting.")
     }
 
     nonisolated static func rosettaRunningMessage(_ name: String) -> String {

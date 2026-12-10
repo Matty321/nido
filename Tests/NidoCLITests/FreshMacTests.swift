@@ -153,6 +153,13 @@ import Testing
         #expect(try refusal("attiva") == CLISupport.message(for: NidoError.cloneNeedsStoppedVM("attiva")))
         #expect(try refusal("attiva", requireStopped: false) == nil)
 
+        // #15: another session's clone (`.cliOperation`) holds the base for a moment: no refusal,
+        // `prepare` waits for it.
+        let cloning = try env.makeVM("in-copia")
+        let cloneLock = try BundleLock.acquire(cloning.bundle, owner: .cliOperation)
+        defer { cloneLock.release() }
+        #expect(try refusal("in-copia") == nil)
+
         let suspended = try env.makeVM("sospesa")
         try Data("state".utf8).write(to: suspended.bundle.stateURL)
         #expect(try refusal("sospesa") == CLISupport.message(for: CLIError.freshBaseSuspended("sospesa")))
@@ -288,6 +295,110 @@ import Testing
         let config = try bundle.readConfig()
         #expect(config.disposable == nil)
         #expect(config.freshBaseID == nil)
+    }
+
+    /// A fake `clone` that works as `VMCloner` does: it holds the base's lock as a maintenance
+    /// command for `hold`, copies the base's list, and refuses a base whose lock is held.
+    private static func lockingClone(
+        _ paths: NidoPaths, base: VMBundle, hold: Duration = .milliseconds(150),
+        whileCloning: @escaping @Sendable () throws -> Void = {}
+    ) -> @Sendable (VMName) async throws -> VMBundle {
+        { name in
+            let lock: BundleLock
+            do {
+                lock = try BundleLock.acquire(base, owner: .cliOperation)
+            } catch NidoError.alreadyRunning {
+                throw NidoError.cloneNeedsStoppedVM(base.displayName)
+            }
+            defer { lock.release() }
+            let config = VMConfig(
+                id: UUID(), name: name, guest: .macos, cpuCount: 2, memoryBytes: 2 << 30, diskBytes: 8 << 30,
+                macAddress: "02:00:00:00:00:05")
+            let copy = try VMBundle.create(config: config, paths: paths)
+            try EgressPolicyStore.save(EgressPolicyStore.load(bundle: base) ?? .empty, bundle: copy)
+            try whileCloning()
+            try await Task.sleep(for: hold)
+            return copy
+        }
+    }
+
+    /// #15: two fresh copies of one base at once. The second clone finds the base held by the
+    /// first and waits for it instead of failing: both get their own copy, each one marked with the
+    /// base, and both follow the base's list.
+    @Test func twoFreshCopiesOfOneBaseAtOnce() async throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let base = try env.makeVM("base")
+        let clone = Self.lockingClone(env.paths, base: base.bundle)
+        let paths = env.paths
+
+        async let first = FreshMac.prepare(
+            base: try VMName("base"), paths: paths, keep: false, clone: clone, suffix: { "1111" },
+            baseRetry: .milliseconds(10))
+        async let second = FreshMac.prepare(
+            base: try VMName("base"), paths: paths, keep: false, clone: clone, suffix: { "2222" },
+            baseRetry: .milliseconds(10))
+        let copies = try await [first, second]
+
+        #expect(Set(copies.map(\.displayName)) == ["base-fresh-1111", "base-fresh-2222"])
+        for copy in copies {
+            let config = try copy.readConfig()
+            #expect(config.disposable == true && config.freshBaseID == base.id)
+        }
+        #expect(Set(FreshCopies.of(base.bundle, paths: paths).map(\.displayName)) == ["base-fresh-1111", "base-fresh-2222"])
+        #expect(try base.bundle.readConfig().freshBaseID == nil)
+    }
+
+    /// The other clone may release the base between refusing this one and the check of who holds
+    /// it: a base nobody holds by then is tried again, not refused (the race behind a flaky
+    /// `twoFreshCopiesOfOneBaseAtOnce`).
+    @Test func aBaseReleasedRightAfterARefusalIsTriedAgain() async throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let base = try env.makeVM("base")
+        let refusals = Counter()
+        let clone = Self.lockingClone(env.paths, base: base.bundle, hold: .zero)
+        let copy = try await FreshMac.prepare(
+            base: try VMName("base"), paths: env.paths, keep: false,
+            clone: { name in
+                if refusals.next() == 0 { throw NidoError.cloneNeedsStoppedVM("base") }
+                return try await clone(name)
+            },
+            suffix: { "4444" }, baseRetry: .milliseconds(10))
+        #expect(copy.displayName == "base-fresh-4444")
+    }
+
+    /// A base held by a running VM (not a clone) is still refused at once.
+    @Test func prepareDoesNotWaitForARunningBase() async throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let base = try env.makeVM("base")
+        let running = try BundleLock.acquire(base.bundle, owner: .app)
+        defer { running.release() }
+        await #expect(throws: NidoError.cloneNeedsStoppedVM("base")) {
+            _ = try await FreshMac.prepare(
+                base: try VMName("base"), paths: env.paths, keep: false,
+                clone: Self.lockingClone(env.paths, base: base.bundle), suffix: { "3333" }, baseRetry: .milliseconds(10))
+        }
+    }
+
+    /// #15: an allow on the base while its copy is being made (its list already copied, the copy
+    /// not marked yet, so `propagate` misses it) still reaches the copy.
+    @Test func anAllowDuringTheCloneReachesTheCopy() async throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let base = try env.makeVM("base")
+        let paths = env.paths
+        let domain = try DomainPattern("pypi.org")
+        let bundle = try await FreshMac.prepare(
+            base: try VMName("base"), paths: paths, keep: false,
+            clone: Self.lockingClone(paths, base: base.bundle, hold: .zero) {
+                _ = try EgressPolicyStore.update(bundle: base.bundle) { $0.allow.append(domain) }
+                let reached = FreshCopies.propagate(from: base.bundle, paths: paths) { $0.allow.append(domain) }
+                #expect(reached.applied.isEmpty)
+            },
+            suffix: { "4444" })
+        #expect(EgressPolicyStore.load(bundle: bundle)?.allow.contains(domain) == true)
     }
 
     @Test func prepareGivesUpAfterFiveNames() async throws {
@@ -620,5 +731,17 @@ import Testing
         #expect(
             FreshMac.statusNote(clone: "base-fresh-1a2b", base: "base", keep: true)
                 == "This Mac is base-fresh-1a2b, a fresh copy of base: it is kept, stopped, when this session ends.")
+    }
+}
+
+/// Counts calls across tasks: `next()` returns how many came before.
+private final class Counter: Sendable {
+    private let count = Mutex(0)
+
+    func next() -> Int {
+        count.withLock { value in
+            defer { value += 1 }
+            return value
+        }
     }
 }

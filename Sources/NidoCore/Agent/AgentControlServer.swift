@@ -758,6 +758,8 @@ actor AgentGate {
                            height: Double(region.h), maxLongEdge: Self.readTextLongEdge)
         }
         var request = AgentRequest(v: AgentProtocol.version, action: action)
+        /// A zoom's region as cut to the latest screenshot (`zoomRegion`), for the answer.
+        var zoomRegion: PixelRect?
         if case .putFile(_, let size) = action {
             // The bytes wait in the bundle under the name the client sent: only a staged file's
             // name, read from the staging folder without following a symlink, and only as many
@@ -778,6 +780,17 @@ actor AgentGate {
             }
             request.image = lastShot.image
             request.screen = lastShot.screen
+            if case .zoom(let x, let y, let width, let height, let edge) = action, readText == nil {
+                // Cut here, like read_text, so the answer can name the region the zoom shows.
+                guard let region = Self.zoomRegion(x: x, y: y, width: width, height: height, in: lastShot.image) else {
+                    return Outcome(answer: .failure(.badRequest, L10n.string("the region is outside the screenshot")),
+                                   close: false)
+                }
+                zoomRegion = region
+                action = .zoom(x: Double(region.x), y: Double(region.y), width: Double(region.w),
+                               height: Double(region.h), maxLongEdge: edge)
+                request.action = action
+            }
         }
         if let minimum = Self.minimumHelperVersion(for: action) {
             // A helper older than the op answers "unknown action": ask its version first,
@@ -833,6 +846,7 @@ actor AgentGate {
         var answer = AgentAnswer(ok: reply.ok, status: reply.status, image: reply.image, screen: reply.screen,
                                  error: reply.error, message: reply.message, tree: reply.tree, files: reply.files,
                                  truncated: reply.truncated, bytes: reply.bytes, clipboard: reply.clipboard)
+        if reply.ok { answer.region = zoomRegion }
         if case .getFile = action, reply.ok {
             // The bytes go to the client through the bundle, never in the answer's line.
             guard let data = frame else {
@@ -902,6 +916,17 @@ actor AgentGate {
     static let readTextLongEdge = 4096
     /// The most lines a read-text answer holds.
     static let maxReadTextLines = 1000
+
+    /// A zoom's region in whole pixels (edges outward) cut to `image`; nil when it is not finite
+    /// or nothing is left. Never for a read-text zoom, already cut by `clamp`.
+    static func zoomRegion(x: Double, y: Double, width: Double, height: Double, in image: PixelSize) -> PixelRect? {
+        guard [x, y, width, height].allSatisfy(\.isFinite) else { return nil }
+        let limit = Double(Int32.max)
+        func bounded(_ value: Double) -> Int { Int(min(max(value, 0), limit)) }
+        let x0 = bounded(x.rounded(.down)), y0 = bounded(y.rounded(.down))
+        let x1 = bounded((x + width).rounded(.up)), y1 = bounded((y + height).rounded(.up))
+        return clamp(PixelRect(x: x0, y: y0, w: max(x1 - x0, 0), h: max(y1 - y0, 0)), to: image)
+    }
 
     /// `region` (nil: all of `image`) cut to `image`'s bounds, like a zoom; nil if nothing is left.
     static func clamp(_ region: PixelRect?, to image: PixelSize) -> PixelRect? {

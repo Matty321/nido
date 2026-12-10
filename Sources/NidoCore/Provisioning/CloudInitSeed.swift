@@ -187,12 +187,17 @@ public enum CloudInitSeed {
     /// cloud-init `network-config` (v2): DHCP on the NIC with `macAddress`, using the MAC as the
     /// DHCP client identifier. Without it Debian's systemd-networkd sends a DUID (RFC 4361), so
     /// the macOS lease (`hw_address=ff,…`) cannot be found by MAC.
-    public static func networkConfig(macAddress: String) throws(NidoError) -> String {
+    ///
+    /// With `privateNetwork` (#12) a second entry gives the card with that MAC its fixed address on
+    /// the private network: no DHCP, no gateway, no DNS.
+    public static func networkConfig(
+        macAddress: String, privateNetwork: PrivateNetworkMember? = nil
+    ) throws(NidoError) -> String {
         let mac = macAddress.lowercased()
         guard mac.range(of: #"^[0-9a-f]{2}(:[0-9a-f]{2}){5}$"#, options: .regularExpression) != nil else {
             throw .invalidResources(L10n.string("invalid MAC address"))
         }
-        return """
+        var text = """
             version: 2
             ethernets:
               primary:
@@ -202,6 +207,18 @@ public enum CloudInitSeed {
                 dhcp-identifier: mac
 
             """
+        if let privateNetwork {
+            // Both values are checked by `PrivateNetworkMember`: hex octets and a dotted address.
+            text += """
+                  private:
+                    match:
+                      macaddress: "\(privateNetwork.macAddress)"
+                    dhcp4: false
+                    addresses: [\(privateNetwork.address)/\(PrivateNetwork.prefixLength)]
+
+                """
+        }
+        return text
     }
 
     /// Builds the `cidata` ISO at `output` (which must not exist) using `/usr/bin/hdiutil`.

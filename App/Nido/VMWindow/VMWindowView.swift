@@ -509,6 +509,7 @@ private struct VMToolbar: View {
             if !model.warnings.isEmpty { warningLabel }
             Spacer(minLength: 0)
             if model.showsAgentActivity { agentActivityButton }
+            if model.showsUSBMenu { usbMenu }
             // Every button when they fit; otherwise the run controls and "Altro".
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: Theme.Space.s) { toolbarButtons(model.toolbarButtons) }
@@ -535,6 +536,40 @@ private struct VMToolbar: View {
         .help(Text("Agent Activity"))
         .accessibilityLabel(Text("Agent Activity"))
         .accessibilityIdentifier("vm-agent-activity")
+    }
+
+    /// The USB devices macOS gave to Nido (#14): checked when this VM holds one, disabled when
+    /// another VM does. Icon only; its name on hover and for VoiceOver.
+    private var usbMenu: some View {
+        Menu {
+            let devices = model.usbDevices
+            if devices.isEmpty {
+                Text("No USB device given to Nido")
+                Text("Connect one, then choose “Use with Nido” in Virtual Machine Accessories, in the menu bar.")
+            }
+            ForEach(devices, id: \.device.id) { status in
+                let mine = status.attachedTo == model.name.rawValue
+                Toggle(isOn: Binding(get: { mine }, set: { _ in Task { await model.toggleUSB(status) } })) {
+                    if let other = status.attachedTo, !mine {
+                        Text("\(status.device.name) (in \(other))",
+                             comment: "A USB device another VM holds; the second %@ is that VM's name.")
+                    } else {
+                        Text(verbatim: status.device.name)
+                    }
+                }
+                .disabled(status.attachedTo != nil && !mine)
+            }
+        } label: {
+            Image(systemName: "cable.connector")
+                .accessibilityHidden(true)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(NidoButtonStyle(kind: .secondary))
+        .fixedSize()
+        .help(Text("USB Devices"))
+        .accessibilityLabel(Text("USB Devices"))
+        .accessibilityIdentifier("vm-usb")
     }
 
     private func toolbarButtons(_ buttons: [VMWindowModel.ToolbarButton]) -> some View {

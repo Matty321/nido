@@ -29,11 +29,11 @@ struct SSHCommand: ParsableCommand {
         // FileVault login window) and, while the guest was never reached, its first success
         // recorded so the app's "Accesso da terminale" panel stops opening by itself.
         if config.guest == .macos {
-            let exit = try CLISupport.runSSH(argv)
+            let (exit, stderr) = try CLISupport.runSSH(argv)
             if CLISupport.watchesSSHResult(config: config) {
                 CLISupport.recordSSHResult(bundle: bundle, exit: exit, extra: sshArguments)
             }
-            if let hint = CLISupport.loginWindowHint(config: config, exit: exit) {
+            if let hint = CLISupport.loginWindowHint(config: config, exit: exit, stderr: stderr) {
                 Terminal.error(hint)
             }
             throw ExitCode(exit.exitCode)

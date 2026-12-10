@@ -10,8 +10,41 @@ struct NetCommand: ParsableCommand {
         commandName: "net",
         abstract: L10n.string("Manage a VM’s controlled network: allowed domains and connection log."),
         discussion: L10n.string("Changes apply within seconds, even while the VM is running. Adding a domain asks for Touch ID or the Mac password; removing one doesn’t."),
-        subcommands: [List.self, Log.self, Allow.self, Deny.self, Reset.self, Forward.self]
+        subcommands: [List.self, Log.self, Allow.self, Deny.self, Reset.self, Forward.self, Private.self]
     )
+
+    struct Private: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            commandName: "private",
+            abstract: L10n.string("Put a stopped Linux VM on Nido’s private network, or take it off."),
+            discussion: L10n.string("The VMs on the private network reach each other on 10.97.0.0/24 through a second network card: no internet, no Mac, nothing else of the LAN. Off by default."),
+            subcommands: [On.self, Off.self]
+        )
+
+        struct On: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "on", abstract: L10n.string("Put a stopped Linux VM on the private network and print its address."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            func run() throws {
+                print(try CLISupport.netPrivate(vm: vm, on: true, paths: try CLISupport.preparedPaths()))
+            }
+        }
+
+        struct Off: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "off", abstract: L10n.string("Take a stopped VM off the private network."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            func run() throws {
+                print(try CLISupport.netPrivate(vm: vm, on: false, paths: try CLISupport.preparedPaths()))
+            }
+        }
+    }
 
     /// Touch ID can be asked only from a terminal someone is using.
     static var isInteractive: Bool { isatty(STDIN_FILENO) == 1 }

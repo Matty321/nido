@@ -99,6 +99,9 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
     /// The underlying machine, e.g. for a `VZVirtualMachineView` in the app.
     public var virtualMachine: VZVirtualMachine { vm }
 
+    /// Whether the machine has a screen: macOS, or Linux made from an installer ISO (#16).
+    @ObservationIgnored public let hasDisplay: Bool
+
     /// The session's first virtio-socket device (every Linux VM has one), or nil for a machine
     /// without. Plain accessor: connecting and listening are the callers' business, on the main
     /// actor (the VM's queue).
@@ -109,6 +112,9 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
     /// The relay of the controlled network (`VMConfig.controlledNetwork`), nil on Apple's NAT.
     /// Shut down once the machine is gone.
     @ObservationIgnored public let egressRelay: EgressRelay?
+    /// The relay of the private network (`VMConfig.privateNetwork`, #12), nil for a VM not on it.
+    /// Shut down once the machine is gone.
+    @ObservationIgnored public let privateRelay: PrivateNetworkRelay?
 
     /// The remote AI bridge of this session (app sessions only; `nido start` never attaches one).
     /// Kept as long as the session: the listener's delegate is weak.
@@ -177,7 +183,7 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
                 try validate(built.configuration)
             } catch {
                 // The relay started for this configuration leads nowhere.
-                built.egressRelay?.shutdown()
+                built.shutdownRelays()
                 console.close()
                 throw error
             }
@@ -188,7 +194,7 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
             do {
                 try validate(built.configuration)
             } catch {
-                built.egressRelay?.shutdown()
+                built.shutdownRelays()
                 throw error
             }
             serial = nil
@@ -241,7 +247,13 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
             let built = try LinuxConfigurationBuilder.make(
                 bundle: bundle, config: config, serialConsole: serialConsole, display: display,
                 imageCache: imageCache, egress: EgressRelay.Options(events: egressEvents), relay: egressRelay)
-            try built.configuration.validate()
+            do {
+                try built.configuration.validate()
+            } catch {
+                // The caller shuts the controlled network's relay down; this one was started here.
+                built.privateRelay?.shutdown()
+                throw error
+            }
             return (config, built, serialConsole)
         case .macos:
             let built = try MacConfigurationBuilder.make(
@@ -258,6 +270,7 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
     ) {
         let configuration = built.configuration
         self.guest = config.guest
+        self.hasDisplay = built.hasDisplay
         self.warnings = built.warnings
         self.serialConsole = serialConsole
         self.bundleName = bundle.url.deletingPathExtension().lastPathComponent
@@ -268,6 +281,7 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
         self.stateConfig = config
         self.rosettaAttached = built.rosettaAttached
         self.egressRelay = built.egressRelay
+        self.privateRelay = built.privateRelay
         self.vm = VZVirtualMachine(configuration: configuration)
         super.init()
         vm.delegate = self
@@ -560,12 +574,15 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
         }
     }
 
-    /// Once the machine is gone, gvproxy and the relay stop: the guest's network end leads nowhere.
+    /// Once the machine is gone, gvproxy and the relays stop: the guest's network ends lead nowhere.
     private func shutDownEgressRelayIfGone() {
-        guard let egressRelay else { return }
+        guard egressRelay != nil || privateRelay != nil else { return }
         switch state {
         case .stopped, .error:
-            if vm.state == .stopped || vm.state == .error { egressRelay.shutdown() }
+            if vm.state == .stopped || vm.state == .error {
+                egressRelay?.shutdown()
+                privateRelay?.shutdown()
+            }
         default:
             break
         }

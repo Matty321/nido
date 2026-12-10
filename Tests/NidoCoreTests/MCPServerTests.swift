@@ -143,6 +143,17 @@ private final class FakeNetwork: AgentNetworkReporting, @unchecked Sendable {
         #expect(fake.sent.last == .zoom(x: 0, y: 0, width: 5, height: 5, maxLongEdge: 640))
     }
 
+    /// #15: the answer names the region the owner cut at the screen's edge, not the one asked for.
+    @Test func zoomNamesTheCutRegion() throws {
+        let fake = FakeActions()
+        fake.answer = AgentAnswer(ok: true, path: "/shots/1.png", image: PixelSize(80, 100),
+                                  screen: ScreenSize(width: 1440, height: 900), region: PixelRect(x: 1200, y: 700, w: 80, h: 100))
+        let result = try tool(server(fake), "zoom", #"{"x":1200,"y":700,"width":300,"height":300}"#)
+        let content = try #require(result["content"] as? [[String: Any]])
+        #expect(content[1]["text"] as? String
+            == "80x100 zoom of the region 1200,700,80,100 of the latest screenshot (cut at its edge); click coordinates still refer to the latest screenshot")
+    }
+
     @Test func readTextRendersLines() throws {
         let fake = FakeActions()
         fake.answer = AgentAnswer(ok: true, lines: [
@@ -557,8 +568,13 @@ private final class FakeNetwork: AgentNetworkReporting, @unchecked Sendable {
             let reply = try call(s, #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#)
             return try #require((reply["result"] as? [String: Any])?["instructions"] as? String)
         }
-        #expect(try instructions(networked(FakeActions(), FakeNetwork())).contains("Network: blocked"))
-        #expect(try !instructions(server(FakeActions())).contains("Network: blocked"))
+        // #15: the whole text `nido mcp` sends, written out here, so any change of it shows.
+        let screen = "Drives the screen of the macOS VM mac. Take a screenshot first; coordinates are in pixels of the latest screenshot."
+        let network = "A result may end with a \"Network: blocked \u{2026}\" line: Nido's controlled network refused those domains. Never try to reach them another way; if the task needs one, stop and ask the user."
+        #expect(try instructions(networked(FakeActions(), FakeNetwork())) == screen + " " + network)
+        #expect(try instructions(networked(FakeActions(), FakeNetwork(), note: "This Mac is a copy."))
+            == screen + " This Mac is a copy. " + network)
+        #expect(try instructions(server(FakeActions())) == screen)
     }
 
     @Test func thrownErrorIsToolError() throws {

@@ -22,7 +22,8 @@ extension CLISupport {
         let name = try VMName(vm)
         let bundle = try VMBundle.open(name, paths: paths)
         let parts = spec.split(separator: ":", omittingEmptySubsequences: false)
-        guard parts.count == 2, let hostPort = port(parts[0]), let guestPort = port(parts[1]) else { throw usage }
+        guard parts.count == 2, let hostPort = PortForward.port(parts[0]), let guestPort = PortForward.port(parts[1])
+        else { throw usage }
         let forward = PortForward(hostPort: hostPort, guestPort: guestPort)
         let config = try editStoppedConfig(bundle, name) { config in
             guard config.controlledNetwork == true else {
@@ -43,7 +44,7 @@ extension CLISupport {
     public static func netForwardRemove(vm: String, macPort: String, paths: NidoPaths) throws -> String {
         let name = try VMName(vm)
         let bundle = try VMBundle.open(name, paths: paths)
-        guard let hostPort = port(Substring(macPort)) else { throw usage }
+        guard let hostPort = PortForward.port(macPort) else { throw usage }
         let config = try editStoppedConfig(bundle, name) { config in
             guard config.portForwards.contains(where: { $0.hostPort == hostPort }) else {
                 throw NidoError.invalidPortForward(L10n.string("no forward uses the Mac port \(String(hostPort))"))
@@ -58,12 +59,5 @@ extension CLISupport {
 
     private static var usage: NidoError {
         .invalidPortForward(L10n.string("write it as macPort:guestPort, for example 8080:80"))
-    }
-
-    /// A port number written with 1 to 5 ASCII digits, at most 65535; nil otherwise (no sign,
-    /// no spaces, no other digits). 0 passes: `PortForward.validate` names it.
-    private static func port(_ text: Substring) -> UInt16? {
-        guard (1...5).contains(text.utf8.count), text.utf8.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) else { return nil }
-        return UInt16(text)
     }
 }

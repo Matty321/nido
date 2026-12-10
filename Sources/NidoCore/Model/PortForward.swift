@@ -48,4 +48,20 @@ public struct PortForward: Codable, Sendable, Hashable {
             }
         }
     }
+
+    /// A port number written with 1 to 5 ASCII digits, at most 65535; nil otherwise (no sign, no
+    /// spaces, no other digits). 0 passes: `validate` names it.
+    public static func port(_ text: some StringProtocol) -> UInt16? {
+        guard (1...5).contains(text.utf8.count), text.utf8.allSatisfy({ $0 >= 0x30 && $0 <= 0x39 }) else { return nil }
+        return UInt16(text)
+    }
+
+    /// The forward from the two ports as typed (Settings › Network); `.invalidPortForward` when
+    /// either is not a port (`port`). The list is still checked with `validate`.
+    public static func parse(hostPort: String, guestPort: String) throws(NidoError) -> PortForward {
+        guard let host = port(hostPort), let guest = port(guestPort) else {
+            throw .invalidPortForward(L10n.string("write each port as a number from 1 to 65535"))
+        }
+        return PortForward(hostPort: host, guestPort: guest)
+    }
 }

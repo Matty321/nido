@@ -223,6 +223,64 @@
         }
       }
     },
+    "%@ can already receive USB devices." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann bereits USB-Geräte empfangen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya puede recibir dispositivos USB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ peut déjà recevoir des appareils USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ può già ricevere dispositivi USB."
+          }
+        }
+      }
+    },
+    "%@ can receive USB devices from its next start. Start it in the Nido app, then attach a device (nido usb attach %@ <device>)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kann ab dem nächsten Start USB-Geräte empfangen. Starte sie in der Nido-App und verbinde dann ein Gerät (nido usb attach %2$@ <Gerät>)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ podrá recibir dispositivos USB desde su próximo arranque. Iníciala en la app Nido y luego conecta un dispositivo (nido usb attach %2$@ <dispositivo>)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ pourra recevoir des appareils USB dès son prochain démarrage. Démarrez-la dans l’app Nido, puis connectez un appareil (nido usb attach %2$@ <appareil>)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ può ricevere dispositivi USB dal prossimo avvio. Avviala nell’app Nido, poi collega un dispositivo (nido usb attach %2$@ <dispositivo>)."
+          }
+        }
+      }
+    },
     "%@ covers every name under %@: the sites and services of anyone with an address there, not a single site. Add it anyway? Touch ID or the Mac password comes next. [y/N] " : {
       "comment" : "A wildcard domain (*.co.uk), then its suffix (co.uk). [y/N]: the letter that answers yes in this language, N for no.",
       "extractionState" : "manual",
@@ -415,6 +473,65 @@
         }
       }
     },
+    "%@ has no USB controller." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keinen USB-Controller."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene controlador USB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de contrôleur USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha un controller USB."
+          }
+        }
+      }
+    },
+    "%@ has no installer ISO attached" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An %@ ist kein Installations-ISO angeschlossen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene ninguna ISO de instalación conectada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a aucune ISO d’installation connectée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha una ISO di installazione collegata"
+          }
+        }
+      }
+    },
     "%@ is a folder or a special item: Nido leaves it alone." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -545,6 +662,65 @@
         }
       }
     },
+    "%@ is a macOS VM: USB devices are for Linux VMs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine macOS-VM: USB-Geräte sind für Linux-VMs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una VM de macOS: los dispositivos USB son para VM de Linux"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une VM macOS : les appareils USB sont pour les VM Linux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è una VM macOS: i dispositivi USB sono per le VM Linux"
+          }
+        }
+      }
+    },
+    "%@ is a macOS VM: the private network is for Linux VMs" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine macOS-VM: Das private Netzwerk ist für Linux-VMs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una VM de macOS: la red privada es para VM de Linux"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une VM macOS : le réseau privé est réservé aux VM Linux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è una VM macOS: la rete privata è per le VM Linux"
+          }
+        }
+      }
+    },
     "%@ is a regular file, not a Nido link." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -669,6 +845,123 @@
         }
       }
     },
+    "%@ is already on the private network, with the address %@." : {
+      "comment" : "A VM's name, its address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist bereits im privaten Netzwerk, mit der Adresse %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya está en la red privada, con la dirección %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est déjà sur le réseau privé, avec l’adresse %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è già sulla rete privata, con l’indirizzo %@."
+          }
+        }
+      }
+    },
+    "%@ is attached to %@. Before detaching it, unmount it in the VM." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist mit %2$@ verbunden. Hänge es in der VM aus, bevor du es trennst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está conectado a %2$@. Antes de desconectarlo, desmóntalo en la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est connecté à %2$@. Avant de le déconnecter, démontez-le dans la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ è collegato a %2$@. Prima di scollegarlo, smontalo nella VM."
+          }
+        }
+      }
+    },
+    "%@ is attached to %@: detach it there first" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist mit %2$@ verbunden: trenne es zuerst dort"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está conectado a %2$@: desconéctalo primero allí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est connecté à %2$@ : déconnectez-le d’abord de là"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ è collegato a %2$@: scollegalo prima da lì"
+          }
+        }
+      }
+    },
+    "%@ is detached from %@. It goes back to the Mac when Nido quits, or at once from Virtual Machine Accessories in the menu bar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ist von %2$@ getrennt. Es geht an den Mac zurück, wenn Nido beendet wird, oder sofort über „Zubehör für virtuelle Maschinen“ in der Menüleiste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ está desconectado de %2$@. Vuelve al Mac cuando Nido se cierra, o al instante desde Accesorios de máquina virtual en la barra de menús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ est déconnecté de %2$@. Il revient au Mac quand Nido quitte, ou tout de suite depuis Accessoires de machine virtuelle dans la barre des menus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ è scollegato da %2$@. Torna al Mac quando chiudi Nido, o subito da Accessori macchina virtuale nella barra dei menu."
+          }
+        }
+      }
+    },
     "%@ is invalid or unsafe (a link, too large, or invalid JSON): Nido doesn’t use it, and a running VM keeps the last valid list. To rewrite it with the base list: nido net reset %@" : {
       "comment" : "The path of egress.json, then a VM name.",
       "extractionState" : "manual",
@@ -695,6 +988,185 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non è valido o non è sicuro (un link, troppo grande, JSON non valido): Nido non lo usa e la VM accesa resta sull'ultima lista valida. Per riscriverlo con la lista di base: nido net reset %@"
+          }
+        }
+      }
+    },
+    "%@ is on Apple’s NAT, where Nido doesn’t send the account’s password: authorize Nido’s key from Terminal Access in the VM’s window." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist im NAT von Apple, wo Nido das Passwort des Accounts nicht sendet: Autorisiere Nidos Schlüssel über „Zugriff über Terminal“ im Fenster der VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en el NAT de Apple, donde Nido no envía la contraseña de la cuenta: autoriza la clave de Nido desde Acceso desde Terminal en la ventana de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est sur le NAT d’Apple, où Nido n’envoie pas le mot de passe du compte : autorisez la clé de Nido depuis Accès depuis Terminal dans la fenêtre de la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sul NAT di Apple, dove Nido non invia la password dell’account: autorizza la chiave di Nido da Accesso da terminale nella finestra della VM."
+          }
+        }
+      }
+    },
+    "%@ is on the private network with the address %@. In the VM, give that address (/24, no gateway) to the network card with the MAC %@." : {
+      "comment" : "A VM's name, its address, a MAC address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist im privaten Netzwerk mit der Adresse %@. Gib diese Adresse (/24, ohne Gateway) in der VM der Netzwerkkarte mit der MAC-Adresse %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en la red privada con la dirección %@. En la VM, asigna esa dirección (/24, sin puerta de enlace) a la tarjeta de red con la MAC %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est sur le réseau privé avec l’adresse %@. Dans la VM, attribuez cette adresse (/24, sans passerelle) à la carte réseau dont l’adresse MAC est %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sulla rete privata con l’indirizzo %@. Nella VM, assegna quell’indirizzo (/24, senza gateway) alla scheda di rete con il MAC %@."
+          }
+        }
+      }
+    },
+    "%@ is on the private network with the address %@. Run this once in the VM so its second network card gets it:" : {
+      "comment" : "A VM's name, its address. A shell command follows on the next line.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist im privaten Netzwerk mit der Adresse %@. Führe dies einmal in der VM aus, damit ihre zweite Netzwerkkarte sie erhält:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en la red privada con la dirección %@. Ejecuta esto una vez en la VM para que su segunda tarjeta de red la reciba:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est sur le réseau privé avec l’adresse %@. Exécutez ceci une fois dans la VM pour que sa deuxième carte réseau la reçoive :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sulla rete privata con l’indirizzo %@. Esegui questo una volta nella VM perché la sua seconda scheda di rete lo riceva:"
+          }
+        }
+      }
+    },
+    "%@ is suspended: resume it, shut it down, then change its USB setting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist angehalten: setze sie fort, fahre sie herunter und ändere dann die USB-Einstellung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala, apágala y luego cambia su ajuste USB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la, éteignez-la, puis modifiez son réglage USB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila, spegnila, poi cambia l’impostazione USB"
+          }
+        }
+      }
+    },
+    "%@ is suspended: resume it, shut it down, then change its private network" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist im Ruhezustand: Setze sie fort, fahre sie herunter und ändere dann ihr privates Netzwerk"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala, apágala y luego cambia su red privada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la, éteignez-la, puis modifiez son réseau privé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila, arrestala, poi cambia la sua rete privata"
+          }
+        }
+      }
+    },
+    "%@ is suspended: resume it, shut it down, then detach its installer ISO" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist im Ruhezustand: Setze sie fort, fahre sie herunter und trenne dann ihr Installations-ISO"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala, apágala y luego desconecta su ISO de instalación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la, éteignez-la, puis détachez son ISO d’installation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila, spegnila, poi stacca la sua ISO di installazione"
           }
         }
       }
@@ -819,6 +1291,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non è tra i domini permessi di %@."
+          }
+        }
+      }
+    },
+    "%@ isn’t attached to a VM" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist mit keiner VM verbunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está conectado a ninguna VM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est connecté à aucune VM"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è collegato a una VM"
+          }
+        }
+      }
+    },
+    "%@ isn’t on the private network." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist nicht im privaten Netzwerk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no está en la red privada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas sur le réseau privé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è sulla rete privata."
+          }
+        }
+      }
+    },
+    "%@ isn’t running in the Nido app: USB devices can be attached only to VMs open in the app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ läuft nicht in der Nido-App: USB-Geräte lassen sich nur mit VMs verbinden, die in der App geöffnet sind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no se está ejecutando en la app Nido: los dispositivos USB solo se conectan a VM abiertas en la app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ne tourne pas dans l’app Nido : les appareils USB se connectent uniquement aux VM ouvertes dans l’app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non è in esecuzione nell’app Nido: i dispositivi USB si collegano solo alle VM aperte nell’app"
+          }
+        }
+      }
+    },
+    "%@ left the private network." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat das private Netzwerk verlassen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha salido de la red privada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a quitté le réseau privé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha lasciato la rete privata."
           }
         }
       }
@@ -1056,6 +1646,65 @@
         }
       }
     },
+    "%@ refused the stored password of its account, so Nido couldn’t authorize its key: do it from Terminal Access in the VM’s window." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat das gespeicherte Passwort seines Accounts abgelehnt, daher konnte Nido seinen Schlüssel nicht autorisieren: Erledige das über „Zugriff über Terminal“ im Fenster der VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha rechazado la contraseña guardada de su cuenta, así que Nido no ha podido autorizar su clave: hazlo desde Acceso desde Terminal en la ventana de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a refusé le mot de passe enregistré de son compte, Nido n’a donc pas pu autoriser sa clé : faites-le depuis Accès depuis Terminal dans la fenêtre de la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha rifiutato la password salvata del suo account, quindi Nido non ha potuto autorizzare la sua chiave: fallo da Accesso da terminale nella finestra della VM."
+          }
+        }
+      }
+    },
+    "%@ starts without a USB controller from now on." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ startet ab jetzt ohne USB-Controller."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ se inicia sin controlador USB a partir de ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ démarre désormais sans contrôleur USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ da ora si avvia senza controller USB."
+          }
+        }
+      }
+    },
     "%@ was made for Apple silicon: it can’t start on this Mac" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1081,6 +1730,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ è stata creata per Apple silicon: su questo Mac non può avviarsi"
+          }
+        }
+      }
+    },
+    "%@ was started without USB devices: turn them on (nido usb on %@) and restart it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ wurde ohne USB-Geräte gestartet: schalte sie ein (nido usb on %2$@) und starte sie neu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ se inició sin dispositivos USB: actívalos (nido usb on %2$@) y reiníciala"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a démarré sans appareils USB : activez-les (nido usb on %2$@) et redémarrez-la"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ è stata avviata senza dispositivi USB: attivali (nido usb on %2$@) e riavviala"
           }
         }
       }
@@ -3541,6 +4219,35 @@
         }
       }
     },
+    "--private-network is for a Linux VM made from an image (--image or --image-file); put another Linux VM on the private network with nido net private on after creating it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--private-network gilt für eine Linux-VM aus einem Image (--image oder --image-file); eine andere Linux-VM bringst du nach dem Erstellen mit nido net private on ins private Netzwerk"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--private-network es para una VM de Linux creada a partir de una imagen (--image o --image-file); otra VM de Linux la pones en la red privada con nido net private on después de crearla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--private-network est réservé à une VM Linux créée à partir d’une image (--image ou --image-file) ; mettez une autre VM Linux sur le réseau privé avec nido net private on après l’avoir créée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--private-network è per una VM Linux creata da un’immagine (--image o --image-file); un’altra VM Linux la metti sulla rete privata con nido net private on dopo averla creata"
+          }
+        }
+      }
+    },
     "--user works only with --ipsw: in Linux VMs the user is nido" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3666,6 +4373,36 @@
         }
       }
     },
+    "Installer ISO detached from %@: %@. The file stays where it is." : {
+      "comment" : "A VM's name, then the ISO's path on the Mac.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installations-ISO von %@ getrennt: %@. Die Datei bleibt, wo sie ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO de instalación desconectada de %@: %@. El archivo se queda donde está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO d’installation détachée de %@ : %@. Le fichier reste où il est."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO di installazione staccata da %@: %@. Il file resta dov’è."
+          }
+        }
+      }
+    },
     "Installer ISO not found on the Mac (%@): the VM starts without it." : {
       "comment" : "Warning at start of a VM made with nido create --iso whose ISO file is gone; %@ is its path.",
       "extractionState" : "manual",
@@ -3692,6 +4429,124 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ISO di installazione non trovata sul Mac (%@): la VM parte senza."
+          }
+        }
+      }
+    },
+    "No password of the account of %@ is stored, so Nido couldn’t authorize its key: do it from Terminal Access in the VM’s window." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für den Account von %@ ist kein Passwort gespeichert, daher konnte Nido seinen Schlüssel nicht autorisieren: Erledige das über „Zugriff über Terminal“ im Fenster der VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay ninguna contraseña guardada de la cuenta de %@, así que Nido no ha podido autorizar su clave: hazlo desde Acceso desde Terminal en la ventana de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun mot de passe du compte de %@ n’est enregistré, Nido n’a donc pas pu autoriser sa clé : faites-le depuis Accès depuis Terminal dans la fenêtre de la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna password dell’account di %@ è salvata, quindi Nido non ha potuto autorizzare la sua chiave: fallo da Accesso da terminale nella finestra della VM."
+          }
+        }
+      }
+    },
+    "Private network not started (%@): the VM starts without it." : {
+      "comment" : "The reason, from vmnet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privates Netzwerk nicht gestartet (%@): Die VM startet ohne."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red privada no iniciada (%@): la VM arranca sin ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réseau privé non démarré (%@) : la VM démarre sans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rete privata non avviata (%@): la VM parte senza."
+          }
+        }
+      }
+    },
+    "The VM’s kernel needs USB support: Debian’s cloud kernel has none, so in a Debian VM install linux-image-arm64 first and restart it." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kernel der VM braucht USB-Unterstützung: Der Cloud-Kernel von Debian hat keine, installiere in einer Debian-VM also zuerst linux-image-arm64 und starte sie neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El kernel de la VM necesita soporte USB: el kernel cloud de Debian no lo tiene, así que en una VM de Debian instala primero linux-image-arm64 y reiníciala."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le noyau de la VM doit prendre en charge l’USB : le noyau cloud de Debian ne le fait pas, donc dans une VM Debian installez d’abord linux-image-arm64 et redémarrez-la."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il kernel della VM deve supportare l’USB: il kernel cloud di Debian non lo fa, quindi in una VM Debian installa prima linux-image-arm64 e riavviala."
+          }
+        }
+      }
+    },
+    "USB devices for VMs need macOS 27 or later on a Mac with Apple silicon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USB-Geräte für VMs erfordern macOS 27 oder neuer auf einem Mac mit Apple Chip"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "los dispositivos USB para las VM requieren macOS 27 o posterior en un Mac con chip de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "les appareils USB pour les VM nécessitent macOS 27 ou ultérieur sur un Mac avec puce Apple"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "i dispositivi USB per le VM richiedono macOS 27 o successivo su un Mac con chip Apple"
           }
         }
       }
@@ -4933,6 +5788,35 @@
         }
       }
     },
+    "Attach a USB device to a Linux VM running in the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinde ein USB-Gerät mit einer Linux-VM, die in der App läuft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta un dispositivo USB a una VM de Linux que se ejecuta en la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecte un appareil USB à une VM Linux ouverte dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collega un dispositivo USB a una VM Linux in esecuzione nell’app."
+          }
+        }
+      }
+    },
     "CACHE" : {
       "comment" : "Column header of a nido table (upper case). Whether the image is downloaded.",
       "extractionState" : "manual",
@@ -6029,6 +6913,93 @@
         }
       }
     },
+    "Detach a USB device from a VM." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trenne ein USB-Gerät von einer VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconecta un dispositivo USB de una VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déconnecte un appareil USB d’une VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scollega un dispositivo USB da una VM."
+          }
+        }
+      }
+    },
+    "Detach the installer ISO from a stopped VM: it then starts from its disk." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trenne das Installations-ISO von einer gestoppten VM: Sie startet dann von ihrer Festplatte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconecta la ISO de instalación de una VM detenida: luego arranca desde su disco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détache l’ISO d’installation d’une VM arrêtée : elle démarre ensuite depuis son disque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stacca la ISO di installazione da una VM ferma: poi si avvia dal suo disco."
+          }
+        }
+      }
+    },
+    "Device: its ID from nido usb list, the start of it, or its name." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerät: seine ID aus nido usb list, ihr Anfang oder sein Name."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo: su ID de nido usb list, el comienzo del ID o su nombre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil : son identifiant donné par nido usb list, son début ou son nom."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivo: il suo ID da nido usb list, l’inizio dell’ID, o il nome."
+          }
+        }
+      }
+    },
     "Disk size (e.g. 20G). Default: 20G for Linux, 64G for macOS." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6881,6 +7852,35 @@
         }
       }
     },
+    "free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "frei"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "libre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "libre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "libero"
+          }
+        }
+      }
+    },
     "going back to %@: the VM restarts from that moment; wait about 20 seconds, then take a screenshot" : {
       "comment" : "Agent Mac: an agent asked to roll back to a checkpoint (its name); the VM restarts from it.",
       "extractionState" : "manual",
@@ -6913,6 +7913,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "torno a %@: la VM riparte da quel momento; aspetta circa 20 secondi, poi fai uno screenshot"
+          }
+        }
+      }
+    },
+    "Give a USB device of the Mac to a Linux VM running in the app, and take it back (macOS 27)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib ein USB-Gerät des Mac an eine Linux-VM, die in der App läuft, und hol es zurück (macOS 27)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da un dispositivo USB del Mac a una VM de Linux que se ejecuta en la app, y recupéralo (macOS 27)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confiez un appareil USB du Mac à une VM Linux ouverte dans l’app, puis reprenez-le (macOS 27)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai un dispositivo USB del Mac a una VM Linux in esecuzione nell’app, e riprendilo (macOS 27)."
+          }
+        }
+      }
+    },
+    "Give a stopped Linux VM a USB controller from its next start." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einer gestoppten Linux-VM ab dem nächsten Start einen USB-Controller."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a una VM de Linux detenida un controlador USB desde su próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne un contrôleur USB à une VM Linux arrêtée dès son prochain démarrage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai a una VM Linux ferma un controller USB dal prossimo avvio."
           }
         }
       }
@@ -7647,6 +8705,35 @@
         }
       }
     },
+    "List the USB devices given to Nido and the VM holding each." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste die an Nido übergebenen USB-Geräte und die VM, die jedes hält."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista los dispositivos USB dados a Nido y la VM que tiene cada uno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste les appareils USB confiés à Nido et la VM qui détient chacun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elenca i dispositivi USB dati a Nido e la VM che usa ciascuno."
+          }
+        }
+      }
+    },
     "List the VMs with their state, system, CPUs and memory." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8034,6 +9121,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Snapshot di una VM: disco e NVRAM (e stato, se presi dall'app a VM accesa)."
+          }
+        }
+      }
+    },
+    "Manage the installer ISO of a VM made with nido create --iso." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwalte das Installations-ISO einer mit nido create --iso erstellten VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestiona la ISO de instalación de una VM creada con nido create --iso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gère l’ISO d’installation d’une VM créée avec nido create --iso."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci la ISO di installazione di una VM creata con nido create --iso."
           }
         }
       }
@@ -8968,6 +10084,35 @@
         }
       }
     },
+    "no USB device given to Nido matches “%@” (see nido usb list)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein an Nido übergebenes USB-Gerät passt zu „%@“ (siehe nido usb list)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ningún dispositivo USB dado a Nido coincide con “%@” (consulta nido usb list)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun appareil USB confié à Nido ne correspond à « %@ » (voir nido usb list)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nessun dispositivo USB dato a Nido corrisponde a “%@” (vedi nido usb list)"
+          }
+        }
+      }
+    },
     "no agent checkpoint named %@" : {
       "comment" : "Agent Mac: an agent asked to roll back to a checkpoint name (as it gave it) that is not one of its own.",
       "extractionState" : "manual",
@@ -9132,6 +10277,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun inoltro di porta per %@."
+          }
+        }
+      }
+    },
+    "No USB device given to Nido. Connect one, then choose “Use with Nido” in the menu bar item Virtual Machine Accessories." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein USB-Gerät an Nido übergeben. Schließe eines an und wähle dann „Verwenden mit Nido“ im Menüleistenobjekt „Zubehör für virtuelle Maschinen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún dispositivo USB dado a Nido. Conecta uno y luego elige “Usar con Nido” en el ítem Accesorios de máquina virtual de la barra de menús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun appareil USB confié à Nido. Branchez-en un, puis choisissez « Utiliser avec Nido » dans l’élément Accessoires de machine virtuelle de la barre des menus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dispositivo USB dato a Nido. Collegane uno al Mac, poi scegli “Usa con Nido” nella voce Accessori macchina virtuale della barra dei menu."
+          }
+        }
+      }
+    },
+    "No VM can receive one now: turn USB devices on for a stopped Linux VM (nido usb on <vm>) and start it in the app." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine VM kann jetzt eines empfangen: schalte USB-Geräte für eine gestoppte Linux-VM ein (nido usb on <vm>) und starte sie in der App."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguna VM puede recibir uno ahora: activa los dispositivos USB en una VM de Linux detenida (nido usb on <vm>) e iníciala en la app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune VM ne peut en recevoir un maintenant : activez les appareils USB d’une VM Linux arrêtée (nido usb on <vm>) et démarrez-la dans l’app."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna VM può riceverne uno ora: attiva i dispositivi USB per una VM Linux ferma (nido usb on <vm>) e avviala nell’app."
           }
         }
       }
@@ -9643,6 +10846,36 @@
         }
       }
     },
+    "On the private network with the address %@." : {
+      "comment" : "An IPv4 address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im privaten Netzwerk mit der Adresse %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En la red privada con la dirección %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur le réseau privé avec l’adresse %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sulla rete privata con l’indirizzo %@."
+          }
+        }
+      }
+    },
     "Only blocks and cut connections." : {
       "comment" : "Help of nido net log --blocked.",
       "extractionState" : "manual",
@@ -10031,6 +11264,93 @@
         }
       }
     },
+    "Put a stopped Linux VM on Nido’s private network, or take it off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringt eine gestoppte Linux-VM ins private Netzwerk von Nido oder nimmt sie heraus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pone una VM de Linux apagada en la red privada de Nido, o la quita."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met une VM Linux arrêtée sur le réseau privé de Nido, ou l’en retire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette una VM Linux arrestata sulla rete privata di Nido, o la toglie."
+          }
+        }
+      }
+    },
+    "Put a stopped Linux VM on the private network and print its address." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringt eine gestoppte Linux-VM ins private Netzwerk und zeigt ihre Adresse."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pone una VM de Linux apagada en la red privada y muestra su dirección."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met une VM Linux arrêtée sur le réseau privé et affiche son adresse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette una VM Linux arrestata sulla rete privata e ne mostra l’indirizzo."
+          }
+        }
+      }
+    },
+    "Put the new Linux VM on Nido’s private network (10.97.0.0/24, only with the other VMs on it)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bringt die neue Linux-VM ins private Netzwerk von Nido (10.97.0.0/24, nur mit den anderen VMs darin)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pone la nueva VM de Linux en la red privada de Nido (10.97.0.0/24, solo con las demás VM que están en ella)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met la nouvelle VM Linux sur le réseau privé de Nido (10.97.0.0/24, uniquement avec les autres VM qui y sont)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette la nuova VM Linux sulla rete privata di Nido (10.97.0.0/24, solo con le altre VM che ci sono)."
+          }
+        }
+      }
+    },
     "Read & write: the VM can change and delete the folder’s files." : {
       "comment" : "Help of nido share add --rw.",
       "extractionState" : "manual",
@@ -10057,6 +11377,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lettura e scrittura: la VM può modificare e cancellare i file della cartella."
+          }
+        }
+      }
+    },
+    "Remote Login in %@ didn’t answer, so Nido couldn’t authorize its key: do it from Terminal Access in the VM’s window." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Entfernte Anmeldung“ in %@ hat nicht geantwortet, daher konnte Nido seinen Schlüssel nicht autorisieren: Erledige das über „Zugriff über Terminal“ im Fenster der VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión remota en %@ no ha respondido, así que Nido no ha podido autorizar su clave: hazlo desde Acceso desde Terminal en la ventana de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session à distance dans %@ n’a pas répondu, Nido n’a donc pas pu autoriser sa clé : faites-le depuis Accès depuis Terminal dans la fenêtre de la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Login remoto in %@ non ha risposto, quindi Nido non ha potuto autorizzare la sua chiave: fallo da Accesso da terminale nella finestra della VM."
           }
         }
       }
@@ -11391,6 +12741,35 @@
         }
       }
     },
+    "Start a stopped VM without a USB controller." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starte eine gestoppte VM ohne USB-Controller."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia una VM detenida sin controlador USB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarre une VM arrêtée sans contrôleur USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia una VM ferma senza controller USB."
+          }
+        }
+      }
+    },
     "Stop forwarding a Mac port to a stopped VM." : {
       "comment" : "nido net forward remove: abstract.",
       "extractionState" : "manual",
@@ -12441,6 +13820,35 @@
         }
       }
     },
+    "Take a stopped VM off the private network." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmt eine gestoppte VM aus dem privaten Netzwerk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita una VM apagada de la red privada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retire une VM arrêtée du réseau privé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toglie una VM arrestata dalla rete privata."
+          }
+        }
+      }
+    },
     "Takes effect at the next start of %@." : {
       "comment" : "%@ is a VM.",
       "extractionState" : "manual",
@@ -13413,6 +14821,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La VM resta in esecuzione."
+          }
+        }
+      }
+    },
+    "The VMs on the private network reach each other on 10.97.0.0/24 through a second network card: no internet, no Mac, nothing else of the LAN. Off by default." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die VMs im privaten Netzwerk erreichen sich über eine zweite Netzwerkkarte auf 10.97.0.0/24: kein Internet, kein Mac, sonst nichts aus dem LAN. Standardmäßig aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las VM de la red privada se comunican en 10.97.0.0/24 a través de una segunda tarjeta de red: sin internet, sin el Mac, nada más de la LAN. Desactivada por omisión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les VM du réseau privé se joignent sur 10.97.0.0/24 par une deuxième carte réseau : pas d’internet, pas le Mac, rien d’autre du réseau local. Désactivé par défaut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le VM sulla rete privata si raggiungono su 10.97.0.0/24 tramite una seconda scheda di rete: niente internet, niente Mac, nient’altro della LAN. Disattivata di default."
           }
         }
       }
@@ -14734,6 +16171,35 @@
         }
       }
     },
+    "VMs that can receive one: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VMs, die eines empfangen können: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM que pueden recibir uno: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM pouvant en recevoir un : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM che possono riceverne uno: %@"
+          }
+        }
+      }
+    },
     "Warning: %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14942,6 +16408,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con --ipsw: il nome breve dell'account che creerai nell'assistente iniziale di macOS (usato da nido ssh)."
+          }
+        }
+      }
+    },
+    "write each port as a number from 1 to 65535" : {
+      "comment" : "A port forward typed in Settings › Network is not a number.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gib jeden Port als Zahl von 1 bis 65535 ein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "escribe cada puerto como un número del 1 al 65535"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "écrivez chaque port sous forme de nombre de 1 à 65535"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "scrivi ogni porta come un numero da 1 a 65535"
           }
         }
       }
@@ -15435,6 +16931,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "un altro passo è in corso, riprova tra poco"
+          }
+        }
+      }
+    },
+    "attached to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "verbunden mit %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "conectado a %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "connecté à %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "collegato a %@"
           }
         }
       }
@@ -18967,6 +20492,35 @@
         }
       }
     },
+    "the private network has no free address: 254 VMs are on it" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das private Netzwerk hat keine freie Adresse: 254 VMs sind darin"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la red privada no tiene direcciones libres: ya hay 254 VM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le réseau privé n’a plus d’adresse libre : 254 VM y sont déjà"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la rete privata non ha indirizzi liberi: ci sono già 254 VM"
+          }
+        }
+      }
+    },
     "the region is outside the screenshot" : {
       "comment" : "Agent Mac: read_text was asked for a region that does not overlap the latest screenshot.",
       "extractionState" : "manual",
@@ -20829,6 +22383,35 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "more than one USB device matches “%@”: use its full ID (see nido usb list)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mehr als ein USB-Gerät passt zu „%@“: verwende die vollständige ID (siehe nido usb list)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "más de un dispositivo USB coincide con “%@”: usa su ID completo (consulta nido usb list)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plusieurs appareils USB correspondent à « %@ » : utilisez son identifiant complet (voir nido usb list)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "più di un dispositivo USB corrisponde a “%@”: usa il suo ID completo (vedi nido usb list)"
           }
         }
       }
@@ -22915,6 +24498,35 @@
         }
       }
     },
+    "the Nido app isn’t running: USB devices can be attached only to VMs open in the app" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Nido-App läuft nicht: USB-Geräte lassen sich nur mit VMs verbinden, die in der App geöffnet sind"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la app Nido no se está ejecutando: los dispositivos USB solo se conectan a VM abiertas en la app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’app Nido n’est pas ouverte : les appareils USB se connectent uniquement aux VM ouvertes dans l’app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’app Nido non è aperta: i dispositivi USB si collegano solo alle VM aperte nell’app"
+          }
+        }
+      }
+    },
     "the Ollama archive comes from the Mac: install Ollama from the Nido app or update Nido" : {
       "comment" : "A Guest Tools error from the VM: run by hand, the install has no archive.",
       "extractionState" : "manual",
@@ -23119,6 +24731,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la chiave SSH deve essere un file .pub: %@"
+          }
+        }
+      }
+    },
+    "the USB device couldn’t be attached or detached: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das USB-Gerät konnte nicht verbunden oder getrennt werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se pudo conectar ni desconectar el dispositivo USB: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossible de connecter ou déconnecter l’appareil USB : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile collegare o scollegare il dispositivo USB: %@"
           }
         }
       }
@@ -24526,6 +26167,35 @@
         }
       }
     },
+    "this copy of Nido can’t receive USB devices (it isn’t signed for them)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese Kopie von Nido kann keine USB-Geräte empfangen (sie ist dafür nicht signiert)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esta copia de Nido no puede recibir dispositivos USB (no está firmada para ello)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette copie de Nido ne peut pas recevoir d’appareils USB (elle n’est pas signée pour cela)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questa copia di Nido non può ricevere dispositivi USB (non è firmata per questo)"
+          }
+        }
+      }
+    },
     "this file looks like a private key: choose the .pub file" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -25389,6 +27059,94 @@
         }
       }
     },
+    "vmnet didn’t answer in time" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet hat nicht rechtzeitig geantwortet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet no respondió a tiempo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet n’a pas répondu à temps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet non ha risposto in tempo"
+          }
+        }
+      }
+    },
+    "vmnet didn’t create the interface" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet hat die Schnittstelle nicht erstellt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet no creó la interfaz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet n’a pas créé l’interface"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet non ha creato l’interfaccia"
+          }
+        }
+      }
+    },
+    "vmnet refused the interface (code %@)" : {
+      "comment" : "A vmnet status code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet hat die Schnittstelle abgelehnt (Code %@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet rechazó la interfaz (código %@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet a refusé l’interface (code %@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vmnet ha rifiutato l’interfaccia (codice %@)"
+          }
+        }
+      }
+    },
     "waiting for login or Nido Agent" : {
       "comment" : "Agent Mac: nothing is listening in the guest yet.",
       "extractionState" : "manual",
@@ -25511,6 +27269,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "la password di %@ in %@ è stata rifiutata"
+          }
+        }
+      }
+    },
+    "Nido couldn’t authorize its key in %@ (%@): do it from Terminal Access in the VM’s window." : {
+      "comment" : "A VM's name, then the error.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido konnte seinen Schlüssel in %@ nicht autorisieren (%@): Erledige das über „Zugriff über Terminal“ im Fenster der VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido no ha podido autorizar su clave en %@ (%@): hazlo desde Acceso desde Terminal en la ventana de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido n’a pas pu autoriser sa clé dans %@ (%@) : faites-le depuis Accès depuis Terminal dans la fenêtre de la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido non ha potuto autorizzare la sua chiave in %@ (%@): fallo da Accesso da terminale nella finestra della VM."
           }
         }
       }
@@ -26901,6 +28689,36 @@
         }
       }
     },
+    "private network unavailable: %@" : {
+      "comment" : "The reason.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "privates Netzwerk nicht verfügbar: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "red privada no disponible: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "réseau privé indisponible : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "rete privata non disponibile: %@"
+          }
+        }
+      }
+    },
     "put-file, get-file and files work in the folder ~/NidoTransfer of the VM: GUEST-PATH is relative to it. At most 16 MiB per file. get-file writes the file for you only (0600) and never replaces an existing file or link unless you add --force." : {
       "comment" : "nido act --help: the file actions. Keep put-file, get-file, files, GUEST-PATH, ~/NidoTransfer, 0600 and --force as they are.",
       "extractionState" : "manual",
@@ -26969,6 +28787,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "clipboard stampa il testo negli appunti della VM (mai un elemento nascosto come una password); clipboard-set vi mette del testo, fino a 1 MiB, e - legge il testo dallo standard input; poi premi cmd+v nella VM. Gli appunti del tuo Mac non vengono mai toccati."
+          }
+        }
+      }
+    },
+    "USB devices given to Nido:" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Nido übergebene USB-Geräte:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos USB dados a Nido:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareils USB confiés à Nido :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivi USB dati a Nido:"
           }
         }
       }

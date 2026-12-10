@@ -227,7 +227,7 @@ public struct VMBundle: Sendable {
             urls = [configURL, diskURL, nvramURL, machineIdentifierURL]
             // Only a VM made from an installer ISO may lack the seed; any other missing seed is
             // refused as before.
-            if hasSeed || (try? readConfig())?.installerISOPath == nil { urls.append(seedURL) }
+            if hasSeed || (try? readConfig())?.isFromInstallerISO != true { urls.append(seedURL) }
         case .macos: urls = [configURL, diskURL, auxiliaryStorageURL, hardwareModelURL, machineIdentifierURL]
         }
         var info = stat()

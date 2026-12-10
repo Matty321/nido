@@ -132,6 +132,9 @@ struct StartCommand: AsyncParsableCommand {
         if let relay = final.egressRelay {
             await Task.detached { relay.shutdownAndWait() }.value
         }
+        if let relay = final.privateRelay {
+            await Task.detached { relay.shutdownAndWait() }.value
+        }
         // The machine is gone: read what is left in the console pipe into console.log, end the
         // console and let the mirror print what it already read, for at most 2 s.
         await final.serialConsole?.closeAndWait()
@@ -155,8 +158,8 @@ struct StartCommand: AsyncParsableCommand {
         Terminal.error(suspended ? L10n.string("VM \(shown) suspended.") : L10n.string("VM \(shown) stopped."))
     }
 
-    /// After a start that sent provisioning (`VMSession.sentProvisioning`): the follow-up line and,
-    /// with agent access on, the setup task (nil otherwise). It never blocks the VM; an error is one
+    /// After a start that sent provisioning (`VMSession.sentProvisioning`): the follow-up line and
+    /// its task: with agent access on, Nido Agent's setup; off, the authorization of Nido's key. It never blocks the VM; an error is one
     /// line. The caller cancels and awaits it when the VM stops (`CLISupport.cancelAndWait`): once
     /// cancelled it prints nothing.
     @MainActor
@@ -169,7 +172,19 @@ struct StartCommand: AsyncParsableCommand {
             return nil
         case .loggedIn:
             print(L10n.string("\(vm) was set up with its account: it logs in by itself."))
-            return nil
+            // Without Nido Agent, Nido's key is authorized here (#11), so `nido ssh` works.
+            guard let config else { return nil }
+            return Task {
+                do {
+                    let setup = try MacKeySetup.live(bundle: bundle, config: config, waitForRemoteLogin: .seconds(600))
+                    let outcome = try await setup.run()
+                    guard !Task.isCancelled, let line = MacKeySetup.line(outcome, vm: vm) else { return }
+                    if case .failed = outcome { Terminal.error(line) } else { print(line) }
+                } catch {
+                    guard !Task.isCancelled, !(error is CancellationError) else { return }
+                    Terminal.error(CLISupport.message(for: error))
+                }
+            }
         case .setUpAgent:
             guard let config else { return nil }
             print(L10n.string("Setting up Nido Agent in \(vm)…"))
@@ -271,6 +286,9 @@ private final class StartWiring: StartRunWiring {
         agentServer?.stop()
         agentServer = nil
         if let relay = session.egressRelay {
+            await Task.detached { relay.shutdownAndWait() }.value
+        }
+        if let relay = session.privateRelay {
             await Task.detached { relay.shutdownAndWait() }.value
         }
         await session.serialConsole?.closeAndWait()

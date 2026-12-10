@@ -44,6 +44,8 @@ protocol VMSessionHandle: AnyObject {
     func updateSharedFolders(_ folders: [SharedFolder]) throws -> [String]
     /// The machine whose screen the window shows (a macOS guest); nil for a headless session.
     var displayMachine: VZVirtualMachine? { get }
+    /// The machine a USB device can be attached to (a Linux guest, #14); nil for the fakes.
+    var usbMachine: VZVirtualMachine? { get }
     /// Serves the agent control socket for a macOS VM with agent access on (`AgentHost`); nil for
     /// every other session, including the fakes of the UI tests. `checkpoints` answers the agent's
     /// `checkpoint`, `checkpoints` and `rollback` (the window's, the same for every session).
@@ -75,6 +77,7 @@ extension VMSessionHandle {
     var guestChannel: (any GuestChannel)? { nil }
     var aiBridgeAttached: Bool? { nil }
     var displayMachine: VZVirtualMachine? { nil }
+    var usbMachine: VZVirtualMachine? { nil }
     func startAgentHost(
         bundle: VMBundle, config: VMConfig, checkpoints: (any AgentCheckpointHandling)?,
         onWarning: (String) -> Void, onActivity: @escaping @Sendable (Bool) -> Void
@@ -96,7 +99,8 @@ extension VMSession: VMSessionHandle {
     /// Nil for a macOS guest: a session kind without the bridge (Linux-only in M3b).
     var aiBridgeAttached: Bool? { guest == .linux ? aiBridge != nil : nil }
     /// A macOS guest has a Mac display, shown in the window (`MacDisplayView`).
-    var displayMachine: VZVirtualMachine? { guest == .macos ? virtualMachine : nil }
+    var displayMachine: VZVirtualMachine? { hasDisplay ? virtualMachine : nil }
+    var usbMachine: VZVirtualMachine? { guest == .linux ? virtualMachine : nil }
 
     func startAgentHost(
         bundle: VMBundle, config: VMConfig, checkpoints: (any AgentCheckpointHandling)?,
@@ -295,6 +299,8 @@ final class VMWindowModel {
     /// Settings › Agent shows its password field at once, also after the strip is gone.
     private(set) var firstRunAsksForPassword = false
     @ObservationIgnored private var firstRunTask: Task<Void, Never>?
+    /// #11: the authorization of Nido's key after a provisioned start without agent access.
+    @ObservationIgnored private let keySetupRunner: @Sendable (VMBundle, VMConfig) async throws -> MacKeySetupOutcome
     @ObservationIgnored private let firstRunSetupRunner:
         @Sendable (VMBundle, VMConfig, @escaping @Sendable (MacAgentSetupEvent) -> Void) async throws -> Bool
     /// Whether the live session's VM has agent access on (a macOS guest): its display then keeps
@@ -428,6 +434,14 @@ final class VMWindowModel {
     @ObservationIgnored private var agentSnapshotWork = false
     /// The Mac the app acts as (`AppEnvironment.host`), shown in the AI view and the provisioning.
     let host: HostPlatform
+    /// USB devices for this VM (#14); nil when the app has none (tests).
+    @ObservationIgnored let usb: USBPassthroughService?
+    /// `VMConfig.usbPassthrough` of the running machine, read at its start.
+    private(set) var usbEnabled = false
+    /// The running machine is registered with `usb` (from `.running` until the machine is gone).
+    @ObservationIgnored private var usbRegistered = false
+    /// The last USB attach or detach that failed, until the next one.
+    private(set) var usbError: String?
     /// The Mac's clipboard (the Edit menu's Send and Copy).
     @ObservationIgnored private let pasteboard: any TextPasteboard
     /// `VMConfig.clipboardSharing`, as last read (`reloadClipboardSharing`).
@@ -444,9 +458,16 @@ final class VMWindowModel {
         firstRunSetup: (@Sendable (
             VMBundle, VMConfig, @escaping @Sendable (MacAgentSetupEvent) -> Void
         ) async throws -> Bool)? = nil,
+        keySetup: (@Sendable (VMBundle, VMConfig) async throws -> MacKeySetupOutcome)? = nil,
         rollbackGrace: Duration = .milliseconds(500), host: HostPlatform = .current,
-        pasteboard: any TextPasteboard = SystemTextPasteboard()
+        pasteboard: any TextPasteboard = SystemTextPasteboard(), usb: USBPassthroughService? = nil
     ) {
+        self.usb = usb
+        self.keySetupRunner = keySetup ?? { bundle, config in
+            try await MacKeySetup.live(
+                bundle: bundle, config: config, passwords: passwords, waitForRemoteLogin: VMWindowModel.firstRunWait
+            ).run()
+        }
         self.pasteboard = pasteboard
         self.rollbackGrace = rollbackGrace
         self.host = host
@@ -457,8 +478,10 @@ final class VMWindowModel {
         }
         self.name = name
         self.paths = paths
-        let guest = (try? VMBundle.open(name, paths: paths).readConfig())?.guest ?? .linux
+        let config = try? VMBundle.open(name, paths: paths).readConfig()
+        let guest = config?.guest ?? .linux
         self.guest = guest
+        madeFromISO = config?.isFromInstallerISO ?? false
         terminalAccess = guest == .macos ? TerminalAccessModel(name: name, paths: paths) : nil
         self.factory = factory
         self.gracePeriod = gracePeriod
@@ -691,8 +714,10 @@ final class VMWindowModel {
             // The config the session is built from decides the guest (the factory reads it too).
             if let config = try? bundle.readConfig() {
                 resolveGuest(config.guest)
+                madeFromISO = config.isFromInstallerISO
                 agentTarget = (bundle, config)
                 clipboardSharing = config.clipboardSharing
+                usbEnabled = config.usbPassthrough
             }
             // Read before the session creates console.log.
             firstBoot = Self.isFirstBoot(bundle)
@@ -757,9 +782,13 @@ final class VMWindowModel {
             }
         }
         if session === created, created.sentProvisioning, let config = agentTarget?.config,
-           config.agentAccess == true, let bundle = agentTarget?.bundle
+           config.guest == .macos, let bundle = agentTarget?.bundle
         {
-            beginFirstRunSetup(bundle: bundle, config: config)
+            if config.agentAccess == true {
+                beginFirstRunSetup(bundle: bundle, config: config)
+            } else {
+                beginKeySetup(bundle: bundle, config: config)
+            }
         }
         if session === created { apply(created.state) }
     }
@@ -832,6 +861,40 @@ final class VMWindowModel {
         }
     }
 
+    /// #11, as `nido start` does without agent access: authorizes Nido's key with the account's
+    /// stored password, so `nido ssh` works; the same strip tells how it goes. A failure points to
+    /// Terminal Access, which then opens by itself (the key never reached the guest).
+    private func beginKeySetup(bundle: VMBundle, config: VMConfig) {
+        firstRunTask?.cancel()
+        let vm = config.name.rawValue
+        firstRunSetup = .working(String(localized: "Authorizing Nido’s key in \(vm)…"))
+        firstRunNotice = nil
+        firstRunAsksForPassword = false
+        terminalAccess?.withdrawAutoShow()
+        let runner = keySetupRunner
+        firstRunTask = Task { [weak self, agentHoldSleep] in
+            let outcome: FirstRunSetup
+            do {
+                switch try await runner(bundle, config) {
+                case .authorized, .alreadyAuthorized: outcome = .done
+                case .failed(let message): outcome = .failed(message)
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                outcome = .failed(MacKeySetup.otherMessage(vm: vm, detail: error.localizedDescription))
+            }
+            guard !Task.isCancelled, let self else { return }
+            if outcome == .done { self.firstRunNotice = MacAgentSetupEvent.keyAuthorized.line(vm: vm) }
+            self.firstRunSetup = outcome
+            if self.state == .running { self.terminalAccess?.autoShow() }
+            await agentHoldSleep(outcome == .done ? Self.firstRunDoneHold : Self.firstRunFailedHold)
+            guard !Task.isCancelled, self.firstRunSetup == outcome else { return }
+            self.firstRunSetup = nil
+            self.firstRunNotice = nil
+        }
+    }
+
     /// Whether the failure is the one Settings › Agent's password field answers.
     nonisolated static func asksForPassword(error: (any Error)?) -> Bool {
         guard let error else { return false }
@@ -886,8 +949,11 @@ final class VMWindowModel {
         }
     }
 
-    /// The guest's screen instead of the serial console (macOS).
-    var showsDisplay: Bool { guest == .macos }
+    /// The guest's screen instead of the serial console: macOS, and Linux made from an
+    /// installer ISO (#16), whose installer and installed system write to the screen.
+    var showsDisplay: Bool { guest == .macos || madeFromISO }
+    /// A Linux VM made with `nido create --iso` (its ISO attached or detached).
+    private(set) var madeFromISO = false
     /// Schermo · Monitor · AI: Linux only (R4).
     var showsViewTabs: Bool { guest == .linux }
     /// The machine for `MacDisplayView` while a session lives.
@@ -974,6 +1040,43 @@ final class VMWindowModel {
         }
     }
 
+    // MARK: - USB devices (#14)
+
+    /// The VM window's USB menu: macOS 27, a build with the entitlement, a Linux VM started with
+    /// its USB controller, running.
+    var showsUSBMenu: Bool {
+        usb?.isAvailable == true && guest == .linux && usbEnabled && state == .running
+    }
+
+    /// The devices given to Nido, and the VM holding each.
+    var usbDevices: [USBDeviceStatus] { usb?.devices ?? [] }
+
+    /// Attaches the device to this VM, or detaches it when this VM holds it.
+    func toggleUSB(_ status: USBDeviceStatus) async {
+        guard let usb else { return }
+        usbError = nil
+        do {
+            if status.attachedTo == name.rawValue {
+                try await usb.hub.detach(status.device.id, from: name)
+            } else {
+                try await usb.hub.attach(status.device.id, to: name)
+            }
+        } catch {
+            let message = error.localizedDescription
+            usbError = message
+            let note = message.prefix(1).uppercased() + message.dropFirst()
+            if !warnings.contains(note) { warnings.append(note) }
+        }
+    }
+
+    /// A saved state can't hold a device of the Mac: every one goes back first, with a warning.
+    private func releaseUSBDevices() async {
+        guard let usb, !usb.hub.attached(to: name).isEmpty else { return }
+        await usb.hub.detachAll(from: name)
+        let note = String(localized: "USB devices were detached before the VM’s state was saved.")
+        if !warnings.contains(note) { warnings.append(note) }
+    }
+
     // MARK: - Suspend
 
     /// "Sospendi": saves the VM's state into its bundle and stops it; the next start resumes it.
@@ -1005,6 +1108,7 @@ final class VMWindowModel {
             isSuspending = false
             commandInFlight = false
         }
+        await releaseUSBDevices()
         do {
             try await session.suspend()
         } catch {
@@ -1101,6 +1205,7 @@ final class VMWindowModel {
                     guard let saver = session.stateSaver else {
                         throw NidoError.snapshotUnsupported(String(localized: "this session can’t save the VM’s state"))
                     }
+                    await releaseUSBDevices()
                     let result = try await Task.detached {
                         try await store.createReportingWarnings(name: snapshotName, owner: .app, session: saver)
                     }.value
@@ -1422,6 +1527,10 @@ final class VMWindowModel {
         if state != new { state = new }
         if old != new { syncPanels(from: old, to: new) }
         if old != new, new == .running, !isSettingUpAgent { terminalAccess?.autoShow() }
+        if new == .running, !usbRegistered, let machine = session?.usbMachine, let usb {
+            usb.vmRunning(name, machine: machine, usbEnabled: usbEnabled)
+            usbRegistered = true
+        }
         if new == .stopping || new.isSettled { clearAgentActivity(); endFirstRunSetup() }
         guard new.isSettled else { return }
         terminalAccess?.vmStopped()
@@ -1442,6 +1551,12 @@ final class VMWindowModel {
         }
         session?.onStateChange = nil
         session = nil
+        // Virtualization released the machine's USB devices with it.
+        if usbRegistered {
+            usb?.vmEnded(name)
+            usbRegistered = false
+        }
+        usbError = nil
         // The machine is gone: no command may reach the guest through a socket nobody serves.
         agentServer?.stop()
         agentServer = nil

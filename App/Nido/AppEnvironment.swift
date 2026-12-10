@@ -87,6 +87,8 @@ final class AppEnvironment {
     let macInstalls = MacInstallStore()
     /// The VM windows' models: one per VM run (or shown) by this app.
     let sessions: VMSessionStore
+    /// USB devices for the VMs of this app (#14), and the socket of `nido usb`.
+    let usb: USBPassthroughService
     /// The remote AI bridge's shared services (Keychain token, router, catalog, per-VM limiters).
     let aiBridge: AIBridgeServices
     /// Watches every VM's network log and notifies its blocks (M3d).
@@ -246,9 +248,14 @@ final class AppEnvironment {
         let checksHeadroom = factory == nil && !usesFixtures
         checksMemoryHeadroom = checksHeadroom
         let neverWarns: @Sendable (VMBundle) -> MemoryHeadroom? = { _ in nil }
+        let usb = USBPassthroughService()
+        // Only the Nido the user runs serves `nido usb`: never a test root or the fakes.
+        usb.start(serveSocket: factory == nil && !usesFixtures && root == NidoPaths.defaultRoot())
+        self.usb = usb
         let sessions = VMSessionStore(
             paths: paths, factory: factory ?? LiveSessionFactory(imageCache: cacheRoot, aiBridge: aiBridge, passwords: guestPasswords, host: host),
-            aiBridge: aiBridge, passwords: guestPasswords, checkHeadroom: checksHeadroom ? nil : neverWarns, host: host)
+            aiBridge: aiBridge, passwords: guestPasswords, checkHeadroom: checksHeadroom ? nil : neverWarns, host: host,
+            usb: usb)
         self.sessions = sessions
         var poster: (any EgressNotificationPosting)?
         var authenticator: any OwnerAuthenticator = LocalOwnerAuthenticator()

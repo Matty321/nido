@@ -131,8 +131,45 @@ public enum NidoError: Error, Equatable, Sendable {
     /// gvproxy did not start (or is not the expected binary) for a controlled VM (the reason,
     /// localized): the VM has no network.
     case controlledNetworkUnavailable(String)
+    /// vmnet did not start the private network's interface (the reason, localized): the VM starts
+    /// without the private network (#12).
+    case privateNetworkUnavailable(String)
+    /// The private network is for Linux VMs (the VM's name).
+    case privateNetworkNotForMac(String)
+    /// Every address of the private network is taken.
+    case privateNetworkFull
+    /// The VM (name) is suspended: its machine can't gain or lose a network card.
+    case privateNetworkSuspended(String)
     /// A port forward of `config.json` Nido refuses (the reason, localized; see `PortForward.validate`).
     case invalidPortForward(String)
+    /// The VM (name) has no installer ISO to detach.
+    case noInstallerISO(String)
+    /// The VM (name) is suspended: its installer ISO stays until it is resumed and shut down.
+    case installerISOSuspended(String)
+    /// USB passthrough (#14) needs macOS 27 on Apple silicon.
+    case usbNeedsMacOS27
+    /// USB passthrough is for Linux VMs (the VM's name).
+    case usbNotForMac(String)
+    /// The VM (name) is suspended: its machine can't gain or lose its USB controller.
+    case usbSuspended(String)
+    /// The VM (name) runs without a USB controller: turn USB devices on and restart it.
+    case usbNoController(String)
+    /// No USB device given to Nido matches (what the user typed).
+    case usbDeviceNotFound(String)
+    /// More than one USB device matches (what the user typed).
+    case usbDeviceAmbiguous(String)
+    /// The device (name) is attached to another VM (its name).
+    case usbDeviceInUse(device: String, vm: String)
+    /// The device (name) is attached to no VM.
+    case usbDeviceNotAttached(String)
+    /// Virtualization refused to attach or detach the device (the reason).
+    case usbAttachFailed(String)
+    /// The VM (name) isn't running in the Nido app, the only place a USB device can be attached.
+    case usbNeedsApp(String)
+    /// This copy of Nido can't receive USB devices (not signed with the USB entitlement).
+    case usbUnavailableInBuild
+    /// The Nido app isn't running (or doesn't answer): USB devices go only to VMs open in it.
+    case usbAppNotRunning
     /// SSH to a controlled-network VM whose `gvproxy` is gone (`ssh-forward.json` names a PID that
     /// is dead or not a `gvproxy`): the VM has no network until it is restarted.
     case controlledNetworkInterrupted

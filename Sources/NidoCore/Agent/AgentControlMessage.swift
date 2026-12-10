@@ -105,13 +105,16 @@ public struct AgentAnswer: Codable, Equatable, Sendable {
     public var staged: String?
     /// The text on the guest's clipboard (`readClipboard`); `truncated` says the guest cut it.
     public var clipboard: String?
+    /// The region a zoom shows, in pixels of the latest screenshot: the one asked for, cut at the
+    /// screenshot's edge by the owner.
+    public var region: PixelRect?
 
     public init(ok: Bool, status: AgentStatus? = nil, path: String? = nil, image: PixelSize? = nil,
                 screen: ScreenSize? = nil, error: AgentErrorCode? = nil, message: String? = nil,
                 tree: UITree? = nil, checkpoints: [AgentCheckpointInfo]? = nil,
                 checkpoint: AgentCheckpointInfo? = nil, files: [TransferEntry]? = nil, lines: [TextLine]? = nil,
                 truncated: Bool? = nil,
-                bytes: Int? = nil, staged: String? = nil, clipboard: String? = nil) {
+                bytes: Int? = nil, staged: String? = nil, clipboard: String? = nil, region: PixelRect? = nil) {
         self.ok = ok
         self.status = status
         self.path = path
@@ -128,6 +131,7 @@ public struct AgentAnswer: Codable, Equatable, Sendable {
         self.bytes = bytes
         self.staged = staged
         self.clipboard = clipboard
+        self.region = region
     }
 
     /// A refusal: `ok` false with a code and a localized message.

@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        environment?.usb.stop()
         guard relaunchesAfterQuit else { return }
         do {
             try Relauncher.start()

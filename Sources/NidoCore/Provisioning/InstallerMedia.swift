@@ -22,6 +22,20 @@ public enum InstallerMedia {
         var info = stat()
         return lstat(path, &info) == 0 && (info.st_mode & S_IFMT) == S_IFREG
     }
+
+    /// Detaches the installer (#10): `installerISO` goes, `fromISO` stays, so the VM keeps
+    /// starting from its disk without a seed. `.noInstallerISO` when there is none.
+    public static func detach(_ config: inout VMConfig) throws(NidoError) {
+        guard config.installerISOPath != nil else { throw .noInstallerISO(config.name.rawValue) }
+        config.installerISOPath = nil
+        config.madeFromISO = true
+    }
+
+    /// A suspended VM keeps its ISO: its saved state was taken with the drive attached, and
+    /// dropping it would throw away an installation in progress (`.installerISOSuspended`).
+    public static func checkNotSuspended(_ bundle: VMBundle, _ config: VMConfig) throws(NidoError) {
+        if bundle.hasSuspendedState(config) { throw .installerISOSuspended(config.name.rawValue) }
+    }
 }
 
 /// Parameters for `VMFactory.createLinuxFromISO`.

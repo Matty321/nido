@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Builds Nido.app in Debug and in Release into App/build and checks both signatures: the only
-# entitlement must be com.apple.security.virtualization and the Hardened Runtime flag must be set.
+# entitlement must be com.apple.security.virtualization (plus, with Nido's provisioning profile, the
+# USB passthrough entitlement and the identifiers it requires) and the Hardened Runtime flag must be set.
 # (The DEBUG-only launch arguments are ignored in Release by AppEnvironment, see its unit tests.)
 set -euo pipefail
 
@@ -16,7 +17,7 @@ cd "$repo"
 # behind #if arch(arm64)); Debug stays arm64. Hosted unit tests are built without these settings: library
 # validation rejects an injected bundle without a Team ID.
 entitlements="$(mktemp -t nido-entitlements)"
-trap 'rm -f "$entitlements"' EXIT
+trap 'rm -f "$entitlements"' EXIT  # widened below, once the USB files exist
 
 # NIDO_SIGN_IDENTITY (a keychain identity name or SHA-1, e.g. "Apple Development: …") signs with that
 # identity instead of ad hoc. The checks below stay the same: one entitlement, Hardened Runtime.
@@ -65,6 +66,67 @@ timestamp=()
 if [[ -n "${NIDO_SIGN_IDENTITY:-}" && "$NIDO_SIGN_IDENTITY" != "-" ]]; then
     sign_identity="$NIDO_SIGN_IDENTITY"
     timestamp=(--timestamp)
+fi
+
+# USB passthrough (#14): the restricted entitlement com.apple.developer.accessory-access.usb comes
+# with Nido's Developer ID provisioning profile, which stays with the account owner, outside the
+# repository: NIDO_PROVISIONING_PROFILE, by default
+# ~/Library/Application Support/Nido-build/Nido_Developer_ID.provisionprofile. The app embeds it only
+# when every check below holds (a real identity whose certificate the profile lists, the profile's
+# team and App ID, the entitlement, not expired); otherwise it is built without USB passthrough, as
+# before. A profile that doesn't match would get the app killed at launch, so nothing is guessed.
+app_id="io.gitlab.pichierri.Nido"
+profile="${NIDO_PROVISIONING_PROFILE:-$HOME/Library/Application Support/Nido-build/Nido_Developer_ID.provisionprofile}"
+usb_profile=""
+usb_entitlements="$(mktemp -t nido-usb-entitlements)"
+profile_plist="$(mktemp -t nido-profile)"
+trap 'rm -f "$entitlements" "$usb_entitlements" "$profile_plist"' EXIT
+if [[ "$sign_identity" != "-" && -f "$profile" ]]; then
+    identity_sha="$(security find-identity -v -p codesigning |
+        sed -n "s/^ *[0-9]*) \([0-9A-F]\{40\}\) \"\(.*\)\"\$/\1 \2/p" |
+        awk -v id="$sign_identity" '$1 == id || substr($0, 42) == id { print $1; exit }')" || identity_sha=""
+    if [[ -n "$identity_sha" ]] && security cms -D -i "$profile" > "$profile_plist" 2>/dev/null; then
+        usb_team="$(/usr/bin/python3 -I - "$profile_plist" "$identity_sha" "$app_id" <<'PY'
+import datetime, hashlib, plistlib, sys
+profile = plistlib.load(open(sys.argv[1], "rb"))
+sha, app_id = sys.argv[2].upper(), sys.argv[3]
+team = (profile.get("TeamIdentifier") or [""])[0]
+entitlements = profile.get("Entitlements", {})
+certificates = {hashlib.sha1(der).hexdigest().upper() for der in profile.get("DeveloperCertificates", [])}
+expires = profile.get("ExpirationDate")
+if (team and entitlements.get("com.apple.application-identifier") == team + "." + app_id
+        and entitlements.get("com.apple.developer.accessory-access.usb") is True
+        and sha in certificates
+        and expires is not None and expires > datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)):
+    print(team)
+PY
+)" || usb_team=""
+        if [[ -n "$usb_team" ]]; then
+            usb_profile="$profile"
+            cat > "$usb_entitlements" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.application-identifier</key>
+	<string>$usb_team.$app_id</string>
+	<key>com.apple.developer.accessory-access.usb</key>
+	<true/>
+	<key>com.apple.developer.team-identifier</key>
+	<string>$usb_team</string>
+	<key>com.apple.security.virtualization</key>
+	<true/>
+</dict>
+</plist>
+PLIST
+        fi
+    fi
+    if [[ -z "$usb_profile" ]]; then
+        echo "build-app: $profile doesn't match this signing identity: building without USB passthrough" >&2
+    fi
+fi
+if [[ -n "$usb_profile" ]]; then
+    echo "build-app: embedding $usb_profile (USB passthrough)"
 fi
 
 # The pinned gvproxy is downloaded and checked by fetch-gvproxy.sh, never at run time.
@@ -151,15 +213,29 @@ check() {
     cp "$cli_binary" "$app/Contents/Helpers/nido"
     codesign --force --sign "$sign_identity" --identifier "$cli_id" --entitlements Resources/nido.entitlements \
         --options runtime ${timestamp[@]+"${timestamp[@]}"} "$app/Contents/Helpers/nido"
-    codesign --force --sign "$sign_identity" --options runtime ${timestamp[@]+"${timestamp[@]}"} \
-        --preserve-metadata=entitlements,identifier "$app"
+    # The seal: with the profile (USB passthrough), embedded and with its entitlements; otherwise the
+    # entitlements the Xcode build gave the app (virtualization only), and no profile.
+    if [[ -n "$usb_profile" ]]; then
+        cp "$usb_profile" "$app/Contents/embedded.provisionprofile"
+        chmod 644 "$app/Contents/embedded.provisionprofile"
+        codesign --force --sign "$sign_identity" --options runtime ${timestamp[@]+"${timestamp[@]}"} \
+            --entitlements "$usb_entitlements" --preserve-metadata=identifier "$app"
+    else
+        rm -f "$app/Contents/embedded.provisionprofile"
+        codesign --force --sign "$sign_identity" --options runtime ${timestamp[@]+"${timestamp[@]}"} \
+            --preserve-metadata=entitlements,identifier "$app"
+    fi
 
-    # Entitlements: exactly one key, the virtualization one, set to true.
+    # Entitlements: exactly the virtualization one, set to true; with the profile, also the USB
+    # passthrough one and the two identifiers the profile requires.
     codesign -d --entitlements - --xml "$app" > "$entitlements" 2>/dev/null
     local keys
     keys="$(plutil -convert json -o - "$entitlements" | /usr/bin/python3 -c \
         'import json,sys; d=json.load(sys.stdin); print(" ".join(sorted(k + "=" + json.dumps(v) for k, v in d.items())))')"
     local expected='com.apple.security.virtualization=true'
+    if [[ -n "$usb_profile" ]]; then
+        expected="com.apple.application-identifier=\"$usb_team.$app_id\" com.apple.developer.accessory-access.usb=true com.apple.developer.team-identifier=\"$usb_team\" $expected"
+    fi
     if [[ "$keys" != "$expected" ]]; then
         echo "build-app: $configuration: unexpected entitlements: '$keys' (expected '$expected')" >&2
         exit 1
@@ -216,8 +292,8 @@ check() {
     local cli_keys
     cli_keys="$(plutil -convert json -o - "$entitlements" | /usr/bin/python3 -c \
         'import json,sys; d=json.load(sys.stdin); print(" ".join(sorted(k + "=" + json.dumps(v) for k, v in d.items())))')"
-    if [[ "$cli_keys" != "$expected" ]]; then
-        echo "build-app: $configuration: unexpected entitlements for the nido command: '$cli_keys' (expected '$expected')" >&2
+    if [[ "$cli_keys" != "com.apple.security.virtualization=true" ]]; then
+        echo "build-app: $configuration: unexpected entitlements for the nido command: '$cli_keys' (expected 'com.apple.security.virtualization=true')" >&2
         exit 1
     fi
 

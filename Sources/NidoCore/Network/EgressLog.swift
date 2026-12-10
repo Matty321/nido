@@ -231,20 +231,43 @@ public final class EgressLog: Sendable {
 
     /// Entries of `<url>.1` then `url` (oldest first), skipping lines that do not decode. Files
     /// are opened without following symlinks.
+    ///
+    /// `url` is opened first, then `<url>.1`: a rotation between the two opens (`url` renamed to
+    /// `<url>.1`, a new `url` not written yet) then finds the same file twice, read once, and never
+    /// a log older than the one read before (an older log moved `EgressLogCursor` back, and the
+    /// next read reported the rotated file's lines again).
     public static func readEntries(at url: URL) -> [EgressLogEntry] {
+        readEntries(at: url, betweenOpens: {})
+    }
+
+    /// `readEntries(at:)` with `betweenOpens` run between the two files' opens (tests: a rotation).
+    static func readEntries(at url: URL, betweenOpens: () -> Void) -> [EgressLogEntry] {
         let rotated = url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent + ".1")
+        let current = openGeneration(url)
+        betweenOpens()
+        var older = openGeneration(rotated)
+        if let rotatedFile = older?.file, rotatedFile == current?.file { older = nil }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         var entries: [EgressLogEntry] = []
-        for file in [rotated, url] {
-            guard let fd = try? PrivateFile.open(file, flags: O_RDONLY, label: file.lastPathComponent) else { continue }
-            let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-            // A generation is at most `cap` bytes; read a little more in case the cap changed.
-            guard let data = try? handle.read(upToCount: 4 * cap) else { continue }
+        for generation in [older, current] {
+            guard let handle = generation?.handle,
+                // A generation is at most `cap` bytes; read a little more in case the cap changed.
+                let data = try? handle.read(upToCount: 4 * cap)
+            else { continue }
             for line in data.split(separator: 0x0A) {
                 if let entry = try? decoder.decode(EgressLogEntry.self, from: Data(line)) { entries.append(entry) }
             }
         }
         return entries
+    }
+
+    /// One log file, open, and which file it is (device and inode).
+    private static func openGeneration(_ url: URL) -> (handle: FileHandle, file: [UInt64])? {
+        guard let fd = try? PrivateFile.open(url, flags: O_RDONLY, label: url.lastPathComponent) else { return nil }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0 else { return nil }
+        return (handle, [UInt64(UInt32(bitPattern: info.st_dev)), UInt64(info.st_ino)])
     }
 }

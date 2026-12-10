@@ -446,6 +446,56 @@ struct VMWindowModelTests {
         #expect(calls.withLock { $0 } == 1)
     }
 
+    /// #11: agent access off, provisioned start: Nido's key is authorized once (no Nido Agent);
+    /// agent access on: only the agent's setup runs, never both.
+    @Test func keySetupRunsWithoutAgentAccess() async throws {
+        let factory = FakeSessionFactory()
+        factory.configure = { $0.sentProvisioning = true }
+        let agentCalls = Mutex(0)
+        let keyCalls = Mutex(0)
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
+        func model(_ root: TempRoot) throws -> VMWindowModel {
+            VMWindowModel(
+                name: try VMName("mac"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore(),
+                agentHoldSleep: { _ in for await _ in stream { break } },
+                firstRunSetup: { _, _, _ in agentCalls.withLock { $0 += 1 }; return true },
+                keySetup: { _, _ in keyCalls.withLock { $0 += 1 }; return .authorized })
+        }
+        let offRoot = try macRoot(agentAccess: nil)
+        let off = try model(offRoot)
+        await off.start()
+        for _ in 0..<200 where off.firstRunSetup != .done { await settle() }
+        #expect(off.firstRunSetup == .done)
+        #expect(off.firstRunNotice == MacAgentSetupEvent.keyAuthorized.line(vm: "mac"))
+        #expect(keyCalls.withLock { $0 } == 1 && agentCalls.withLock { $0 } == 0)
+        continuation.yield()
+        await off.stop()
+
+        let onRoot = try macRoot(agentAccess: true)
+        let on = try model(onRoot)
+        await on.start()
+        for _ in 0..<200 where agentCalls.withLock({ $0 }) == 0 { await settle() }
+        for _ in 0..<20 { await settle() }
+        #expect(agentCalls.withLock { $0 } == 1 && keyCalls.withLock { $0 } == 1)
+        await on.stop()
+    }
+
+    /// #11: a password missing or refused: the strip points to Terminal Access, the VM runs on.
+    @Test func keySetupFailurePointsToTerminalAccess() async throws {
+        let root = try macRoot(agentAccess: false)
+        let factory = FakeSessionFactory()
+        factory.configure = { $0.sentProvisioning = true }
+        let model = VMWindowModel(
+            name: try VMName("mac"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore(),
+            agentHoldSleep: { _ in try? await Task.sleep(for: .seconds(3600)) },
+            keySetup: { _, _ in .failed(MacKeySetup.missingPasswordMessage(vm: "mac")) })
+        await model.start()
+        for _ in 0..<200 { await settle(); if case .failed = model.firstRunSetup { break } }
+        #expect(model.firstRunSetup == .failed(MacKeySetup.missingPasswordMessage(vm: "mac")))
+        #expect(model.state == .running)
+        await model.stop()
+    }
+
     @Test func firstRunSetupEndsDoneThenHides() async throws {
         let root = try macRoot(agentAccess: true)
         let factory = FakeSessionFactory()
@@ -727,11 +777,13 @@ struct VMWindowModelTests {
         factory.configure = { $0.sentProvisioning = sent }
         let model = VMWindowModel(
             name: try VMName("mac"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore(),
-            agentHoldSleep: { _ in }, firstRunSetup: { _, _, _ in calls.withLock { $0 += 1 }; return true })
+            agentHoldSleep: { _ in }, firstRunSetup: { _, _, _ in calls.withLock { $0 += 1 }; return true },
+            keySetup: { _, _ in .alreadyAuthorized })
         await model.start()
         for _ in 0..<20 { await settle() }
         #expect(calls.withLock { $0 } == 0)
-        #expect(model.firstRunSetup == nil)
+        // Sent without agent access: only the key's authorization (#11), never Nido Agent's setup.
+        if !sent { #expect(model.firstRunSetup == nil) }
     }
 
     @Test func bannerShowsWhileAgentActs() async throws {
@@ -2150,6 +2202,27 @@ struct MacWindowTests {
         VMWindowModel(name: try VMName("macos-agenti"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore())
     }
 
+    /// #16: a Linux VM made from an installer ISO shows its screen (also once the ISO is
+    /// detached), keeps its views and gets no terminal-access panel; a cloud-image VM its console.
+    @Test func isoVMShowsItsScreen() async throws {
+        let root = try TempRoot(vms: [])
+        var config = VMConfig(
+            id: UUID(), name: try VMName("alpine"), guest: .linux, cpuCount: 2, memoryBytes: 1 << 30,
+            diskBytes: 4 << 30, macAddress: "52:54:00:12:34:59")
+        config.installerISOPath = "/Users/Shared/alpine.iso"
+        let bundle = try VMBundle.create(config: config, paths: root.paths)
+        let factory = FakeSessionFactory()
+        let iso = VMWindowModel(name: try VMName("alpine"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore())
+        #expect(iso.guest == .linux && iso.showsDisplay && iso.showsViewTabs && iso.terminalAccess == nil)
+        try bundle.updateConfig { try InstallerMedia.detach(&$0) }
+        let detached = VMWindowModel(name: try VMName("alpine"), paths: root.paths, factory: factory, passwords: MemoryGuestPasswordStore())
+        #expect(detached.showsDisplay)
+
+        let cloudRoot = try TempRoot()
+        let cloud = VMWindowModel(name: try VMName("debian-13"), paths: cloudRoot.paths, factory: factory, passwords: MemoryGuestPasswordStore())
+        #expect(!cloud.showsDisplay)
+    }
+
     /// R4: the guest's screen, no serial terminal, no Monitor/AI views, no M3c panels;
     /// "Accesso da terminale" in the bar while the VM runs.
     @Test func macWindowUsesDisplayNotTerminal() async throws {
@@ -2252,7 +2325,7 @@ struct MacWindowTests {
     @Test func terminalPanelOfAProvisionedVM() async throws {
         let root = try macRoot()
         let bundle = try VMBundle.open(try VMName("macos-agenti"), paths: root.paths)
-        _ = try bundle.updateConfig { $0.macProvisioningSent = true }
+        _ = try bundle.updateConfig { $0.macProvisioningSent = true; $0.controlledNetwork = true }
         let panel = try #require(try model(root, FakeSessionFactory()).terminalAccess)
         panel.reload()
         #expect(panel.intro == String(localized: "Nido authorizes its key by itself on the first start; use this panel only if that failed."))
@@ -2274,8 +2347,12 @@ struct MacWindowTests {
         panel.reload()
         #expect(panel.isProvisioned == (sent == true))
         if sent == true {
-            #expect(panel.intro == String(localized: "Nido authorizes its key by itself on the first start; use this panel only if that failed."))
+            // Apple's NAT (this config has no controlled network): no password login (#11).
+            #expect(panel.intro == String(localized: "\("macos-agenti") is on Apple’s NAT, where Nido doesn’t send the account’s password: authorize its key here, once."))
             #expect(panel.steps.count == 2)
+            _ = try bundle.updateConfig { $0.controlledNetwork = true }
+            panel.reload()
+            #expect(panel.intro == String(localized: "Nido authorizes its key by itself on the first start; use this panel only if that failed."))
         } else {
             #expect(panel.intro == "Per usare macos-agenti con nido ssh, una volta sola dopo l'assistente iniziale. Questi passaggi non richiedono password.")
             #expect(panel.steps.map(\.title) == [

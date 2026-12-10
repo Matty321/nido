@@ -20,6 +20,9 @@ public struct LinuxVMRequest: Sendable {
     /// The catalog distribution `baseImage` is (a file of the user's own: Debian 13, as before
     /// Ubuntu). Chooses the time client of the seed and the base list of the controlled network.
     public var distribution: LinuxDistribution
+    /// Put the VM on Nido's private network (#12): an address is given out when the bundle is
+    /// made, and the seed's `network-config` puts it on the second card from the first boot.
+    public var privateNetwork = false
 
     public init(
         name: VMName, baseImage: URL, cpuCount: Int, memoryBytes: UInt64, diskBytes: UInt64,
@@ -71,7 +74,7 @@ public struct VMFactory: Sendable {
         let imageSize = isQcow2 ? try Qcow2Image.virtualSize(of: r.baseImage) : fileSize
         try ResourceLimits.validateDisk(diskBytes: r.diskBytes, imageBytes: imageSize)
 
-        let config = VMConfig(
+        var config = VMConfig(
             id: UUID(), name: r.name, guest: .linux, cpuCount: r.cpuCount,
             memoryBytes: r.memoryBytes, diskBytes: r.diskBytes,
             macAddress: VZMACAddress.randomLocallyAdministered().string, clipboardSharing: false,
@@ -83,7 +86,18 @@ public struct VMFactory: Sendable {
             // The seed below turns them off (`aptQuiet`, `quietUbuntu`).
             backgroundRequestsOff: true,
             architecture: host.architecture)
-        let bundle = try VMBundle.create(config: config, paths: paths)
+        let bundle: VMBundle
+        if r.privateNetwork {
+            // The address is taken once the bundle that holds it exists: under the lock, no
+            // other VM can be given it meanwhile.
+            try paths.ensureRoot()
+            bundle = try PrivateNetwork.withAllocationLock(paths: paths) {
+                config.privateNetwork = try PrivateNetwork.allocate(paths: paths, excluding: config.id)
+                return try VMBundle.create(config: config, paths: paths)
+            }
+        } else {
+            bundle = try VMBundle.create(config: config, paths: paths)
+        }
         do {
             // Before the first boot: cloud-init's packages come through the relay.
             try EgressPolicyStore.save(EgressPolicy.base(for: r.distribution, architecture: host.architecture), bundle: bundle)
@@ -109,7 +123,8 @@ public struct VMFactory: Sendable {
                     aptQuiet: !r.distribution.isFedora, rosetta: host.supportsRosetta,
                     fedora: r.distribution.isFedora),
                 metaData: CloudInitSeed.metaData(instanceID: config.id, hostname: r.name),
-                networkConfig: CloudInitSeed.networkConfig(macAddress: config.macAddress),
+                networkConfig: CloudInitSeed.networkConfig(
+                    macAddress: config.macAddress, privateNetwork: config.privateNetwork),
                 runner: runner)
         } catch {
             try? bundle.remove()

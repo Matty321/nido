@@ -2,7 +2,8 @@
 import NidoCore
 import SwiftUI
 
-/// S08 Network: the switch of the controlled network, the allowed domains and the reset.
+/// S08 Network: the switch of the controlled network, the allowed domains and the reset, then the
+/// port forwards (#9), then the private network (#12).
 struct NetworkSettingsSection: View {
     @Bindable var model: NetworkSettingsModel
 
@@ -18,6 +19,8 @@ struct NetworkSettingsSection: View {
                 NidoNotice(kind: model.messageIsError ? .error : .info, verbatim: message, identifier: "network-settings-message")
             }
             list
+            if model.showsForwards { forwardRows }
+            if model.showsPrivateNetwork { privateRows }
         }
         .task { await model.load() }
         .sheet(isPresented: Binding(get: { model.pendingToggle != nil }, set: { if !$0 { model.cancelToggle() } })) {
@@ -82,6 +85,62 @@ struct NetworkSettingsSection: View {
             NidoButton("Add…", kind: .primary) { Task { await model.addDomain() } }
                 .disabled(model.isBusy || model.newDomain.trimmingCharacters(in: .whitespaces).isEmpty || model.isMalformed)
                 .accessibilityIdentifier("network-add")
+        }
+    }
+
+    // MARK: - Port forwards
+
+    @ViewBuilder private var forwardRows: some View {
+        NidoInfoRow(verbatim: String(localized: "Port forwards"), note: model.forwardsNote) { EmptyView() }
+            .accessibilityIdentifier("network-forwards")
+        ForEach(model.forwards, id: \.hostPort) { forward in
+            NidoInfoRow(verbatim: "127.0.0.1:\(forward.hostPort) → \(forward.guestPort)",
+                        note: String(localized: "Mac port \(String(forward.hostPort)), port \(String(forward.guestPort)) of the VM.",
+                                     comment: "A Mac port, then a port of the VM.")) {
+                NidoButton(label: Text("Remove (forward)", comment: "Takes a port forward off the list.")) {
+                    Task { await model.removeForward(forward.hostPort) }
+                }
+                    .disabled(model.isBusy || model.isLocked)
+                    .accessibilityIdentifier("network-forward-remove-\(forward.hostPort)")
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("network-forward-\(forward.hostPort)")
+        }
+        if model.canEditForwards {
+            NidoTextFieldRow(
+                label: "Mac port", note: "From 1024 to 65535, on 127.0.0.1 only.",
+                placeholder: "8080", text: $model.newHostPort, identifier: "network-forward-mac-port")
+                .onSubmit { Task { await model.addForward() } }
+            NidoTextFieldRow(
+                label: "VM port", note: "The port a service listens on inside the VM.",
+                placeholder: "80", text: $model.newGuestPort, identifier: "network-forward-vm-port")
+                .onSubmit { Task { await model.addForward() } }
+            HStack(spacing: Theme.Space.m) {
+                Spacer(minLength: 0)
+                NidoButton(label: Text("Add Forward"), kind: .primary) { Task { await model.addForward() } }
+                    .disabled(model.isBusy || model.newHostPort.isEmpty || model.newGuestPort.isEmpty)
+                    .accessibilityIdentifier("network-forward-add")
+            }
+        }
+    }
+
+    // MARK: - Private network
+
+    @ViewBuilder private var privateRows: some View {
+        NidoToggleRow(
+            verbatim: String(localized: "Private network"),
+            explanation: model.privateNetworkNote,
+            isOn: Binding(get: { model.privateMember != nil }, set: { on in Task { await model.setPrivateNetwork(on) } }),
+            isLocked: model.isLocked)
+            .accessibilityIdentifier("network-private-toggle")
+        if let command = model.privateGuestCommand {
+            Text(verbatim: command)
+                .font(.system(size: Theme.TypeSize.caption, design: .monospaced))
+                .foregroundStyle(Theme.Color.textPrimary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("network-private-command")
         }
     }
 

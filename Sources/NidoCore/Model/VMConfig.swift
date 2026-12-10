@@ -145,6 +145,23 @@ public struct VMConfig: Codable, Sendable, Equatable {
         get { portForwardList ?? [] }
         set { portForwardList = newValue.isEmpty ? nil : newValue }
     }
+    /// Linux: the VM's place on Nido's private network (#12): a second network card with this
+    /// MAC on `PrivateNetwork.subnet`, shared only with the other VMs that joined it. Off by
+    /// default; set and cleared only on a stopped VM (`nido net private`, Settings › Network).
+    /// Optional and additive, no schema bump: written only when set; a key that does not decode
+    /// reads as none. In `stateHash()` (the card changes the machine). Clones never inherit it.
+    public var privateNetwork: PrivateNetworkMember?
+    /// Linux, macOS 27: the VM starts with a USB controller (XHCI), so the user can pass it one
+    /// USB device of the Mac while it runs (#14, `USBPassthroughHub`). The controller holds no
+    /// device; each one is attached explicitly, for one VM, and never recorded here. Off by
+    /// default; changed only on a stopped VM (`nido usb on|off`, Settings). Optional and additive,
+    /// no schema bump: the key (`usbPassthrough`) is written only when true. In `stateHash()`
+    /// (the controller changes the machine). Clones keep it: it grants no device.
+    public var usbPassthrough: Bool {
+        get { usbPassthroughFlag ?? false }
+        set { usbPassthroughFlag = newValue ? true : nil }
+    }
+    private var usbPassthroughFlag: Bool?
     /// The `portForwards` key as the file has it (nil when absent or empty).
     private var portForwardList: [PortForward]?
     /// Linux, `nido create --iso`: the real path of the installer ISO on the Mac
@@ -154,6 +171,17 @@ public struct VMConfig: Codable, Sendable, Equatable {
     /// the key (`installerISO`) is written only for such a VM. In `stateHash()` only through
     /// `effectiveStateHash(installerAttached:)`: the drive changes the machine. Clones keep it.
     public var installerISOPath: String?
+    /// The VM was made with `nido create --iso` (key `fromISO`, written only when true): it stays
+    /// so after its ISO is detached (`InstallerMedia.detach`), with no seed and no known
+    /// distribution. Not in `stateHash()`.
+    public var madeFromISO: Bool {
+        get { fromISOFlag ?? false }
+        set { fromISOFlag = newValue ? true : nil }
+    }
+    private var fromISOFlag: Bool?
+    /// Made from an installer ISO: `madeFromISO`, or an ISO still recorded (VMs made by 0.11.0
+    /// have only `installerISO`).
+    public var isFromInstallerISO: Bool { madeFromISO || installerISOPath != nil }
     /// The `architecture` key as the file has it. Nil for arm64: the key is written only for an
     /// x86_64 VM, so every arm64 bundle stays byte-for-byte what it was.
     private var architectureID: CPUArchitecture?
@@ -249,7 +277,7 @@ public struct VMConfig: Codable, Sendable, Equatable {
     /// a distribution this build does not know.
     public var linuxDistribution: LinuxDistribution? {
         guard guest == .linux else { return nil }
-        guard let distributionID else { return installerISOPath == nil ? .debian13 : nil }
+        guard let distributionID else { return isFromInstallerISO ? nil : .debian13 }
         return LinuxDistribution(rawValue: distributionID)
     }
 
@@ -265,6 +293,9 @@ public struct VMConfig: Codable, Sendable, Equatable {
         case portForwardList = "portForwards"
         case architectureID = "architecture"
         case installerISOPath = "installerISO"
+        case fromISOFlag = "fromISO"
+        case privateNetwork
+        case usbPassthroughFlag = "usbPassthrough"
     }
 
     /// Fields missing from the file (older schemas) take their defaults; a missing
@@ -314,6 +345,9 @@ public struct VMConfig: Codable, Sendable, Equatable {
         let decodedArchitecture = try c.decodeIfPresent(CPUArchitecture.self, forKey: .architectureID)
         architectureID = decodedArchitecture == .arm64 ? nil : decodedArchitecture
         installerISOPath = (try? c.decodeIfPresent(String.self, forKey: .installerISOPath)) ?? nil
+        fromISOFlag = ((try? c.decodeIfPresent(Bool.self, forKey: .fromISOFlag)) ?? nil) == true ? true : nil
+        privateNetwork = (try? c.decodeIfPresent(PrivateNetworkMember.self, forKey: .privateNetwork)) ?? nil
+        usbPassthroughFlag = ((try? c.decodeIfPresent(Bool.self, forKey: .usbPassthroughFlag)) ?? nil) == true ? true : nil
     }
 
     /// Accepts a guest account name for `sshUser`: `^[a-z_][a-z0-9_-]{0,31}$` (ASCII only), so it
@@ -353,6 +387,13 @@ public struct VMConfig: Codable, Sendable, Equatable {
             let agentAccess: Bool?
             /// Omitted (nil) unless the installer ISO's USB drive is attached.
             let installerMedia: Bool?
+            /// Omitted (nil) unless a Linux VM made from an installer ISO, which has a screen,
+            /// keyboard and pointer (#16).
+            let screen: Bool?
+            /// Omitted (nil) unless the VM is on the private network: the MAC of its second card (#12).
+            let privateNetwork: String?
+            /// Omitted (nil) unless a Linux VM with a USB controller (#14).
+            let usbController: Bool?
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
@@ -362,7 +403,10 @@ public struct VMConfig: Codable, Sendable, Equatable {
             controlledNetwork: controlledNetwork == true ? true : nil,
             controlledNetworkUplink: controlledNetwork == true ? "gvproxy" : nil,
             agentAccess: agentAccess == true ? true : nil,
-            installerMedia: installerAttached ? true : nil)
+            installerMedia: installerAttached ? true : nil,
+            screen: guest == .linux && isFromInstallerISO ? true : nil,
+            privateNetwork: guest == .linux ? privateNetwork?.macAddress : nil,
+            usbController: guest == .linux && usbPassthrough ? true : nil)
         let data: Data
         do {
             data = try encoder.encode(shape)

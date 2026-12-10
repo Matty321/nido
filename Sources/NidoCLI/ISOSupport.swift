@@ -50,3 +50,25 @@ extension CLISupport {
         return L10n.string("VM \(name) created. Open it in Nido to install the system from the ISO: it has no network until you allow domains with nido net allow \(name).")
     }
 }
+
+extension CLISupport {
+    // MARK: - iso detach
+
+    /// `nido iso detach <vm>` (#10): the installer ISO of a stopped, not suspended VM made with
+    /// `nido create --iso` is no longer attached; the VM then starts from its disk. The ISO file
+    /// itself is never touched. Returns the text for stdout.
+    public static func isoDetach(vm: String, paths: NidoPaths) throws -> String {
+        let name = try VMName(vm)
+        let bundle = try VMBundle.open(name, paths: paths)
+        var detached = ""
+        let config = try editStoppedConfig(bundle, name) { config in
+            try InstallerMedia.checkNotSuspended(bundle, config)
+            detached = config.installerISOPath ?? ""
+            try InstallerMedia.detach(&config)
+        }
+        return [
+            L10n.string("Installer ISO detached from \(config.name.rawValue): \(printable(detached)). The file stays where it is."),
+            L10n.string("Takes effect at the next start of \(config.name.rawValue)."),
+        ].joined(separator: "\n")
+    }
+}

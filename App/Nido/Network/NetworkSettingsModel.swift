@@ -16,6 +16,12 @@ import Observation
 ///   widens (back to Apple's NAT): the owner confirms too.
 /// - Every write of `egress.json` goes through `EgressPolicyStore` (`EgressPolicyEdits`), off the
 ///   main actor; `config.json` is written under the bundle lock, like Save.
+/// - Port forwards (`VMConfig.portForwards`) follow `nido net forward`: changed only on a stopped
+///   VM that is not a template; added only on the controlled network; every list is checked with
+///   `PortForward.validate`, whose message is shown. They take effect at the next start.
+/// - The private network (`VMConfig.privateNetwork`, #12) follows `nido net private`: a stopped
+///   Linux VM that is not a template joins it (an address given out under the root's allocation
+///   lock) or leaves it; the guest command to run once is shown with the address.
 @MainActor
 @Observable
 final class NetworkSettingsModel {
@@ -42,6 +48,21 @@ final class NetworkSettingsModel {
     /// "Reset to Base List…" waiting for its confirmation.
     private(set) var pendingReset = false
     private(set) var isBusy = false
+    /// The VM's port forwards, as last read.
+    private(set) var forwards: [PortForward] = []
+    /// A template has no forwards to change (`nido net forward` refuses it too).
+    let isTemplate: Bool
+    /// The VM's place on the private network, as last read.
+    private(set) var privateMember: PrivateNetworkMember?
+    /// The VM's distribution, for the guest command of the private network.
+    private let distribution: LinuxDistribution?
+    /// The two fields of "Add" under Port forwards.
+    var newHostPort = "" {
+        didSet { if newHostPort != oldValue, messageIsError { message = nil } }
+    }
+    var newGuestPort = "" {
+        didSet { if newGuestPort != oldValue, messageIsError { message = nil } }
+    }
 
     @ObservationIgnored private let bundle: VMBundle
     @ObservationIgnored private let authenticator: any OwnerAuthenticator
@@ -57,16 +78,25 @@ final class NetworkSettingsModel {
         guest = config.guest
         basePolicy = config.guest == .macos ? EgressPolicy.macOSBase : EgressPolicy.base(for: config.distribution, architecture: config.architecture)
         controlled = config.controlledNetwork == true
+        isTemplate = config.isTemplate
+        forwards = config.portForwards
+        privateMember = config.privateNetwork
+        distribution = config.linuxDistribution
         self.authenticator = authenticator
         self.isRunning = isRunning
         self.onConfigurationChanged = onConfigurationChanged
     }
 
-    /// Reads the list again (off the main actor).
+    /// Reads the list and the forwards again (off the main actor).
     func load() async {
         let policy = await EgressPolicyEdits.load(bundle)
         isMalformed = policy == nil
         patterns = policy?.allow ?? []
+        let bundle = bundle
+        if let config = try? await Task.detached(operation: { try bundle.readConfig() }).value {
+            forwards = config.portForwards
+            privateMember = config.privateNetwork
+        }
     }
 
     // MARK: - Texts
@@ -263,6 +293,146 @@ final class NetworkSettingsModel {
         } catch {
             show(String(localized: "Couldn’t remove the domain: \(EgressPolicyEdits.sentence(error))", comment: "%@ is the error."),
                  error: true)
+        }
+        await load()
+    }
+
+    // MARK: - Port forwards
+
+    /// The Port forwards rows are shown (not for a template).
+    var showsForwards: Bool { !isTemplate }
+
+    /// Add is offered: a stopped VM on the controlled network.
+    var canEditForwards: Bool { showsForwards && controlled && !isLocked }
+
+    var forwardsNote: String {
+        if !controlled {
+            return String(localized: "Port forwards work only on the controlled network.")
+        }
+        if isRunning() { return Self.onlyWhenStopped }
+        return String(localized: "A port of the Mac on 127.0.0.1 leads to a port of the VM, from the next start. Any program on this Mac can connect to a forwarded port.")
+    }
+
+    /// "Add" under Port forwards: the two ports as typed, checked with the rest of the list.
+    func addForward() async {
+        guard showsForwards, !isBusy else { return }
+        guard controlled else {
+            return show(String(localized: "Port forwards work only on the controlled network."), error: true)
+        }
+        guard !isLocked else { return show(Self.onlyWhenStopped, error: true) }
+        let forward: PortForward
+        do {
+            forward = try PortForward.parse(hostPort: newHostPort, guestPort: newGuestPort)
+        } catch {
+            return show(EgressPolicyEdits.sentence(error), error: true)
+        }
+        guard await editForwards({ $0.append(forward) }) else { return }
+        newHostPort = ""
+        newGuestPort = ""
+        show(String(localized: "127.0.0.1:\(String(forward.hostPort)) leads to port \(String(forward.guestPort)) of \(name) from the next start.",
+                    comment: "A Mac port, a port of the VM, then the VM’s name."), error: false)
+    }
+
+    /// "Remove" of a forward: no confirmation, it only narrows.
+    func removeForward(_ hostPort: UInt16) async {
+        guard showsForwards, !isBusy else { return }
+        guard !isLocked else { return show(Self.onlyWhenStopped, error: true) }
+        guard await editForwards({ $0.removeAll { $0.hostPort == hostPort } }) else { return }
+        show(String(localized: "127.0.0.1:\(String(hostPort)) is no longer forwarded from the next start.",
+                    comment: "A Mac port."), error: false)
+    }
+
+    /// Writes the forwards under the bundle lock (refused while the VM runs, for a template and
+    /// for a list `PortForward.validate` refuses). False, with the message shown, when nothing
+    /// was written.
+    private func editForwards(_ change: @escaping @Sendable (inout [PortForward]) -> Void) async -> Bool {
+        isBusy = true
+        defer { isBusy = false }
+        let bundle = bundle
+        do {
+            let config = try await VMControl.editConfigAsync(bundle, owner: .app) { config in
+                guard !config.isTemplate else { throw NidoError.isTemplate(config.name.rawValue) }
+                var list = config.portForwards
+                change(&list)
+                try PortForward.validate(list)
+                config.portForwards = list
+            }
+            forwards = config.portForwards
+            onConfigurationChanged()
+            return true
+        } catch NidoError.vmMustBeStopped {
+            show(Self.onlyWhenStopped, error: true)
+        } catch {
+            show(EgressPolicyEdits.sentence(error), error: true)
+        }
+        await load()
+        return false
+    }
+
+    // MARK: - Private network
+
+    /// The Private network row is shown: a Linux VM that is not a template.
+    var showsPrivateNetwork: Bool { guest == .linux && !isTemplate }
+
+    /// What to run once in the guest so its second card gets the address; nil when off, or for a
+    /// VM of no known distribution (`privateNetworkNote` names the card instead).
+    var privateGuestCommand: String? {
+        privateMember.flatMap { PrivateNetwork.guestCommand($0, distribution: distribution) }
+    }
+
+    var privateNetworkNote: String {
+        if isRunning() { return Self.onlyWhenStopped }
+        guard let member = privateMember else {
+            return String(localized: "Off: the VM has one network card. On, a second card reaches only the other VMs on the private network (10.97.0.0/24): no internet, no Mac.")
+        }
+        let address = member.address
+        if privateGuestCommand != nil {
+            return String(localized: "Address \(address) on the second network card. A VM made with the private network already has it; otherwise run this once in the VM:",
+                          comment: "An IPv4 address. A shell command follows.")
+        }
+        let mac = member.macAddress
+        return String(localized: "Address \(address). In the VM, give it (/24, no gateway) to the network card with the MAC \(mac).",
+                      comment: "An IPv4 address, then a MAC address.")
+    }
+
+    /// The switch of the private network: only on a stopped VM; no confirmation, it adds no way
+    /// out of the VM (the other VMs on it chose it too).
+    func setPrivateNetwork(_ on: Bool) async {
+        guard showsPrivateNetwork, !isBusy else { return }
+        guard !isLocked else { return show(Self.onlyWhenStopped, error: true) }
+        isBusy = true
+        defer { isBusy = false }
+        let bundle = bundle
+        let paths = NidoPaths(root: bundle.url.deletingLastPathComponent())
+        do {
+            let config = try await Task.detached {
+                try PrivateNetwork.withAllocationLock(paths: paths) {
+                    try VMControl.editConfig(bundle, owner: .app) { config in
+                        guard !config.isTemplate else { throw NidoError.isTemplate(config.name.rawValue) }
+                        if on {
+                            try PrivateNetwork.join(&config, bundle: bundle, paths: paths)
+                        } else if config.privateNetwork != nil {
+                            try PrivateNetwork.checkNotSuspended(bundle, config)
+                            PrivateNetwork.leave(&config)
+                        }
+                    }
+                }
+            }.value
+            privateMember = config.privateNetwork
+            onConfigurationChanged()
+            if let member = privateMember {
+                let address = member.address
+                show(String(localized: "\(name) is on the private network with the address \(address) from the next start.",
+                            comment: "The VM’s name, then an IPv4 address."), error: false)
+            } else {
+                show(String(localized: "\(name) leaves the private network from the next start.",
+                            comment: "The VM’s name."), error: false)
+            }
+            return
+        } catch NidoError.vmMustBeStopped {
+            show(Self.onlyWhenStopped, error: true)
+        } catch {
+            show(EgressPolicyEdits.sentence(error), error: true)
         }
         await load()
     }

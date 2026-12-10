@@ -18,6 +18,8 @@ public enum CLIError: Error, Equatable, Sendable {
     case ipswConflict
     /// `create --iso` with another source or an option of cloud-init or macOS.
     case isoConflict
+    /// `create --private-network` with `--iso`, `--ipsw` or `--from-template` (#12).
+    case privateNetworkCreateConflict
     /// `create --ipsw` without `--user`.
     case missingUser
     /// `create --user` without `--ipsw`: a Linux guest's account is always `nido`.
@@ -139,6 +141,8 @@ extension CLIError: LocalizedError {
             message
         case .ipswConflict:
             L10n.string("--ipsw can’t be combined with --image, --image-file, --from-template, --no-packages or --no-guest-tools: macOS is installed from the IPSW")
+        case .privateNetworkCreateConflict:
+            L10n.string("--private-network is for a Linux VM made from an image (--image or --image-file); put another Linux VM on the private network with nido net private on after creating it")
         case .isoConflict:
             L10n.string("--iso can’t be combined with --image, --image-file, --ipsw, --from-template, --ssh-key, --user, --account, --agent, --no-packages or --no-guest-tools: you install the system from the ISO yourself")
         case .missingUser:

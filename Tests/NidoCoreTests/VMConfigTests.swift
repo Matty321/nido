@@ -293,13 +293,77 @@ import Virtualization
         #expect(written.contains(#""installerISO" : "\/Users\/Shared\/debian.iso""#)
             || written.contains(#""installerISO" : "/Users/Shared/debian.iso""#))
         #expect(try VMConfig.decode(try config.encoded()).installerISOPath == "/Users/Shared/debian.iso")
-        #expect(config.stateHash() == hash)  // the path alone: not attached
-        #expect(config.effectiveStateHash(attachedShareNames: [], rosettaAttached: false, installerAttached: true) != hash)
-        #expect(config.effectiveStateHash(attachedShareNames: [], rosettaAttached: false, installerAttached: false) == hash)
+        // The path alone attaches nothing, but a VM made from an ISO has a screen (#16).
+        let withScreen = config.stateHash()
+        #expect(withScreen != hash)
+        #expect(config.effectiveStateHash(attachedShareNames: [], rosettaAttached: false, installerAttached: true) != withScreen)
+        #expect(config.effectiveStateHash(attachedShareNames: [], rosettaAttached: false, installerAttached: false) == withScreen)
         // A Linux VM from an ISO is of no known distribution.
         #expect(config.linuxDistribution == nil)
         config.installerISOPath = nil
         #expect(config.linuxDistribution == .debian13)
+    }
+
+    /// Detaching the installer (#10): the VM stays one made from an ISO (`fromISO`), of no known
+    /// distribution and without a seed; a VM made by 0.11.0 (only `installerISO`) counts as one too.
+    @Test func fromISOStaysAfterTheISOIsDetached() throws {
+        var config = try makeConfig()
+        #expect(!config.isFromInstallerISO && !config.madeFromISO)
+        #expect(!String(decoding: try config.encoded(), as: UTF8.self).contains("fromISO"))
+        #expect(throws: NidoError.noInstallerISO("debian-13")) { try InstallerMedia.detach(&config) }
+
+        config.installerISOPath = "/Users/Shared/alpine.iso"
+        #expect(config.isFromInstallerISO)
+        try InstallerMedia.detach(&config)
+        #expect(config.installerISOPath == nil && config.madeFromISO && config.isFromInstallerISO)
+        // Still a screen after the detach (#16).
+        var cloud = try makeConfig()
+        #expect(config.stateHash() != cloud.stateHash())
+        cloud.madeFromISO = true
+        #expect(config.stateHash() == cloud.stateHash())
+        #expect(config.linuxDistribution == nil)
+        let written = String(decoding: try config.encoded(), as: UTF8.self)
+        #expect(written.contains(#""fromISO" : true"#) && !written.contains("installerISO"))
+        let decoded = try VMConfig.decode(try config.encoded())
+        #expect(decoded.madeFromISO && decoded.installerISOPath == nil && decoded.linuxDistribution == nil)
+        #expect(throws: NidoError.noInstallerISO("debian-13")) { try InstallerMedia.detach(&config) }
+    }
+
+    /// #12: the private network's key is written only when set; an older `config.json` decodes
+    /// unchanged, with the same state hash (a suspended VM still resumes).
+    @Test func privateNetworkWrittenOnlyWhenSet() throws {
+        var config = try makeConfig()
+        let plain = try config.encoded()
+        #expect(!String(decoding: plain, as: UTF8.self).contains("privateNetwork"))
+        let decoded = try VMConfig.decode(plain)
+        #expect(decoded.privateNetwork == nil)
+        #expect(decoded.stateHash() == "71e6bc2c83dedfddd322ccf78fcd58e9d1ff9a4a8da2198956ad5275e19471a9")
+
+        let member = try #require(PrivateNetworkMember(address: "10.97.0.3", macAddress: "02:6e:69:64:6f:03"))
+        config.privateNetwork = member
+        let text = String(decoding: try config.encoded(), as: UTF8.self)
+        #expect(text.contains(#""privateNetwork" : {"#) && text.contains(#""address" : "10.97.0.3""#))
+        let again = try VMConfig.decode(try config.encoded())
+        #expect(again.privateNetwork == member)
+        // A second network card changes the machine: a state saved without it never resumes with it.
+        #expect(again.stateHash() != decoded.stateHash())
+        config.privateNetwork = nil
+        #expect(try config.encoded() == plain)
+    }
+
+    /// A key that does not decode, or holds an address off the private subnet or a MAC that is not
+    /// a locally administered unicast one, reads as no private network (never a start that fails).
+    @Test func privateNetworkInvalidReadsAsNone() throws {
+        let base = String(decoding: try makeConfig().encoded(), as: UTF8.self)
+        for bad in [#""x""#, #"{"address":"192.168.1.4","macAddress":"02:6e:69:64:6f:03"}"#,
+                    #"{"address":"10.97.0.0","macAddress":"02:6e:69:64:6f:03"}"#,
+                    #"{"address":"10.97.0.255","macAddress":"02:6e:69:64:6f:03"}"#,
+                    #"{"address":"10.97.0.3","macAddress":"01:6e:69:64:6f:03"}"#,
+                    #"{"address":"10.97.0.3","macAddress":"00:6e:69:64:6f:03"}"#] {
+            let text = base.replacingOccurrences(of: "{", with: #"{"privateNetwork":\#(bad),"#, options: [], range: base.range(of: "{"))
+            #expect(try VMConfig.decode(Data(text.utf8)).privateNetwork == nil, "\(bad)")
+        }
+        #expect(PrivateNetworkMember(address: "10.97.0.300", macAddress: "02:6e:69:64:6f:03") == nil)
     }
 
     /// No forward: the key is never written, so every existing `config.json` stays byte for byte.

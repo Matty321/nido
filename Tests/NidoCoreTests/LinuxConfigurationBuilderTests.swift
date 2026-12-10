@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import Synchronization
 import Testing
 import Virtualization
 @testable import NidoCore
@@ -94,6 +95,9 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
         let plain = try LinuxConfigurationBuilder.make(bundle: fx.bundle, config: fx.config, console: fx.console)
         #expect(!plain.configuration.storageDevices.contains { $0 is VZUSBMassStorageDeviceConfiguration })
         #expect(!plain.installerAttached)
+        // A cloud-image VM: no screen, no input (#16).
+        #expect(plain.configuration.graphicsDevices.isEmpty && plain.configuration.keyboards.isEmpty)
+        #expect(plain.configuration.pointingDevices.isEmpty && !plain.hasDisplay)
 
         let iso = fx.tmp.appendingPathComponent("installer.iso")
         try Data(count: 4096).write(to: iso)
@@ -110,6 +114,9 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
         #expect(attachment.isReadOnly)
         #expect(attachment.url.path == config.installerISOPath)
         #expect(built.installerAttached && built.warnings.isEmpty)
+        // A screen, a keyboard and a pointer, from the CLI's builder too (#16).
+        #expect(built.configuration.graphicsDevices.count == 1 && built.hasDisplay)
+        #expect(built.configuration.keyboards.count == 1 && built.configuration.pointingDevices.count == 1)
         #expect(built.stateHash(for: config) != config.stateHash())
 
         try FileManager.default.removeItem(at: iso)
@@ -118,6 +125,29 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
         #expect(!without.installerAttached)
         #expect(without.warnings.count == 1)
         #expect(without.stateHash(for: config) == config.stateHash())
+    }
+
+    /// Detached (#10): no USB drive and no warning; the bundle without a seed still opens.
+    @Test func detachedISOIsGoneFromTheMachine() throws {
+        let fx = try Fixture()
+        defer { fx.cleanup() }
+        let iso = fx.tmp.appendingPathComponent("installer.iso")
+        try Data(count: 4096).write(to: iso)
+        let bundle = try VMFactory(paths: NidoPaths(root: fx.tmp.appendingPathComponent("VMs")), runner: SeedRunner())
+            .createLinuxFromISO(ISOVMRequest(
+                name: try VMName("inst"), iso: iso, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 4 * mib))
+        let config = try bundle.updateConfig { config in
+            config.controlledNetwork = false
+            try InstallerMedia.detach(&config)
+        }
+        try bundle.verifyInnerFiles(for: .linux)
+        #expect(!bundle.innerFileURLs(for: .linux).contains(bundle.seedURL))
+        let built = try LinuxConfigurationBuilder.make(bundle: bundle, config: config, console: fx.console)
+        #expect(built.configuration.storageDevices.count == 1)
+        #expect(!built.installerAttached && built.warnings.isEmpty)
+        // The installed system keeps the screen (#16).
+        #expect(built.configuration.graphicsDevices.count == 1 && built.configuration.keyboards.count == 1)
+        #expect(built.hasDisplay)
     }
 
     @Test func uncontrolledVMKeepsAppleNAT() throws {
@@ -131,6 +161,61 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
             #expect(built.configuration.networkDevices.first?.attachment is VZNATNetworkDeviceAttachment)
             #expect(built.egressRelay == nil)
         }
+    }
+
+    /// #12: a VM on the private network gets a second network card with its member MAC on the
+    /// private relay; one without gets exactly the one card it gets today, and no relay.
+    @Test func privateNetworkAddsASecondCard() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let without = try LinuxConfigurationBuilder.make(
+            bundle: f.bundle, config: f.config, console: f.console,
+            privateNetwork: PrivateNetworkRelay.Options(startLink: { _, _ in SilentLink() }))
+        #expect(without.configuration.networkDevices.count == 1)
+        #expect(without.configuration.networkDevices[0].attachment is VZNATNetworkDeviceAttachment)
+        #expect(without.privateRelay == nil)
+
+        var config = f.config
+        config.privateNetwork = PrivateNetworkMember(address: "10.97.0.7", macAddress: "02:6e:69:64:6f:07")
+        let asked = Mutex<UUID?>(nil)
+        let built = try LinuxConfigurationBuilder.make(
+            bundle: f.bundle, config: config, console: f.console,
+            privateNetwork: PrivateNetworkRelay.Options(startLink: { id, _ in
+                asked.withLock { $0 = id }
+                return SilentLink()
+            }))
+        let relay = try #require(built.privateRelay)
+        defer { relay.shutdownAndWait() }
+        #expect(built.configuration.networkDevices.count == 2)
+        #expect(built.configuration.networkDevices[0].attachment is VZNATNetworkDeviceAttachment)
+        #expect(built.configuration.networkDevices[0].macAddress.string == config.macAddress)
+        let card = built.configuration.networkDevices[1]
+        #expect(card.macAddress.string == "02:6e:69:64:6f:07")
+        #expect((card.attachment as? VZFileHandleNetworkDeviceAttachment)?.fileHandle === relay.guestHandle)
+        // The root's network, the same for every VM of it.
+        let paths = NidoPaths(root: f.bundle.url.deletingLastPathComponent())
+        #expect(asked.withLock { $0 } == (try PrivateNetwork.identifier(paths: paths)))
+        #expect(built.warnings.isEmpty)
+    }
+
+    /// vmnet refused the private network: the second card leads nowhere and a warning says so;
+    /// the VM still starts with its usual network.
+    @Test func privateNetworkFailsClosed() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        var config = f.config
+        config.privateNetwork = PrivateNetworkMember(address: "10.97.0.7", macAddress: "02:6e:69:64:6f:07")
+        let built = try LinuxConfigurationBuilder.make(
+            bundle: f.bundle, config: config, console: f.console,
+            privateNetwork: PrivateNetworkRelay.Options(startLink: { _, _ in
+                throw NidoError.privateNetworkUnavailable("no")
+            }))
+        let relay = try #require(built.privateRelay)
+        defer { relay.shutdownAndWait() }
+        #expect(built.configuration.networkDevices.count == 2)
+        #expect(relay.startFailure == "no")
+        let reason = "no"
+        #expect(built.warnings == [L10n.string("Private network not started (\(reason)): the VM starts without it.")])
     }
 
     /// vmnet refused: the VM gets a relay attachment that leads nowhere (never Apple's NAT), and
@@ -190,6 +275,45 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
         let app = try LinuxConfigurationBuilder.make(
             bundle: f.bundle, config: f.config, serialConsole: serial).configuration
         #expect(app.socketDevices.count == 1)
+    }
+
+    @Test(.enabled(if: canCreateVirtualMachines, "needs the virtualization entitlement"))
+    func usbPassthroughAddsOneEmptyControllerOnSupportedHosts() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let plain = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: f.config, console: f.console)
+        #expect(plain.configuration.usbControllers.isEmpty)
+        var config = f.config
+        config.usbPassthrough = true
+        let built = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: config, console: f.console)
+        try built.configuration.validate()
+        if USBPassthrough.isHostSupported {
+            let controller = try #require(built.configuration.usbControllers.first as? VZXHCIControllerConfiguration)
+            #expect(built.configuration.usbControllers.count == 1)
+            #expect(controller.usbDevices.isEmpty)
+            try built.configuration.validateSaveRestoreSupport()
+        } else {
+            #expect(built.configuration.usbControllers.isEmpty)
+        }
+        #expect(built.stateHash(for: config) != plain.stateHash(for: f.config))
+    }
+
+    @Test(.enabled(if: canCreateVirtualMachines, "needs the virtualization entitlement"))
+    func usbPassthroughAndAnInstallerISOValidateTogether() throws {
+        let fx = try Fixture()
+        defer { fx.cleanup() }
+        let iso = fx.tmp.appendingPathComponent("installer.iso")
+        try Data(count: 4096).write(to: iso)
+        let bundle = try VMFactory(paths: NidoPaths(root: fx.tmp.appendingPathComponent("VMs")), runner: SeedRunner())
+            .createLinuxFromISO(ISOVMRequest(
+                name: try VMName("inst"), iso: iso, cpuCount: 2, memoryBytes: 2048 * mib, diskBytes: 4 * mib))
+        let config = try bundle.updateConfig {
+            $0.controlledNetwork = false
+            $0.usbPassthrough = true
+        }
+        let built = try LinuxConfigurationBuilder.make(bundle: bundle, config: config, console: fx.console)
+        try built.configuration.validate()
+        #expect(built.installerAttached)
     }
 
     @Test(.enabled(if: canCreateVirtualMachines, "needs the virtualization entitlement"))
@@ -650,4 +774,13 @@ extension LinuxConfigurationBuilderTests {
         none.sharedFolders = []
         #expect(session.attachedStateHash == none.effectiveStateHash(attachedShareNames: [], rosettaAttached: false))
     }
+}
+
+/// A private network link that never carries a frame.
+private final class SilentLink: PrivateLink {
+    let maxPacketSize = 1514
+    func onPacketsAvailable(_ handler: @escaping () -> Void) {}
+    func read(into buffers: [UnsafeMutableRawBufferPointer]) -> [Int] { [] }
+    func write(_ frames: [UnsafeRawBufferPointer]) {}
+    func stop() {}
 }

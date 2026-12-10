@@ -532,24 +532,51 @@ private final class Sink: Sendable {
         }
     }
 
+    private static let refused = "prova@127.0.0.1: Permission denied (publickey,password,keyboard-interactive).\r\n"
+
     /// ssh exits 255 on its own failure: a macOS VM that refuses the key is most likely waiting at
-    /// the FileVault login window, so `nido ssh` says to log in there.
+    /// the FileVault login window, so `nido ssh` says to log in there (#15: only for that refusal).
     @Test func loginWindowHintForMacOn255() throws {
-        let hint = CLISupport.loginWindowHint(config: try macConfig("fv-test"), exit: .exited(255))
+        let hint = CLISupport.loginWindowHint(config: try macConfig("fv-test"), exit: .exited(255), stderr: Self.refused)
         let name = "fv-test"
         #expect(hint == L10n.string("If \(name) is waiting at its login window (FileVault), log in through its window, then try again."))
         #expect(hint?.contains("fv-test") == true)
     }
 
+    /// #15: a 255 for another reason (network, host key) gets no FileVault hint.
+    @Test func noLoginWindowHintForOtherSSHFailures() throws {
+        let mac = try macConfig("fv-test")
+        for stderr in [
+            "ssh: connect to host 127.0.0.1 port 50022: Connection refused\r\n",
+            "ssh: connect to host 192.168.64.5 port 22: Operation timed out\r\n",
+            "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\r\n@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @\r\nHost key verification failed.\r\n",
+            "",
+        ] {
+            #expect(CLISupport.loginWindowHint(config: mac, exit: .exited(255), stderr: stderr) == nil, "\(stderr)")
+        }
+    }
+
     @Test func noLoginWindowHintForLinux() throws {
-        #expect(CLISupport.loginWindowHint(config: try linuxConfig("deb"), exit: .exited(255)) == nil)
+        #expect(CLISupport.loginWindowHint(config: try linuxConfig("deb"), exit: .exited(255), stderr: Self.refused) == nil)
     }
 
     @Test func noLoginWindowHintOnSuccessOrRemoteStatus() throws {
         let mac = try macConfig("fv-test")
-        #expect(CLISupport.loginWindowHint(config: mac, exit: .exited(0)) == nil)
-        #expect(CLISupport.loginWindowHint(config: mac, exit: .exited(1)) == nil)
-        #expect(CLISupport.loginWindowHint(config: mac, exit: .signaled(SIGINT)) == nil)
+        #expect(CLISupport.loginWindowHint(config: mac, exit: .exited(0), stderr: Self.refused) == nil)
+        #expect(CLISupport.loginWindowHint(config: mac, exit: .exited(1), stderr: Self.refused) == nil)
+        #expect(CLISupport.loginWindowHint(config: mac, exit: .signaled(SIGINT), stderr: Self.refused) == nil)
+    }
+
+    /// The child's stderr goes on to ours as it comes and its tail is kept for the hint.
+    @Test func childStderrIsPassedOnAndKept() throws {
+        let devNull = open("/dev/null", O_WRONLY)
+        defer { close(devNull) }
+        let (exit, tail) = try CLISupport.runChild(
+            executable: "/bin/sh", stderrTo: devNull,
+            ["sh", "-c", "head -c 9000 /dev/zero | tr '\\0' x >&2; echo 'Permission denied (publickey).' >&2; exit 255"])
+        #expect(exit == .exited(255))
+        #expect(tail.hasSuffix("Permission denied (publickey).\n"))
+        #expect(tail.utf8.count <= CLISupport.sshStderrTailBytes)
     }
 
     /// The `waitpid` status of the child ssh, decoded by hand (WIFEXITED, WIFSIGNALED, WIFSTOPPED

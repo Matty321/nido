@@ -70,6 +70,50 @@ struct VMSettingsModelTests {
         #expect(!(try VMSettingsModel(bundle: mac)).showsClipboardSharing)
     }
 
+    /// Generale › Installer ISO (#10): shown only for a VM with an ISO; Detach writes the config
+    /// of a stopped VM and nothing of a running or suspended one.
+    @Test func detachesTheInstallerISOOfAStoppedVM() async throws {
+        let (plain, plainRoot) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: plainRoot) }
+        let none = try VMSettingsModel(bundle: plain)
+        #expect(!none.showsInstallerISO)
+        #expect(!(await none.detachInstallerISO()))
+
+        let (bundle, root) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try bundle.updateConfig { $0.distribution = nil; $0.installerISOPath = "/Users/Shared/alpine.iso" }
+        let model = try VMSettingsModel(bundle: bundle)
+        #expect(model.showsInstallerISO && model.installerISOPath == "/Users/Shared/alpine.iso")
+        #expect(model.canDetachInstallerISO)
+
+        // Running (here: in nido start): refused, nothing written.
+        let lock = try BundleLock.acquire(bundle, owner: .cli)
+        let before = try Data(contentsOf: bundle.configURL)
+        #expect(!(await model.detachInstallerISO()))
+        #expect(!model.canDetachInstallerISO)
+        #expect(model.installerISOError == "VM in esecuzione: arresta debian-13 per staccare la ISO di installazione.")
+        #expect(try Data(contentsOf: bundle.configURL) == before)
+        lock.release()
+
+        // Suspended: refused, nothing written.
+        try Data(repeating: 1, count: 64).write(to: bundle.stateURL)
+        try bundle.updateConfig { $0.suspendedConfigHash = "abc" }
+        model.refresh()
+        let suspended = try Data(contentsOf: bundle.configURL)
+        #expect(!model.canDetachInstallerISO)
+        #expect(!(await model.detachInstallerISO()))
+        #expect(model.installerISOError?.hasPrefix("Debian-13 è sospesa") == true)
+        #expect(try Data(contentsOf: bundle.configURL) == suspended)
+        try FileManager.default.removeItem(at: bundle.stateURL)
+        try bundle.updateConfig { $0.suspendedConfigHash = nil }
+        model.refresh()
+
+        #expect(await model.detachInstallerISO())
+        #expect(!model.showsInstallerISO && model.installerISOError == nil)
+        let config = try bundle.readConfig()
+        #expect(config.installerISOPath == nil && config.madeFromISO)
+    }
+
     @Test func rosettaHiddenOnIntel() throws {
         let (bundle, root) = try makeBundle()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -593,6 +637,35 @@ struct VMSettingsModelTests {
         model.refresh()
         #expect(await model.setRosetta(false))
         #expect(try bundle.readConfig().rosetta == false)
+    }
+
+    /// USB devices (#14): a Linux VM, in a build that can receive them; changed only when stopped,
+    /// never while suspended.
+    @Test func usbToggleWritesConfigOnlyWhenStoppedAndNotSuspended() async throws {
+        let (bundle, root) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(try !VMSettingsModel(bundle: bundle).showsUSB)
+        let model = try VMSettingsModel(bundle: bundle, usbAvailable: true)
+        #expect(model.showsUSB)
+        #expect(!model.usbPassthrough && !model.isUSBLocked)
+        #expect(await model.setUSBPassthrough(true))
+        #expect(model.usbPassthrough)
+        #expect(try bundle.readConfig().usbPassthrough)
+        let lock = try BundleLock.acquire(bundle, owner: .cli)
+        model.refresh()
+        #expect(model.isUSBLocked)
+        #expect(await model.setUSBPassthrough(false) == false)
+        #expect(model.shareError == VMSettingsModel.usbRunningMessage("debian-13"))
+        lock.release()
+        model.refresh()
+        try Data(repeating: 1, count: 64).write(to: bundle.stateURL)
+        _ = try bundle.updateConfig { $0.suspendedConfigHash = "abc" }
+        #expect(await model.setUSBPassthrough(false) == false)
+        #expect(try bundle.readConfig().usbPassthrough)
+        #expect(model.shareError != nil)
+        let (mac, macRoot) = try makeMacBundle()
+        defer { try? FileManager.default.removeItem(at: macRoot) }
+        #expect(try !VMSettingsModel(bundle: mac, usbAvailable: true).showsUSB)
     }
 
     @Test func rosettaStaysOffWithTheReasonWhenMissing() async throws {

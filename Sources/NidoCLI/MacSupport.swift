@@ -114,7 +114,7 @@ extension CLISupport {
         case none
         /// Agent access is on: set Nido Agent up while the VM runs.
         case setUpAgent
-        /// Only say that the account is made and logs in by itself.
+        /// Say that the account is made and logs in by itself, and authorize Nido’s key (#11).
         case loggedIn
     }
 
@@ -291,11 +291,15 @@ extension CLISupport {
         _ = try? bundle.updateConfig { $0.sshSucceeded = true }
     }
 
-    /// What to say after ssh failed on its own (status 255) against a macOS guest: the key is
-    /// refused most often because the VM waits at its FileVault login window. Nil for a Linux
-    /// guest, and for any other ending (a remote command's status is never 255 in practice).
-    public static func loginWindowHint(config: VMConfig, exit: SSHExit) -> String? {
-        guard config.guest == .macos, exit == .exited(255) else { return nil }
+    /// What to say after ssh failed on its own (status 255) against a macOS guest because the
+    /// guest refused the key (`stderr`, the tail of ssh's own output, says "Permission denied
+    /// (publickey"): most often the VM waits at its FileVault login window. Nil for a Linux guest,
+    /// for a 255 with another cause (connection, host key) and for any other ending (a remote
+    /// command's status is never 255 in practice).
+    public static func loginWindowHint(config: VMConfig, exit: SSHExit, stderr: String) -> String? {
+        guard config.guest == .macos, exit == .exited(255), stderr.contains("Permission denied (publickey") else {
+            return nil
+        }
         let name = config.name.rawValue
         return L10n.string("If \(name) is waiting at its login window (FileVault), log in through its window, then try again.")
     }
@@ -306,12 +310,61 @@ extension CLISupport {
     /// ssh stopped (its `~^Z` escape, or a stop signal): `nido` stops with the same signal, so the
     /// shell takes the terminal back; once `nido` is continued (`fg`), ssh is continued too and
     /// the wait goes on.
-    public static func runSSH(_ argv: [String]) throws -> SSHExit {
+    ///
+    /// ssh's stderr goes through a pipe and on to ours as it comes (its prompts use `/dev/tty`, not
+    /// stderr); the last `sshStderrTailBytes` are returned for `loginWindowHint`.
+    public static func runSSH(_ argv: [String]) throws -> (exit: SSHExit, stderr: String) {
+        try runChild(executable: "/usr/bin/ssh", argv)
+    }
+
+    /// How much of ssh's stderr is kept for `loginWindowHint`: its own error lines are short.
+    static let sshStderrTailBytes = 4096
+
+    /// `runSSH` for any executable (tests): `stderrTo` receives the child's stderr.
+    static func runChild(
+        executable: String, stderrTo output: Int32 = STDERR_FILENO, _ argv: [String]
+    ) throws -> (exit: SSHExit, stderr: String) {
+        var fds: [Int32] = [0, 0]
+        guard pipe(&fds) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EMFILE) }
+        let (readEnd, writeEnd) = (fds[0], fds[1])
+        _ = fcntl(readEnd, F_SETFD, FD_CLOEXEC)
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_adddup2(&actions, writeEnd, STDERR_FILENO)
+        posix_spawn_file_actions_addclose(&actions, writeEnd)
         var cArguments: [UnsafeMutablePointer<CChar>?] = argv.map { strdup($0) } + [nil]
         defer { cArguments.forEach { free($0) } }
         var pid: pid_t = 0
-        let spawned = posix_spawn(&pid, "/usr/bin/ssh", nil, nil, &cArguments, environ)
-        guard spawned == 0 else { throw POSIXError(POSIXErrorCode(rawValue: spawned) ?? .ENOEXEC) }
+        let spawned = posix_spawn(&pid, executable, &actions, nil, &cArguments, environ)
+        close(writeEnd)
+        guard spawned == 0 else {
+            close(readEnd)
+            throw POSIXError(POSIXErrorCode(rawValue: spawned) ?? .ENOEXEC)
+        }
+        let tail = StderrTail(limit: sshStderrTailBytes)
+        let copied = DispatchSemaphore(value: 0)
+        // Copies until EOF: written on at once, so ssh's messages appear when it prints them.
+        Thread.detachNewThread {
+            var buffer = [UInt8](repeating: 0, count: 4096)
+            while true {
+                let count = buffer.withUnsafeMutableBytes { read(readEnd, $0.baseAddress, $0.count) }
+                if count < 0, errno == EINTR { continue }
+                guard count > 0 else { break }
+                buffer.withUnsafeBytes { raw in
+                    var offset = 0
+                    while offset < count {
+                        let written = write(output, raw.baseAddress! + offset, count - offset)
+                        if written < 0, errno == EINTR { continue }
+                        guard written > 0 else { break }
+                        offset += written
+                    }
+                }
+                tail.append(buffer[0..<count])
+            }
+            close(readEnd)
+            copied.signal()
+        }
         while true {
             var status: Int32 = 0
             guard waitpid(pid, &status, WUNTRACED) >= 0 else {
@@ -320,7 +373,10 @@ extension CLISupport {
             }
             switch sshWaitStatus(status) {
             case .ended(let exit):
-                return exit
+                // A process ssh left behind (`-f`, a control master) may keep the pipe open:
+                // its last lines are waited for one second at most.
+                _ = copied.wait(timeout: .now() + 1)
+                return (exit, tail.text)
             case .stopped(let signal):
                 // Returns once this process is continued.
                 raise(signal)
@@ -335,6 +391,28 @@ extension CLISupport {
         let low = status & 0x7f
         if low == 0x7f { return .stopped((status >> 8) & 0xff) }
         return low == 0 ? .ended(.exited((status >> 8) & 0xff)) : .ended(.signaled(low))
+    }
+}
+
+/// The last bytes of a child's stderr, filled by the copying thread.
+private final class StderrTail: @unchecked Sendable {
+    private let lock = NSLock()
+    private var bytes: [UInt8] = []
+    private let limit: Int
+
+    init(limit: Int) { self.limit = limit }
+
+    func append(_ chunk: ArraySlice<UInt8>) {
+        lock.lock()
+        defer { lock.unlock() }
+        bytes.append(contentsOf: chunk)
+        if bytes.count > limit { bytes.removeFirst(bytes.count - limit) }
+    }
+
+    var text: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return String(decoding: bytes, as: UTF8.self)
     }
 }
 

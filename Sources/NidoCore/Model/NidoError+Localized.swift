@@ -158,6 +158,42 @@ extension NidoError: LocalizedError {
             L10n.string("invalid domain list: \(reason)", language: language)
         case .controlledNetworkUnavailable(let reason):
             L10n.string("controlled network unavailable: \(reason)", language: language)
+        case .privateNetworkUnavailable(let reason):
+            L10n.string("private network unavailable: \(reason)", language: language)
+        case .privateNetworkNotForMac(let name):
+            L10n.string("\(name) is a macOS VM: the private network is for Linux VMs", language: language)
+        case .privateNetworkFull:
+            L10n.string("the private network has no free address: 254 VMs are on it", language: language)
+        case .privateNetworkSuspended(let name):
+            L10n.string("\(name) is suspended: resume it, shut it down, then change its private network", language: language)
+        case .noInstallerISO(let name):
+            L10n.string("\(name) has no installer ISO attached", language: language)
+        case .installerISOSuspended(let name):
+            L10n.string("\(name) is suspended: resume it, shut it down, then detach its installer ISO", language: language)
+        case .usbNeedsMacOS27:
+            L10n.string("USB devices for VMs need macOS 27 or later on a Mac with Apple silicon", language: language)
+        case .usbNotForMac(let name):
+            L10n.string("\(name) is a macOS VM: USB devices are for Linux VMs", language: language)
+        case .usbSuspended(let name):
+            L10n.string("\(name) is suspended: resume it, shut it down, then change its USB setting", language: language)
+        case .usbNoController(let name):
+            L10n.string("\(name) was started without USB devices: turn them on (nido usb on \(name)) and restart it", language: language)
+        case .usbDeviceNotFound(let text):
+            L10n.string("no USB device given to Nido matches “\(text)” (see nido usb list)", language: language)
+        case .usbDeviceAmbiguous(let text):
+            L10n.string("more than one USB device matches “\(text)”: use its full ID (see nido usb list)", language: language)
+        case .usbDeviceInUse(let device, let vm):
+            L10n.string("\(device) is attached to \(vm): detach it there first", language: language)
+        case .usbDeviceNotAttached(let device):
+            L10n.string("\(device) isn’t attached to a VM", language: language)
+        case .usbAttachFailed(let reason):
+            L10n.string("the USB device couldn’t be attached or detached: \(reason)", language: language)
+        case .usbNeedsApp(let name):
+            L10n.string("\(name) isn’t running in the Nido app: USB devices can be attached only to VMs open in the app", language: language)
+        case .usbUnavailableInBuild:
+            L10n.string("this copy of Nido can’t receive USB devices (it isn’t signed for them)", language: language)
+        case .usbAppNotRunning:
+            L10n.string("the Nido app isn’t running: USB devices can be attached only to VMs open in the app", language: language)
         case .invalidPortForward(let reason):
             L10n.string("invalid port forward: \(reason)", language: language)
         case .controlledNetworkInterrupted:

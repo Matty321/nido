@@ -169,6 +169,20 @@ private struct InjectedFailure: Error {}
         #expect(try env.source.readConfig().portForwards == [PortForward(hostPort: 8080, guestPort: 80)])
     }
 
+    /// #12: joining the private network is a choice made for each VM, and its address is its own:
+    /// a clone is never on it.
+    @Test func cloneIsNotOnThePrivateNetwork() async throws {
+        let env = try CloneEnv()
+        defer { env.cleanup() }
+        let member = PrivateNetworkMember(address: "10.97.0.2", macAddress: "02:6e:69:64:6f:02")
+        _ = try env.source.updateConfig { $0.privateNetwork = member }
+
+        let clone = try await env.cloner().clone(try VMName("sorgente"), as: try VMName("copia"), owner: .cli)
+
+        #expect(try clone.readConfig().privateNetwork == nil)
+        #expect(try env.source.readConfig().privateNetwork == member)
+    }
+
     @Test func cloneOfADisposableIsNotDisposable() async throws {
         let env = try CloneEnv()
         defer { env.cleanup() }

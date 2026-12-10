@@ -28,6 +28,9 @@ final class TerminalAccessModel {
     /// Nido sent the guest its account (`VMConfig.macProvisioningSent`): Remote Login is on and
     /// Nido authorizes its key by itself, so the panel is only the way out of a failure.
     private(set) var isProvisioned = false
+    /// On the controlled network: only there Nido sends the account's password to authorize its
+    /// key (#11, `MacKeySetup`); on Apple's NAT the panel is the way to do it.
+    private(set) var isControlled = false
     private(set) var isTyping = false
     /// After a successful "Digita nella VM".
     private(set) var typingMessage: String?
@@ -59,7 +62,9 @@ final class TerminalAccessModel {
     var title: String { String(localized: "Terminal Access") }
     var intro: String {
         if isProvisioned {
-            return String(localized: "Nido authorizes its key by itself on the first start; use this panel only if that failed.")
+            return isControlled
+                ? String(localized: "Nido authorizes its key by itself on the first start; use this panel only if that failed.")
+                : String(localized: "\(name.rawValue) is on Apple’s NAT, where Nido doesn’t send the account’s password: authorize its key here, once.")
         }
         return String(localized: "To use \(name.rawValue) with nido ssh, once, after Setup Assistant. These steps need no password.")
     }
@@ -104,6 +109,7 @@ final class TerminalAccessModel {
         let config = try? bundle.readConfig()
         sshUser = config?.sshUser ?? "nido"
         isProvisioned = config?.macProvisioningSent == true
+        isControlled = config?.controlledNetwork == true
         sshSucceeded = config?.sshSucceeded == true
         guestLayoutID = config?.guestKeyboardLayoutID
         // `PrivateFile` (no symlink, this user's regular file), at most 16 KiB, opened

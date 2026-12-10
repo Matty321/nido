@@ -192,7 +192,7 @@ public final class MCPServer {
                 let height = try args.integer("height", in: 1...Int(Int32.max))
                 let edge = try args.optionalInteger("max_long_edge", in: AgentProtocol.maxLongEdgeRange) ?? AgentProtocol.defaultMaxLongEdge
                 return zoom(send(.zoom(x: Double(x), y: Double(y), width: Double(width), height: Double(height), maxLongEdge: edge)),
-                            region: "\(x),\(y),\(width),\(height)")
+                            asked: PixelRect(x: x, y: y, w: width, h: height))
             case "ui_tree":
                 let args = try Arguments(arguments, allowed: ["max_elements"])
                 let limit = try args.optionalInteger("max_elements", in: AgentProtocol.uiTreeElementsRange) ?? AgentProtocol.defaultUITreeElements
@@ -441,7 +441,9 @@ public final class MCPServer {
         ]
     }
 
-    private func zoom(_ answer: AgentAnswer, region: String) -> [String: Any] {
+    /// The text names the region the owner cut at the screenshot's edge (`AgentAnswer.region`);
+    /// an owner that sent none is taken to have shown the region asked for.
+    private func zoom(_ answer: AgentAnswer, asked: PixelRect) -> [String: Any] {
         guard answer.ok else { return Self.failure(answer) }
         guard let path = answer.path, let image = answer.image else {
             return Self.toolError(.internalError, "The owner answered without a zoom.")
@@ -449,10 +451,11 @@ public final class MCPServer {
         guard let png = try? readPNG(path) else {
             return Self.toolError(.internalError, "The zoom file could not be read.")
         }
+        let shown = answer.region ?? asked
         return [
             "content": [
                 ["type": "image", "data": png.base64EncodedString(), "mimeType": "image/png"],
-                ["type": "text", "text": "\(image.width)x\(image.height) zoom of the region \(region) of the latest screenshot; click coordinates still refer to the latest screenshot"],
+                ["type": "text", "text": "\(image.width)x\(image.height) zoom of the region \(shown.x),\(shown.y),\(shown.w),\(shown.h) of the latest screenshot\(shown == asked ? "" : " (cut at its edge)"); click coordinates still refer to the latest screenshot"],
             ]
         ]
     }

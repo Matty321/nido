@@ -220,6 +220,36 @@
         }
       }
     },
+    "%@ (in %@)" : {
+      "comment" : "A USB device another VM holds; the second %@ is that VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (in %2$@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (en %2$@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (dans %2$@)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (in %2$@)"
+          }
+        }
+      }
+    },
     "%@ Adding asks for Touch ID or the Mac password; removing doesn’t." : {
       "localizations" : {
         "de" : {
@@ -2508,6 +2538,122 @@
         }
       }
     },
+    "The VM starts with a USB controller. While it runs in the app, attach a device of the Mac from the USB button of its window. Its kernel needs USB support: in a Debian VM, install linux-image-arm64 (the cloud kernel has none)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die VM startet mit einem USB-Controller. Während sie in der App läuft, verbinde ein Gerät des Mac über die USB-Taste ihres Fensters. Ihr Kernel braucht USB-Unterstützung: Installiere in einer Debian-VM linux-image-arm64 (der Cloud-Kernel hat keine)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM arranca con un controlador USB. Mientras se ejecuta en la app, conecta un dispositivo del Mac desde el botón USB de su ventana. Su kernel necesita soporte USB: en una VM de Debian, instala linux-image-arm64 (el kernel cloud no lo tiene)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM démarre avec un contrôleur USB. Pendant qu’elle tourne dans l’app, connectez un appareil du Mac depuis le bouton USB de sa fenêtre. Son noyau doit prendre en charge l’USB : dans une VM Debian, installez linux-image-arm64 (le noyau cloud ne le fait pas)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM si avvia con un controller USB. Mentre è aperta nell’app, collega un dispositivo del Mac dal pulsante USB della sua finestra. Il suo kernel deve supportare l’USB: in una VM Debian installa linux-image-arm64 (il kernel cloud non lo supporta)."
+          }
+        }
+      }
+    },
+    "USB Devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USB-Geräte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos USB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareils USB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivi USB"
+          }
+        }
+      }
+    },
+    "USB devices" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "USB-Geräte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivos USB"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareils USB"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispositivi USB"
+          }
+        }
+      }
+    },
+    "USB devices were detached before the VM’s state was saved." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die USB-Geräte wurden getrennt, bevor der Zustand der VM gesichert wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los dispositivos USB se desconectaron antes de guardar el estado de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils USB ont été déconnectés avant l’enregistrement de l’état de la VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi USB sono stati scollegati prima di salvare lo stato della VM."
+          }
+        }
+      }
+    },
     "a checkpoint or rollback is in progress" : {
       "comment" : "The answer to an agent: a lowercase sentence without a final period.",
       "localizations" : {
@@ -3336,6 +3482,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nido autorizza la sua chiave da solo al primo avvio: usa questo pannello solo se non è riuscito."
+          }
+        }
+      }
+    },
+    "No USB device given to Nido" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein USB-Gerät an Nido übergeben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún dispositivo USB dado a Nido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun appareil USB confié à Nido"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dispositivo USB dato a Nido"
           }
         }
       }
@@ -10480,6 +10655,35 @@
         }
       }
     },
+    "Connect one, then choose “Use with Nido” in Virtual Machine Accessories, in the menu bar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließe eines an und wähle dann „Verwenden mit Nido“ unter „Zubehör für virtuelle Maschinen“ in der Menüleiste."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecta uno y luego elige “Usar con Nido” en Accesorios de máquina virtual, en la barra de menús."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Branchez-en un, puis choisissez « Utiliser avec Nido » dans Accessoires de machine virtuelle, dans la barre des menus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegane uno al Mac, poi scegli “Usa con Nido” in Accessori macchina virtuale, nella barra dei menu."
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "de" : {
@@ -13398,6 +13602,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generata in %@"
+          }
+        }
+      }
+    },
+    "Gives the VM a USB controller, so you can attach a USB device of the Mac while it runs. No device is attached by itself." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt der VM einen USB-Controller, damit du ihr während des Betriebs ein USB-Gerät des Mac geben kannst. Kein Gerät wird von selbst verbunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a la VM un controlador USB para que puedas conectarle un dispositivo USB del Mac mientras se ejecuta. Ningún dispositivo se conecta solo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne à la VM un contrôleur USB pour que vous puissiez lui connecter un appareil USB du Mac pendant qu’elle tourne. Aucun appareil n’est connecté tout seul."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dà alla VM un controller USB, così puoi collegarle un dispositivo USB del Mac mentre è in esecuzione. Nessun dispositivo viene collegato da solo."
           }
         }
       }
@@ -35248,6 +35481,812 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le presse-papiers n’a pas pu être transféré : %@."
+          }
+        }
+      }
+    },
+    "Port forwards work only on the controlled network." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’inoltro delle porte funziona solo sulla rete controllata."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitungen funktionieren nur im kontrollierten Netzwerk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El reenvío de puertos solo funciona en la red controlada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La redirection de ports ne fonctionne que sur le réseau contrôlé."
+          }
+        }
+      }
+    },
+    "A port of the Mac on 127.0.0.1 leads to a port of the VM, from the next start. Any program on this Mac can connect to a forwarded port." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una porta del Mac su 127.0.0.1 porta a una porta della VM, dal prossimo avvio. Qualsiasi programma di questo Mac può collegarsi a una porta inoltrata."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Port des Mac auf 127.0.0.1 führt ab dem nächsten Start zu einem Port der VM. Jedes Programm auf diesem Mac kann sich mit einem weitergeleiteten Port verbinden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un puerto del Mac en 127.0.0.1 lleva a un puerto de la VM a partir del próximo arranque. Cualquier programa de este Mac puede conectarse a un puerto reenviado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un port du Mac sur 127.0.0.1 mène à un port de la VM, à partir du prochain démarrage. N’importe quel programme de ce Mac peut se connecter à un port redirigé."
+          }
+        }
+      }
+    },
+    "127.0.0.1:%@ leads to port %@ of %@ from the next start." : {
+      "comment" : "A Mac port, a port of the VM, then the VM’s name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ porta alla porta %@ di %@ dal prossimo avvio."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ führt ab dem nächsten Start zu Port %@ von %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ lleva al puerto %@ de %@ a partir del próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ mène au port %@ de %@ à partir du prochain démarrage."
+          }
+        }
+      }
+    },
+    "127.0.0.1:%@ is no longer forwarded from the next start." : {
+      "comment" : "A Mac port.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ non è più inoltrata dal prossimo avvio."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ wird ab dem nächsten Start nicht mehr weitergeleitet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ deja de reenviarse a partir del próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "127.0.0.1:%@ n’est plus redirigé à partir du prochain démarrage."
+          }
+        }
+      }
+    },
+    "Port forwards" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inoltro delle porte"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portweiterleitungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reenvío de puertos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redirection de ports"
+          }
+        }
+      }
+    },
+    "Mac port %@, port %@ of the VM." : {
+      "comment" : "A Mac port, then a port of the VM.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta %@ del Mac, porta %@ della VM."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@ des Mac, Port %@ der VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerto %@ del Mac, puerto %@ de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port %@ du Mac, port %@ de la VM."
+          }
+        }
+      }
+    },
+    "Remove (forward)" : {
+      "comment" : "Takes a port forward off the list.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Togli"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer"
+          }
+        }
+      }
+    },
+    "From 1024 to 65535, on 127.0.0.1 only." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da 1024 a 65535, solo su 127.0.0.1."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von 1024 bis 65535, nur auf 127.0.0.1."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De 1024 a 65535, solo en 127.0.0.1."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De 1024 à 65535, uniquement sur 127.0.0.1."
+          }
+        }
+      }
+    },
+    "Mac port" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta del Mac"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac-Port"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerto del Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port du Mac"
+          }
+        }
+      }
+    },
+    "8080" : {
+      "comment" : "Placeholder: a Mac port.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8080"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8080"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8080"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8080"
+          }
+        }
+      }
+    },
+    "The port a service listens on inside the VM." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La porta su cui un servizio è in ascolto nella VM."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Port, auf dem ein Dienst in der VM lauscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El puerto en el que escucha un servicio dentro de la VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le port sur lequel un service écoute dans la VM."
+          }
+        }
+      }
+    },
+    "VM port" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta della VM"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM-Port"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puerto de la VM"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Port de la VM"
+          }
+        }
+      }
+    },
+    "80" : {
+      "comment" : "Placeholder: a port of the VM.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "80"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "80"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "80"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "80"
+          }
+        }
+      }
+    },
+    "Add Forward" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi inoltro"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterleitung hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir reenvío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter la redirection"
+          }
+        }
+      }
+    },
+    "Installer ISO" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO di installazione"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installations-ISO"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO de instalación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISO d’installation"
+          }
+        }
+      }
+    },
+    "Detach" : {
+      "comment" : "Detaches the installer ISO from the VM.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stacca"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desconectar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détacher"
+          }
+        }
+      }
+    },
+    "Can be detached only with the VM stopped." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si può staccare solo con la VM ferma."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kann nur bei gestoppter VM getrennt werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se puede desconectar con la VM detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne peut être détachée qu’avec la VM arrêtée."
+          }
+        }
+      }
+    },
+    "Attached at every start while the file exists. Detach it once the system is installed: the VM then starts from its disk. The file stays where it is." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegata a ogni avvio finché il file esiste. Staccala dopo aver installato il sistema: la VM poi si avvia dal suo disco. Il file resta dov’è."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird bei jedem Start angeschlossen, solange die Datei existiert. Trenne es, sobald das System installiert ist: Die VM startet dann von ihrer Festplatte. Die Datei bleibt, wo sie ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se conecta en cada arranque mientras el archivo exista. Desconéctala cuando el sistema esté instalado: la VM arrancará desde su disco. El archivo se queda donde está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectée à chaque démarrage tant que le fichier existe. Détachez-la une fois le système installé : la VM démarre alors depuis son disque. Le fichier reste où il est."
+          }
+        }
+      }
+    },
+    "VM running: stop %@ to change its USB setting." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM läuft: stoppe %@, um die USB-Einstellung zu ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en ejecución: detén %@ para cambiar su ajuste USB."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en cours d’exécution : arrêtez %@ pour modifier son réglage USB."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM in esecuzione: ferma %@ per cambiare l’impostazione USB."
+          }
+        }
+      }
+    },
+    "VM running: stop %@ to detach its installer ISO." : {
+      "comment" : "A VM's name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM in esecuzione: arresta %@ per staccare la ISO di installazione."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM läuft: Stoppe %@, um ihr Installations-ISO zu trennen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en ejecución: detén %@ para desconectar su ISO de instalación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en marche : arrêtez %@ pour détacher son ISO d’installation."
+          }
+        }
+      }
+    },
+    "Authorizing Nido’s key in %@…" : {
+      "comment" : "A VM's name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizzo la chiave di Nido in %@…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nidos Schlüssel wird in %@ autorisiert…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorizando la clave de Nido en %@…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisation de la clé de Nido dans %@…"
+          }
+        }
+      }
+    },
+    "%@ is on Apple’s NAT, where Nido doesn’t send the account’s password: authorize its key here, once." : {
+      "comment" : "A VM's name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sul NAT di Apple, dove Nido non invia la password dell’account: autorizza qui la sua chiave, una volta sola."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist im NAT von Apple, wo Nido das Passwort des Accounts nicht sendet: Autorisiere seinen Schlüssel hier, einmalig."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en el NAT de Apple, donde Nido no envía la contraseña de la cuenta: autoriza su clave aquí, una sola vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est sur le NAT d’Apple, où Nido n’envoie pas le mot de passe du compte : autorisez sa clé ici, une seule fois."
+          }
+        }
+      }
+    },
+    "Private network" : {
+      "comment" : "Title of a switch in Settings › Network.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rete privata"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privates Netzwerk"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red privada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réseau privé"
+          }
+        }
+      }
+    },
+    "Off: the VM has one network card. On, a second card reaches only the other VMs on the private network (10.97.0.0/24): no internet, no Mac." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivata: la VM ha una scheda di rete. Attivata, una seconda scheda raggiunge solo le altre VM sulla rete privata (10.97.0.0/24): niente internet, niente Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Die VM hat eine Netzwerkkarte. An: Eine zweite Karte erreicht nur die anderen VMs im privaten Netzwerk (10.97.0.0/24): kein Internet, kein Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivada: la VM tiene una tarjeta de red. Activada, una segunda tarjeta solo llega a las demás VM de la red privada (10.97.0.0/24): sin internet, sin el Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : la VM a une carte réseau. Activé, une deuxième carte ne joint que les autres VM du réseau privé (10.97.0.0/24) : pas d’internet, pas le Mac."
+          }
+        }
+      }
+    },
+    "Address %@ on the second network card. A VM made with the private network already has it; otherwise run this once in the VM:" : {
+      "comment" : "An IPv4 address. A shell command follows.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo %@ sulla seconda scheda di rete. Una VM creata con la rete privata lo ha già; altrimenti esegui questo una volta nella VM:"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse %@ auf der zweiten Netzwerkkarte. Eine mit dem privaten Netzwerk erstellte VM hat sie schon; sonst führe dies einmal in der VM aus:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección %@ en la segunda tarjeta de red. Una VM creada con la red privada ya la tiene; si no, ejecuta esto una vez en la VM:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse %@ sur la deuxième carte réseau. Une VM créée avec le réseau privé l’a déjà ; sinon, exécutez ceci une fois dans la VM :"
+          }
+        }
+      }
+    },
+    "Address %@. In the VM, give it (/24, no gateway) to the network card with the MAC %@." : {
+      "comment" : "An IPv4 address, then a MAC address.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo %@. Nella VM, assegnalo (/24, senza gateway) alla scheda di rete con il MAC %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse %@. Gib sie in der VM (/24, ohne Gateway) der Netzwerkkarte mit der MAC-Adresse %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dirección %@. En la VM, asígnala (/24, sin puerta de enlace) a la tarjeta de red con la MAC %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse %@. Dans la VM, attribuez-la (/24, sans passerelle) à la carte réseau dont l’adresse MAC est %@."
+          }
+        }
+      }
+    },
+    "%@ is on the private network with the address %@ from the next start." : {
+      "comment" : "The VM’s name, then an IPv4 address.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sulla rete privata con l’indirizzo %@ dal prossimo avvio."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist ab dem nächsten Start im privaten Netzwerk, mit der Adresse %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está en la red privada con la dirección %@ desde el próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est sur le réseau privé avec l’adresse %@ dès le prochain démarrage."
+          }
+        }
+      }
+    },
+    "%@ leaves the private network from the next start." : {
+      "comment" : "The VM’s name.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lascia la rete privata dal prossimo avvio."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verlässt das private Netzwerk ab dem nächsten Start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sale de la red privada desde el próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ quitte le réseau privé dès le prochain démarrage."
           }
         }
       }

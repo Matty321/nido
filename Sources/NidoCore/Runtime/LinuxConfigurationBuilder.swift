@@ -25,14 +25,20 @@ public struct GuestConfiguration {
     public let rosettaAttached: Bool
     /// Whether the installer ISO's USB drive is actually attached (`VMConfig.installerISOPath`).
     public let installerAttached: Bool
+    /// Whether the machine has a screen (graphics device): every macOS VM, and a Linux VM made
+    /// from an installer ISO (#16).
+    public var hasDisplay: Bool { !configuration.graphicsDevices.isEmpty }
     /// The relay of a controlled network (`VMConfig.controlledNetwork`), already running; nil on
     /// Apple's NAT. Whoever keeps the configuration shuts it down when the machine is gone.
     public let egressRelay: EgressRelay?
+    /// The private network's relay (`VMConfig.privateNetwork`, #12), already running; nil for a VM
+    /// not on it. Whoever keeps the configuration shuts it down when the machine is gone.
+    public let privateRelay: PrivateNetworkRelay?
 
     public init(
         configuration: VZVirtualMachineConfiguration, warnings: [String],
         attachedShareNames: [String] = [], rosettaAttached: Bool = false, egressRelay: EgressRelay? = nil,
-        installerAttached: Bool = false
+        installerAttached: Bool = false, privateRelay: PrivateNetworkRelay? = nil
     ) {
         self.configuration = configuration
         self.warnings = warnings
@@ -40,6 +46,13 @@ public struct GuestConfiguration {
         self.rosettaAttached = rosettaAttached
         self.egressRelay = egressRelay
         self.installerAttached = installerAttached
+        self.privateRelay = privateRelay
+    }
+
+    /// Shuts down the relays this configuration started (the machine will never run).
+    public func shutdownRelays() {
+        egressRelay?.shutdown()
+        privateRelay?.shutdown()
     }
 
     /// `VMConfig.effectiveStateHash` of `config` with the devices this configuration attaches:
@@ -56,7 +69,9 @@ public struct GuestConfiguration {
 /// The network is Apple's NAT, or with `VMConfig.controlledNetwork` Nido's relay
 /// (`EgressRelay`, started here with `egress`); never NAT for a controlled VM: when gvproxy does
 /// not start, the relay's attachment leads nowhere and a warning says the VM has no network.
-/// Graphics and input (USB keyboard, absolute pointer) only when a `DisplaySpec` is given.
+/// Graphics and input (USB keyboard, absolute pointer) when a `DisplaySpec` is given, and always
+/// for a VM made from an installer ISO (`installerDisplay`, #16): installers and the systems they
+/// install write to `tty0`, not to the virtio console, so the screen is their only console.
 /// One VirtioFS device (tag `nido`) sharing the config's folders that still pass
 /// `SharedFolder.validate`; the others are left out and reported in `warnings`.
 /// A second VirtioFS device (tag `rosetta`) only when the config turns Rosetta on and this Mac
@@ -64,6 +79,10 @@ public struct GuestConfiguration {
 /// A virtio-socket device and the `nido` directory-sharing device (empty unless folders are
 /// shared) are always attached; otherwise no graphics, input, audio or USB.
 public enum LinuxConfigurationBuilder {
+    /// The screen of a VM made from an installer ISO when the caller gives none (the CLI: headless,
+    /// but the same machine as in the app, so a state saved in one resumes in the other).
+    public static let installerDisplay = DisplaySpec(widthInPixels: 1280, heightInPixels: 800)
+
     /// Both overloads refuse bundles whose inner files are symlinks, hard links or owned by
     /// someone else (`VMBundle.verifyInnerFiles(for: .linux)`) before referencing any of them.
     ///
@@ -71,10 +90,11 @@ public enum LinuxConfigurationBuilder {
     public static func make(
         bundle: VMBundle, config: VMConfig, console: FileHandle,
         display: DisplaySpec? = nil, imageCache: URL = ImageStore.defaultCacheRoot(),
-        rosettaState: RosettaState = .current, egress: EgressRelay.Options = .init()
+        rosettaState: RosettaState = .current, egress: EgressRelay.Options = .init(),
+        privateNetwork: PrivateNetworkRelay.Options = .init()
     ) throws -> GuestConfiguration {
         try make(bundle: bundle, config: config, display: display, imageCache: imageCache,
-                 rosettaState: rosettaState, egress: egress,
+                 rosettaState: rosettaState, egress: egress, privateNetwork: privateNetwork,
                  serial: VZFileHandleSerialPortAttachment(fileHandleForReading: nil, fileHandleForWriting: console))
     }
 
@@ -85,10 +105,11 @@ public enum LinuxConfigurationBuilder {
     public static func make(
         bundle: VMBundle, config: VMConfig, serialConsole: SerialConsole,
         display: DisplaySpec? = nil, imageCache: URL = ImageStore.defaultCacheRoot(),
-        rosettaState: RosettaState = .current, egress: EgressRelay.Options = .init(), relay: EgressRelay? = nil
+        rosettaState: RosettaState = .current, egress: EgressRelay.Options = .init(), relay: EgressRelay? = nil,
+        privateNetwork: PrivateNetworkRelay.Options = .init()
     ) throws -> GuestConfiguration {
         try make(bundle: bundle, config: config, display: display, imageCache: imageCache,
-                 rosettaState: rosettaState, egress: egress, relay: relay,
+                 rosettaState: rosettaState, egress: egress, relay: relay, privateNetwork: privateNetwork,
                  serial: VZFileHandleSerialPortAttachment(
                     fileHandleForReading: serialConsole.guestReadHandle,
                     fileHandleForWriting: serialConsole.guestWriteHandle))
@@ -97,7 +118,7 @@ public enum LinuxConfigurationBuilder {
     private static func make(
         bundle: VMBundle, config: VMConfig, display: DisplaySpec?, imageCache: URL,
         rosettaState: RosettaState, egress: EgressRelay.Options, relay started: EgressRelay? = nil,
-        serial attachment: VZSerialPortAttachment
+        privateNetwork: PrivateNetworkRelay.Options, serial attachment: VZSerialPortAttachment
     ) throws -> GuestConfiguration {
         try bundle.verifyInnerFiles(for: .linux)
         guard let mac = VZMACAddress(string: config.macAddress) else {
@@ -150,15 +171,35 @@ public enum LinuxConfigurationBuilder {
         var warnings = installerWarnings + network.warnings
         let egressRelay = network.relay
         configuration.networkDevices = [network.device]
+        var privateRelay: PrivateNetworkRelay?
+        if let member = config.privateNetwork {
+            do {
+                let card = try privateCard(bundle: bundle, member: member, options: privateNetwork)
+                configuration.networkDevices.append(card.device)
+                privateRelay = card.relay
+                if let failure = card.relay.startFailure {
+                    warnings.append(ConsoleSanitizer.escapingControls(
+                        L10n.string("Private network not started (\(failure)): the VM starts without it.")))
+                }
+            } catch {
+                egressRelay?.shutdown()
+                throw error
+            }
+        }
 
         configuration.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
+        // An empty USB controller for `VMConfig.usbPassthrough` (#14): a device of the Mac is
+        // attached to it later, while the VM runs, and only by the app (`USBPassthroughHub`).
+        if config.usbPassthrough, USBPassthrough.isHostSupported {
+            configuration.usbControllers = [VZXHCIControllerConfiguration()]
+        }
         configuration.memoryBalloonDevices = [VZVirtioTraditionalMemoryBalloonDeviceConfiguration()]
 
         let serial = VZVirtioConsoleDeviceSerialPortConfiguration()
         serial.attachment = attachment
         configuration.serialPorts = [serial]
 
-        if let display {
+        if let display = display ?? (config.isFromInstallerISO ? installerDisplay : nil) {
             let graphics = VZVirtioGraphicsDeviceConfiguration()
             graphics.scanouts = [
                 VZVirtioGraphicsScanoutConfiguration(
@@ -198,7 +239,32 @@ public enum LinuxConfigurationBuilder {
         return GuestConfiguration(
             configuration: configuration, warnings: warnings,
             attachedShareNames: attachedShareNames, rosettaAttached: rosettaAttached, egressRelay: egressRelay,
-            installerAttached: installerAttached)
+            installerAttached: installerAttached, privateRelay: privateRelay)
+    }
+
+    /// The second network card of a VM on the private network (#12): `member`'s MAC on a relay to
+    /// the root's network (`PrivateNetwork.identifier`). An identifier that can't be read or made
+    /// is a start failure of that relay (the card leads nowhere), never a failed start.
+    static func privateCard(
+        bundle: VMBundle, member: PrivateNetworkMember, options: PrivateNetworkRelay.Options
+    ) throws -> (device: VZVirtioNetworkDeviceConfiguration, relay: PrivateNetworkRelay) {
+        guard let mac = VZMACAddress(string: member.macAddress) else {
+            throw NidoError.invalidResources(L10n.string("invalid MAC address"))
+        }
+        let card = VZVirtioNetworkDeviceConfiguration()
+        card.macAddress = mac
+        let network: UUID
+        var start = options
+        do {
+            network = try PrivateNetwork.identifier(paths: NidoPaths(root: bundle.url.deletingLastPathComponent()))
+        } catch {
+            let reason = error.localizedDescription
+            network = UUID()
+            start = PrivateNetworkRelay.Options { _, _ in throw NidoError.privateNetworkUnavailable(reason) }
+        }
+        let relay = try PrivateNetworkRelay(network: network, member: member, options: start)
+        card.attachment = VZFileHandleNetworkDeviceAttachment(fileHandle: relay.guestHandle)
+        return (card, relay)
     }
 
     /// The network device of a guest (Linux or macOS) with the config's MAC address: Apple's NAT,

@@ -57,3 +57,15 @@ import Testing
         }
     }
 }
+
+/// `PortForward.port`: what `nido net forward` and Settings › Network accept as a port.
+@Suite struct PortForwardParseTests {
+    @Test func acceptsOneToFiveASCIIDigitsUpTo65535() {
+        #expect(PortForward.port("8080") == 8080)
+        #expect(PortForward.port("0") == 0)  // validate names it
+        #expect(PortForward.port("65535") == 65535)
+        for text in ["", "65536", "70000", "-1", "+80", " 80", "80 ", "8o", "١٢", "000080"] {
+            #expect(PortForward.port(text) == nil, "\(text)")
+        }
+    }
+}

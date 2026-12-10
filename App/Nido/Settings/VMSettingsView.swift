@@ -48,7 +48,8 @@ struct VMSettingsRoot: View {
                 imageCache: environment.imageCacheRoot,
                 onConfigurationChanged: { sessions.configurationChanged(vmName) },
                 applyLiveShares: { try sessions.applyLiveShares(vmName, $0) },
-                guestTools: sessions.guestTools(for: vmName), host: environment.host)
+                guestTools: sessions.guestTools(for: vmName), host: environment.host,
+                usbAvailable: environment.usb.isAvailable)
             let settings = model
             network = NetworkSettingsModel(
                 bundle: bundle, config: try bundle.readConfig(), authenticator: environment.egress.authenticator,
@@ -176,7 +177,30 @@ struct VMSettingsView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("settings-snapshots")
+            if model.showsInstallerISO { installerISORows }
             if model.showsSSHUser { sshUserRows }
+        }
+    }
+
+    /// A VM made with `nido create --iso`: its installer, detached with one button (#10).
+    @ViewBuilder private var installerISORows: some View {
+        NidoInfoRow(verbatim: String(localized: "Installer ISO"), note: model.installerISONote) {
+            NidoButton("Detach") { Task { await model.detachInstallerISO() } }
+                .disabled(!model.canDetachInstallerISO)
+                .accessibilityIdentifier("settings-installer-detach")
+        }
+        Text(verbatim: model.installerISOPath ?? "")
+            .font(.nido(Theme.TypeSize.caption))
+            .foregroundStyle(Theme.Color.textSecondary)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("settings-installer-path")
+        if let error = model.installerISOError {
+            Text(verbatim: error)
+                .font(.nido(Theme.TypeSize.caption, .semibold))
+                .foregroundStyle(Theme.Color.statusError)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("settings-installer-error")
         }
     }
 
@@ -321,6 +345,20 @@ struct VMSettingsView: View {
         if let command = model.legacyGuestCommand { legacyHint(command) }
         shareBar
         if model.showsRosetta { rosettaRows }
+        if model.showsUSB { usbRow }
+    }
+
+    // MARK: - USB (#14)
+
+    private var usbRow: some View {
+        NidoToggleRow(
+            verbatim: String(localized: "USB devices"),
+            explanation: model.usbExplanation,
+            isOn: Binding(
+                get: { model.usbPassthrough },
+                set: { value in Task { await model.setUSBPassthrough(value) } }),
+            isLocked: model.isUSBLocked)
+            .accessibilityIdentifier("usb-toggle")
     }
 
     // MARK: - Rosetta

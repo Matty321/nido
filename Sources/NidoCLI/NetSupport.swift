@@ -68,15 +68,16 @@ extension CLISupport {
         let (name, bundle) = try openNet(vm, paths: paths)
         let pattern = try DomainPattern(domain)
         let shown = ConsoleSanitizer.echoable(pattern.description)
+        let remove: (inout EgressPolicy) -> Void = { policy in policy.allow.removeAll { $0 == pattern } }
         var removed = false
         try updatePolicy(bundle, name) { policy in
             let before = policy.allow.count
-            policy.allow.removeAll { $0 == pattern }
+            remove(&policy)
             removed = policy.allow.count < before
         }
         guard removed else { return L10n.string("\(shown) isn’t an allowed domain of \(name.rawValue).") }
         var lines = [L10n.string("Removed \(shown) from the allowed domains of \(name.rawValue): open connections to it are being cut.")]
-        lines += propagate(from: bundle, name, paths: paths) { policy in policy.allow.removeAll { $0 == pattern } }
+        lines += propagate(from: bundle, name, paths: paths, remove)
         return lines.joined(separator: "\n")
     }
 
@@ -263,5 +264,47 @@ extension CLISupport {
         case .malformed: L10n.string("unrecognized packet")
         case .allowed, .open, .cut, .suppressed, .uplinkLost: ""
         }
+    }
+}
+
+extension CLISupport {
+    // MARK: - net private
+
+    /// `nido net private <vm> on|off` (#12): puts a stopped, not suspended Linux VM on Nido's
+    /// private network, or takes it off. On: the lowest free address and a new MAC for its second
+    /// network card, given out under the root's allocation lock; the text says what to run once in
+    /// the guest (`PrivateNetwork.guestCommand`), or which card gets which address for a VM of no
+    /// known distribution. Returns the text for stdout.
+    public static func netPrivate(vm: String, on: Bool, paths: NidoPaths) throws -> String {
+        let (name, bundle) = try openNet(vm, paths: paths)
+        let shown = name.rawValue
+        if on {
+            var wasMember = false
+            let config = try PrivateNetwork.withAllocationLock(paths: paths) {
+                try editStoppedConfig(bundle, name) { config in
+                    wasMember = config.privateNetwork != nil
+                    try PrivateNetwork.join(&config, bundle: bundle, paths: paths)
+                }
+            }
+            guard let member = config.privateNetwork else { return "" }
+            let address = member.address
+            if wasMember { return L10n.string("\(shown) is already on the private network, with the address \(address).") }
+            guard let command = PrivateNetwork.guestCommand(member, distribution: config.linuxDistribution) else {
+                let mac = member.macAddress
+                return L10n.string("\(shown) is on the private network with the address \(address). In the VM, give that address (/24, no gateway) to the network card with the MAC \(mac).")
+            }
+            return L10n.string("\(shown) is on the private network with the address \(address). Run this once in the VM so its second network card gets it:")
+                + "\n  " + command
+        }
+        var wasMember = false
+        _ = try editStoppedConfig(bundle, name) { config in
+            wasMember = config.privateNetwork != nil
+            guard wasMember else { return }
+            try PrivateNetwork.checkNotSuspended(bundle, config)
+            PrivateNetwork.leave(&config)
+        }
+        return wasMember
+            ? L10n.string("\(shown) left the private network.")
+            : L10n.string("\(shown) isn’t on the private network.")
     }
 }

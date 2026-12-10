@@ -53,7 +53,11 @@ public enum FreshMac {
         guard config.agentAccess == true else { throw CLIError.agentAccessOff(name) }
         guard config.disposable != true else { throw CLIError.freshBaseIsFresh(name) }
         guard requireStopped else { return }
-        if BundleLock.holder(bundle) != nil { throw NidoError.cloneNeedsStoppedVM(name) }
+        // Another session's clone (a maintenance command) holds the base only for a moment:
+        // `prepare` waits for it. A running VM is refused.
+        if let holder = BundleLock.holder(bundle), holder.owner != .cliOperation {
+            throw NidoError.cloneNeedsStoppedVM(name)
+        }
         var info = stat()
         if lstat(bundle.stateURL.path, &info) == 0 { throw CLIError.freshBaseSuspended(name) }
     }
@@ -69,18 +73,53 @@ public enum FreshMac {
     /// ordinary VM from the start: nothing ever deletes it and it never follows its base. A copy
     /// whose marks can't be written is deleted again. Production passes
     /// `{ try await VMCloner(…).clone(base, as: $0, owner: .cliOperation) }`.
+    ///
+    /// Two sessions at once: the clone of one holds the base's lock, so the other's clone is
+    /// refused (`cloneNeedsStoppedVM`); while a maintenance command holds it, or nobody does any
+    /// more (the other clone ended between the refusal and the check), the clone is tried again
+    /// every `baseRetry`, for `baseWait` at most. A copy's list is the base's when the
+    /// copy is marked: a change of the base made between the clone's copy of the list and the
+    /// mark found no mark to follow (`FreshCopies.propagate`), so the list is read again after it.
+    /// Whether a clone refused for a held base is tried again: the base is free again, or held by
+    /// another clone (a maintenance command), never by a running VM.
+    static func mayRetry(holder: LockHolder?) -> Bool {
+        guard let holder else { return true }
+        return holder.owner == .cliOperation
+    }
+
     public static func prepare(
         base: VMName, paths: NidoPaths, keep: Bool, clone: @Sendable (VMName) async throws -> VMBundle,
-        suffix: () -> String = FreshMac.randomSuffix
+        suffix: () -> String = FreshMac.randomSuffix,
+        baseRetry: Duration = .milliseconds(500), baseWait: Duration = .seconds(600)
     ) async throws -> VMBundle {
-        let baseID = try VMBundle.open(base, paths: paths).readConfig().id
-        let (name, bundle) = try await cloneUnderFreeName(base: base, clone: clone, suffix: suffix)
+        let baseBundle = try VMBundle.open(base, paths: paths)
+        let baseID = try baseBundle.readConfig().id
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: baseWait)
+        let (name, bundle) = try await {
+            while true {
+                do {
+                    return try await cloneUnderFreeName(base: base, clone: clone, suffix: suffix)
+                } catch NidoError.cloneNeedsStoppedVM(_)
+                    where Self.mayRetry(holder: BundleLock.holder(baseBundle)) && clock.now < deadline {
+                    try await Task.sleep(for: baseRetry)
+                }
+            }
+        }()
         do {
             try VMControl.editConfig(bundle, owner: .cliOperation) {
                 $0.agentAccess = true
                 if !keep {
                     $0.disposable = true
                     $0.freshBaseID = baseID
+                }
+            }
+            // A base without a list gave its copy none (`VMCloner.copyEgressPolicy`).
+            if !keep, FileManager.default.fileExists(atPath: baseBundle.egressPolicyURL.path) {
+                // Under the copy's list lock, which `propagate` takes too: a change of the base
+                // either is in what is read here or reaches the copy after it.
+                _ = try EgressPolicyStore.update(bundle: bundle) { policy in
+                    if let current = EgressPolicyStore.load(bundle: baseBundle) { policy = current }
                 }
             }
         } catch {

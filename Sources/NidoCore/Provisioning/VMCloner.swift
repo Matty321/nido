@@ -254,6 +254,8 @@ public struct VMCloner: Sendable {
             config.agentAccess = nil
             // Two VMs can't listen on the same Mac port: a clone starts without forwards.
             config.portForwards = []
+            // Joining the private network is each VM's own choice, and its address is its own.
+            config.privateNetwork = nil
             // A fresh Mac's copy is an ordinary VM: it is never disposable.
             config.disposable = nil
             config.freshBaseID = nil

@@ -26,11 +26,15 @@ final class VMSessionStore {
     let passwords: any GuestPasswordStore
     /// The Mac the app acts as (`AppEnvironment.host`), handed to every window model.
     let host: HostPlatform
+    /// USB devices for the app's VMs (#14); nil in tests that don't need it.
+    let usb: USBPassthroughService?
 
     init(paths: NidoPaths, factory: any SessionFactory, aiBridge: AIBridgeServices? = nil,
          passwords: any GuestPasswordStore,
-         checkHeadroom: (@Sendable (VMBundle) -> MemoryHeadroom?)? = nil, host: HostPlatform = .current) {
+         checkHeadroom: (@Sendable (VMBundle) -> MemoryHeadroom?)? = nil, host: HostPlatform = .current,
+         usb: USBPassthroughService? = nil) {
         self.host = host
+        self.usb = usb
         self.passwords = passwords
         self.paths = paths
         self.factory = factory
@@ -50,7 +54,7 @@ final class VMSessionStore {
         }
         let model = VMWindowModel(
             name: name, paths: paths, factory: factory, passwords: passwords, aiBridgeServices: aiBridge,
-            aiRuntime: aiRuntime, checkHeadroom: checkHeadroom, host: host)
+            aiRuntime: aiRuntime, checkHeadroom: checkHeadroom, host: host, usb: usb)
         model.refusesStart = isQuitting
         models[name] = model
         return model

@@ -875,3 +875,155 @@ private final class ReadGate: @unchecked Sendable {
     func waitFirstEntered() { _ = entered.wait(timeout: .now() + 30) }
     func releaseFirst() { released.signal() }
 }
+
+/// Settings › Network › Port forwards: the same rules as `nido net forward`.
+@MainActor
+@Suite struct NetworkForwardSettingsTests {
+    private func model(_ fx: Fixture, running: @escaping @MainActor () -> Bool = { false }) throws -> NetworkSettingsModel {
+        NetworkSettingsModel(bundle: fx.bundle, config: try fx.bundle.readConfig(),
+                             authenticator: FakeAuthenticator(answer: false), isRunning: running)
+    }
+
+    private func sentence(_ forwards: [PortForward]) -> String? {
+        do { try PortForward.validate(forwards) } catch { return EgressPolicyEdits.sentence(error) }
+        return nil
+    }
+
+    @Test func addsAndRemovesOnAStoppedControlledVM() async throws {
+        let fx = try Fixture(); defer { fx.cleanup() }
+        let model = try model(fx)
+        await model.load()
+        #expect(model.forwards.isEmpty && model.canEditForwards)
+        // Any program on the Mac can connect: said before anything is added.
+        #expect(model.forwardsNote.contains("127.0.0.1"))
+        model.newHostPort = "8080"
+        model.newGuestPort = "80"
+        await model.addForward()
+        #expect(try fx.bundle.readConfig().portForwards == [PortForward(hostPort: 8080, guestPort: 80)])
+        #expect(model.forwards == [PortForward(hostPort: 8080, guestPort: 80)])
+        #expect(!model.messageIsError && model.message != nil)
+        #expect(model.newHostPort.isEmpty && model.newGuestPort.isEmpty)
+
+        await model.removeForward(8080)
+        #expect(try fx.bundle.readConfig().portForwards.isEmpty)
+        #expect(model.forwards.isEmpty)
+        #expect(!model.messageIsError)
+    }
+
+    /// Running, on Apple's NAT, a template, or held by another process: nothing is written.
+    @Test func refusedWhereTheCLIRefuses() async throws {
+        let forward = PortForward(hostPort: 8080, guestPort: 80)
+
+        let running = try Fixture(); defer { running.cleanup() }
+        let busy = try model(running, running: { true })
+        #expect(!busy.canEditForwards)
+        busy.newHostPort = "8080"; busy.newGuestPort = "80"
+        await busy.addForward()
+        #expect(try running.bundle.readConfig().portForwards.isEmpty && busy.messageIsError)
+
+        let nat = try Fixture(controlled: false); defer { nat.cleanup() }
+        let natModel = try model(nat)
+        #expect(!natModel.canEditForwards)
+        natModel.newHostPort = "8080"; natModel.newGuestPort = "80"
+        await natModel.addForward()
+        #expect(try nat.bundle.readConfig().portForwards.isEmpty && natModel.messageIsError)
+
+        let template = try Fixture(); defer { template.cleanup() }
+        try template.bundle.updateConfig { $0.isTemplate = true }
+        let templateModel = try model(template)
+        #expect(!templateModel.showsForwards && !templateModel.canEditForwards)
+        templateModel.newHostPort = "8080"; templateModel.newGuestPort = "80"
+        await templateModel.addForward()
+        #expect(try template.bundle.readConfig().portForwards.isEmpty)
+
+        // Started elsewhere (the CLI holds the bundle) between the check and the write.
+        let held = try Fixture(); defer { held.cleanup() }
+        try held.bundle.updateConfig { $0.portForwards = [forward] }
+        let heldModel = try model(held)
+        let lock = try BundleLock.acquire(held.bundle, owner: .cli)
+        await heldModel.removeForward(8080)
+        lock.release()
+        #expect(try held.bundle.readConfig().portForwards == [forward] && heldModel.messageIsError)
+    }
+
+    /// The checks of `PortForward.validate`, with its message; text that is not a port too.
+    @Test func invalidForwardsAreRefusedWithTheCLIMessage() async throws {
+        let fx = try Fixture(); defer { fx.cleanup() }
+        let model = try model(fx)
+        await model.load()
+
+        model.newHostPort = "80"; model.newGuestPort = "80"
+        await model.addForward()
+        #expect(model.message == sentence([PortForward(hostPort: 80, guestPort: 80)]) && model.messageIsError)
+        #expect(model.newHostPort == "80")  // kept, to correct it
+
+        model.newHostPort = "8080"; model.newGuestPort = "80"
+        await model.addForward()
+        model.newHostPort = "8080"; model.newGuestPort = "443"
+        await model.addForward()
+        let duplicate = [PortForward(hostPort: 8080, guestPort: 80), PortForward(hostPort: 8080, guestPort: 443)]
+        #expect(model.message == sentence(duplicate) && model.messageIsError)
+
+        let full = (0..<PortForward.maxCount).map { PortForward(hostPort: UInt16(9000 + $0), guestPort: 80) }
+        try fx.bundle.updateConfig { $0.portForwards = full }
+        await model.load()
+        model.newHostPort = "9999"; model.newGuestPort = "80"
+        await model.addForward()
+        #expect(model.message == sentence(full + [PortForward(hostPort: 9999, guestPort: 80)]) && model.messageIsError)
+        #expect(try fx.bundle.readConfig().portForwards == full)
+
+        for (host, guest) in [("abc", "80"), ("8080", ""), ("70000", "80"), ("-1", "80"), ("80 80", "80")] {
+            model.newHostPort = host; model.newGuestPort = guest
+            await model.addForward()
+            #expect(model.messageIsError, "\(host):\(guest)")
+        }
+        #expect(try fx.bundle.readConfig().portForwards == full)
+    }
+}
+
+/// Settings › Network › Private network (#12): the same rules as `nido net private`.
+@MainActor
+@Suite struct NetworkPrivateSettingsTests {
+    private func model(_ fx: Fixture, running: @escaping @MainActor () -> Bool = { false }) throws -> NetworkSettingsModel {
+        NetworkSettingsModel(bundle: fx.bundle, config: try fx.bundle.readConfig(),
+                             authenticator: FakeAuthenticator(answer: false), isRunning: running)
+    }
+
+    @Test func onGivesAnAddressAndTheGuestCommandOffTakesItBack() async throws {
+        let fx = try Fixture(); defer { fx.cleanup() }
+        let model = try model(fx)
+        #expect(model.showsPrivateNetwork)
+        #expect(model.privateMember == nil)
+        #expect(model.privateGuestCommand == nil)
+
+        await model.setPrivateNetwork(true)
+        let config = try fx.bundle.readConfig()
+        let member = try #require(config.privateNetwork)
+        #expect(member.address == "10.97.0.1")
+        #expect(model.privateMember == member)
+        #expect(model.privateGuestCommand == PrivateNetwork.guestCommand(member, distribution: config.linuxDistribution))
+        #expect(model.privateGuestCommand != nil)
+        #expect(!model.messageIsError)
+        #expect(model.message?.contains("10.97.0.1") == true)
+
+        await model.setPrivateNetwork(false)
+        #expect(try fx.bundle.readConfig().privateNetwork == nil)
+        #expect(model.privateMember == nil)
+        #expect(!model.messageIsError)
+    }
+
+    @Test func refusedWhileRunning() async throws {
+        let fx = try Fixture(); defer { fx.cleanup() }
+        let model = try model(fx, running: { true })
+        await model.setPrivateNetwork(true)
+        #expect(try fx.bundle.readConfig().privateNetwork == nil)
+        #expect(model.messageIsError)
+        #expect(model.message == "Si può cambiare solo a VM arrestata.")
+    }
+
+    /// The private network is for Linux VMs: no row on macOS.
+    @Test func notShownForAMac() throws {
+        let fx = try Fixture(guest: .macos); defer { fx.cleanup() }
+        #expect(!(try model(fx)).showsPrivateNetwork)
+    }
+}

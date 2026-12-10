@@ -1037,6 +1037,32 @@ private func blocking<T: Sendable>(_ body: @escaping @Sendable () throws -> T) a
         #expect(requests[2].screen == FakeHelper.screen)
     }
 
+    /// #15: a region that runs past the edge of the latest screenshot is cut to it, sent cut to
+    /// the guest and answered with the cut coordinates; one wholly outside is refused.
+    @Test func zoomIsCutToTheLatestScreenshot() async throws {
+        let env = try Env(helperVersion: "1.0.4")
+        defer { env.cleanup() }
+        let server = try env.start()
+        defer { server.stop() }
+
+        let client = env.client()
+        let answers = try await blocking {
+            [
+                try client.send(.screenshot(maxLongEdge: 1280)),
+                try client.send(.zoom(x: 1200, y: 700, width: 300, height: 300, maxLongEdge: 800)),
+                try client.send(.zoom(x: 10, y: 20, width: 30, height: 40, maxLongEdge: 800)),
+                try client.send(.zoom(x: 1280, y: 0, width: 10, height: 10, maxLongEdge: 800)),
+            ]
+        }
+        #expect(answers.map(\.ok) == [true, true, true, false])
+        #expect(answers[1].region == PixelRect(x: 1200, y: 700, w: 80, h: 100))
+        #expect(answers[2].region == PixelRect(x: 10, y: 20, w: 30, h: 40))
+        #expect(answers[3].error == .badRequest)
+        let zooms = env.helper.requests.compactMap { if case .zoom = $0.action { $0.action } else { nil } }
+        #expect(zooms == [.zoom(x: 1200, y: 700, width: 80, height: 100, maxLongEdge: 800),
+                          .zoom(x: 10, y: 20, width: 30, height: 40, maxLongEdge: 800)])
+    }
+
     @Test func zoomSavesPNG() async throws {
         let env = try Env(helperVersion: "1.0.4")
         defer { env.cleanup() }

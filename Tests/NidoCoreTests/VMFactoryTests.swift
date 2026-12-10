@@ -64,6 +64,25 @@ private final class NetworkConfigRecorder: ProcessRunner, @unchecked Sendable {
         #expect(recorder.networkConfig == (try CloudInitSeed.networkConfig(macAddress: config.macAddress)))
     }
 
+    /// #12: a VM made on the private network gets the lowest free address, and cloud-init gives it
+    /// to its second card from the first boot.
+    @Test func newVMOnThePrivateNetwork() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let recorder = NetworkConfigRecorder()
+        let factory = VMFactory(paths: env.paths, runner: recorder, host: .appleSilicon)
+        let first = try factory.createLinux(try env.request(disk: 4 * mib))
+        #expect(try first.readConfig().privateNetwork == nil)
+        var request = try env.request(name: "vm2", disk: 4 * mib)
+        request.privateNetwork = true
+        let bundle = try factory.createLinux(request)
+        let config = try bundle.readConfig()
+        let member = try #require(config.privateNetwork)
+        #expect(member.address == "10.97.0.1")
+        #expect(recorder.networkConfig
+            == (try CloudInitSeed.networkConfig(macAddress: config.macAddress, privateNetwork: member)))
+    }
+
     @Test func createsCompleteBundle() throws {
         let env = try Env()
         defer { env.cleanup() }
