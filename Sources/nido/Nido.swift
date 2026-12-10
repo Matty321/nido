@@ -16,8 +16,9 @@ struct Nido: AsyncParsableCommand {
         subcommands: [
             CreateCommand.self, ListCommand.self, StartCommand.self, StopCommand.self,
             IPCommand.self, SSHCommand.self, DeleteCommand.self, ShareCommand.self, RosettaCommand.self,
-            SnapshotCommand.self, CloneCommand.self, TemplateCommand.self, NetCommand.self, ImageCommand.self,
-            ActCommand.self, AgentCommand.self, MCPCommand.self, SkillCommand.self, ISOCommand.self, USBCommand.self,
+            SnapshotCommand.self, CloneCommand.self, ImportCommand.self, TemplateCommand.self, NetCommand.self, ImageCommand.self,
+            ActCommand.self, AgentCommand.self, MCPCommand.self, SkillCommand.self, ISOCommand.self, USBCommand.self, AudioCommand.self,
+            DiskKeyCommand.self, EncryptDiskCommand.self, ConvertDiskCommand.self,
         ]
     )
 

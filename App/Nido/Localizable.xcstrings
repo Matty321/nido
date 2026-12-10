@@ -2538,31 +2538,295 @@
         }
       }
     },
-    "The VM starts with a USB controller. While it runs in the app, attach a device of the Mac from the USB button of its window. Its kernel needs USB support: in a Debian VM, install linux-image-arm64 (the cloud kernel has none)." : {
+    "Can be encrypted only with the VM stopped." : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die VM startet mit einem USB-Controller. Während sie in der App läuft, verbinde ein Gerät des Mac über die USB-Taste ihres Fensters. Ihr Kernel braucht USB-Unterstützung: Installiere in einer Debian-VM linux-image-arm64 (der Cloud-Kernel hat keine)."
+            "value" : "Kann nur bei gestoppter VM verschlüsselt werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VM arranca con un controlador USB. Mientras se ejecuta en la app, conecta un dispositivo del Mac desde el botón USB de su ventana. Su kernel necesita soporte USB: en una VM de Debian, instala linux-image-arm64 (el kernel cloud no lo tiene)."
+            "value" : "Solo se puede cifrar con la VM detenida."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VM démarre avec un contrôleur USB. Pendant qu’elle tourne dans l’app, connectez un appareil du Mac depuis le bouton USB de sa fenêtre. Son noyau doit prendre en charge l’USB : dans une VM Debian, installez linux-image-arm64 (le noyau cloud ne le fait pas)."
+            "value" : "Ne peut être chiffré que lorsque la VM est arrêtée."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La VM si avvia con un controller USB. Mentre è aperta nell’app, collega un dispositivo del Mac dal pulsante USB della sua finestra. Il suo kernel deve supportare l’USB: in una VM Debian installa linux-image-arm64 (il kernel cloud non lo supporta)."
+            "value" : "Si può cifrare solo a VM ferma."
+          }
+        }
+      }
+    },
+    "Encrypt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsseln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifra"
+          }
+        }
+      }
+    },
+    "Encrypt Disk…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festplatte verschlüsseln …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrar disco…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrer le disque…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifra disco…"
+          }
+        }
+      }
+    },
+    "Encrypt the disk of %@?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festplatte von %@ verschlüsseln?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cifrar el disco de %@?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrer le disque de %@ ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrare il disco di %@?"
+          }
+        }
+      }
+    },
+    "Encrypted disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselte Festplatte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disco cifrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disque chiffré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disco cifrato"
+          }
+        }
+      }
+    },
+    "New disk passphrase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Festplatten-Passphrase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva frase de contraseña del disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle phrase secrète du disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova passphrase del disco"
+          }
+        }
+      }
+    },
+    "Text you copy on the Mac can be pasted in the VM’s desktop, and the other way round, from its next start. The VM needs spice-vdagent (sudo apt install spice-vdagent)." : {
+      "comment" : "Settings explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf dem Mac kopierter Text lässt sich ab dem nächsten Start im Desktop der VM einsetzen, und umgekehrt. Die VM braucht spice-vdagent (sudo apt install spice-vdagent)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto que copies en el Mac se puede pegar en el escritorio de la VM, y al revés, desde su próximo arranque. La VM necesita spice-vdagent (sudo apt install spice-vdagent)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte copié sur le Mac peut être collé dans le bureau de la VM, et inversement, dès son prochain démarrage. La VM a besoin de spice-vdagent (sudo apt install spice-vdagent)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo copiato sul Mac si può incollare nel desktop della VM, e viceversa, dal prossimo avvio. Nella VM serve spice-vdagent (sudo apt install spice-vdagent)."
+          }
+        }
+      }
+    },
+    "The VM plays sound on the Mac’s speakers. Its kernel needs sound support: in a Debian VM, install linux-image-arm64, remove the linux-image-*cloud* packages (the cloud kernel has none) and restart it." : {
+      "comment" : "Settings explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die VM gibt Ton über die Lautsprecher des Macs aus. Ihr Kernel braucht Tonunterstützung: Installiere in einer Debian-VM linux-image-arm64, entferne die Pakete linux-image-*cloud* (der Cloud-Kernel hat keine) und starte sie neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM reproduce sonido por los altavoces del Mac. Su kernel necesita soporte de sonido: en una VM Debian, instala linux-image-arm64, elimina los paquetes linux-image-*cloud* (el kernel cloud no lo tiene) y reiníciala."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM joue le son sur les haut-parleurs du Mac. Son noyau doit prendre en charge le son : dans une VM Debian, installez linux-image-arm64, supprimez les paquets linux-image-*cloud* (le noyau cloud ne le fait pas) et redémarrez-la."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM riproduce l’audio dagli altoparlanti del Mac. Il suo kernel deve supportare l’audio: in una VM Debian installa linux-image-arm64, rimuovi i pacchetti linux-image-*cloud* (il kernel cloud non lo fa) e riavviala."
+          }
+        }
+      }
+    },
+    "The VM starts with a USB controller. While it runs in the app, attach a device of the Mac from the USB button of its window." : {
+      "comment" : "Settings › Sharing › USB devices, when on.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die VM startet mit einem USB-Controller. Während sie in der App läuft, verbinde ein Gerät des Mac über die USB-Taste ihres Fensters."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM arranca con un controlador USB. Mientras se ejecuta en la app, conecta un dispositivo del Mac desde el botón USB de su ventana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM démarre avec un contrôleur USB. Pendant qu’elle tourne dans l’app, branchez un périphérique du Mac depuis le bouton USB de sa fenêtre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM si avvia con un controller USB. Mentre è in esecuzione nell’app, collega un dispositivo del Mac dal pulsante USB della sua finestra."
+          }
+        }
+      }
+    },
+    "The passphrase is in your Keychain. To open this VM on another Mac or account, show it here and enter it there." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passphrase liegt in deinem Schlüsselbund. Um diese VM auf einem anderen Mac oder Account zu öffnen, zeige sie hier an und gib sie dort ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase de contraseña está en tu llavero. Para abrir esta VM en otro Mac o cuenta, muéstrala aquí e introdúcela allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La phrase secrète est dans votre trousseau. Pour ouvrir cette VM sur un autre Mac ou compte, affichez-la ici et saisissez-la là-bas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passphrase è nel tuo Portachiavi. Per aprire questa VM su un altro Mac o account, mostrala qui e inseriscila lì."
           }
         }
       }
@@ -15617,6 +15881,36 @@
         }
       }
     },
+    "Lets the VM play sound on the Mac’s speakers, from its next start." : {
+      "comment" : "Settings explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die VM ab dem nächsten Start Ton über die Lautsprecher des Macs ausgeben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que la VM reproduzca sonido por los altavoces del Mac, desde su próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à la VM de jouer le son sur les haut-parleurs du Mac, dès son prochain démarrage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa riprodurre alla VM l’audio dagli altoparlanti del Mac, dal prossimo avvio."
+          }
+        }
+      }
+    },
     "Letters, numbers, periods, hyphens and underscores; different from the other snapshots of %@." : {
       "comment" : "What a snapshot's name may hold; %@ is the VM's name.",
       "localizations" : {
@@ -15978,6 +16272,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Memoria"
+          }
+        }
+      }
+    },
+    "Microphone" : {
+      "comment" : "Settings toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mikrofon"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micrófono"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Micro"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microfono"
           }
         }
       }
@@ -16880,6 +17204,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nido si chiude e si riapre nella lingua scelta. Con una VM accesa, prima chiede."
+          }
+        }
+      }
+    },
+    "Nido copies the disk into an encrypted image, keeps its passphrase in your Keychain and deletes the unencrypted file. It can’t be turned back into a plain disk. Copies made earlier, such as clones and backups, stay unencrypted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido kopiert die Festplatte in ein verschlüsseltes Image, bewahrt die Passphrase in deinem Schlüsselbund auf und löscht die unverschlüsselte Datei. Sie lässt sich nicht wieder in eine unverschlüsselte Festplatte umwandeln. Früher erstellte Kopien, etwa Klone und Backups, bleiben unverschlüsselt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido copia el disco en una imagen cifrada, guarda su frase de contraseña en tu llavero y borra el archivo sin cifrar. No puede volver a ser un disco sin cifrar. Las copias hechas antes, como clones y copias de seguridad, siguen sin cifrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido copie le disque dans une image chiffrée, garde sa phrase secrète dans votre trousseau et supprime le fichier non chiffré. Il ne peut pas redevenir un disque non chiffré. Les copies faites avant, comme les clones et les sauvegardes, restent non chiffrées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido copia il disco in un’immagine cifrata, conserva la passphrase nel tuo Portachiavi e cancella il file non cifrato. Non può tornare un disco non cifrato. Le copie fatte prima, come cloni e backup, restano non cifrate."
           }
         }
       }
@@ -18643,6 +18996,65 @@
         }
       }
     },
+    "Off. Encrypting copies the disk into an encrypted image, with its passphrase in your Keychain, and deletes the unencrypted file. It can’t be undone. Not for a suspended VM or one with snapshots: they hold the disk unencrypted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus. Beim Verschlüsseln wird die Festplatte in ein verschlüsseltes Image kopiert, mit der Passphrase in deinem Schlüsselbund, und die unverschlüsselte Datei gelöscht. Das lässt sich nicht rückgängig machen. Nicht für eine angehaltene VM oder eine mit Schnappschüssen: Sie enthalten die Festplatte unverschlüsselt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado. Al cifrar, el disco se copia en una imagen cifrada, con su frase de contraseña en tu llavero, y se borra el archivo sin cifrar. No se puede deshacer. No para una VM suspendida o con instantáneas: contienen el disco sin cifrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé. Le chiffrement copie le disque dans une image chiffrée, avec sa phrase secrète dans votre trousseau, et supprime le fichier non chiffré. C’est irréversible. Pas pour une VM suspendue ou avec des instantanés : ils contiennent le disque non chiffré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spento. La cifratura copia il disco in un’immagine cifrata, con la passphrase nel tuo Portachiavi, e cancella il file non cifrato. Non si può annullare. Non per una VM sospesa o con snapshot: contengono il disco non cifrato."
+          }
+        }
+      }
+    },
+    "Off: nothing copied on the Mac reaches the VM, and nothing copied in the VM reaches the Mac." : {
+      "comment" : "Settings explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Nichts, was du auf dem Mac kopierst, erreicht die VM, und nichts aus der VM erreicht den Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado: nada de lo que copies en el Mac llega a la VM, ni nada de la VM llega al Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : rien de ce que vous copiez sur le Mac n’atteint la VM, et rien de la VM n’atteint le Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spento: nulla di ciò che copi sul Mac arriva alla VM, e nulla di ciò che copi nella VM arriva al Mac."
+          }
+        }
+      }
+    },
     "Off: the VM connects to the internet through Apple’s NAT, unchecked." : {
       "comment" : "The controlled network’s switch is off.",
       "localizations" : {
@@ -18668,6 +19080,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spenta: la VM esce su Internet con il NAT di Apple, senza controlli."
+          }
+        }
+      }
+    },
+    "Off: the VM hears nothing from the Mac. Turn it on only for a VM that needs the microphone." : {
+      "comment" : "Settings explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Die VM hört nichts vom Mac. Schalte es nur für eine VM ein, die das Mikrofon braucht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado: la VM no oye nada del Mac. Actívalo solo para una VM que necesite el micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : la VM n’entend rien du Mac. Activez-le seulement pour une VM qui a besoin du micro."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spento: la VM non sente nulla dal Mac. Accendilo solo per una VM che ha bisogno del microfono."
+          }
+        }
+      }
+    },
+    "Off: the copy shares the original’s passphrase, in its own Keychain item, so whoever has one can open both disks. On: a full copy of the disk with its own passphrase, slower and using more space." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus: Die Kopie teilt die Passphrase des Originals, in einem eigenen Schlüsselbundeintrag, wer also eine hat, kann beide Festplatten öffnen. Ein: eine vollständige Kopie der Festplatte mit eigener Passphrase, langsamer und mit mehr Platzbedarf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado: la copia comparte la frase de contraseña del original, en su propio elemento del llavero, así que quien tenga una puede abrir ambos discos. Activado: una copia completa del disco con su propia frase de contraseña, más lenta y que ocupa más espacio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé : la copie partage la phrase secrète de l’original, dans son propre élément du trousseau, donc qui en possède une peut ouvrir les deux disques. Activé : une copie complète du disque avec sa propre phrase secrète, plus lente et qui prend plus de place."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spento: la copia condivide la passphrase dell’originale, in una propria voce del Portachiavi, quindi chi ne ha una può aprire entrambi i dischi. Acceso: una copia completa del disco con una passphrase propria, più lenta e che occupa più spazio."
           }
         }
       }
@@ -22430,6 +22901,36 @@
         }
       }
     },
+    "Share clipboard with the desktop" : {
+      "comment" : "Settings toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischenablage mit dem Desktop teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir el portapapeles con el escritorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partager le presse-papiers avec le bureau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi gli appunti con il desktop"
+          }
+        }
+      }
+    },
     "Shared folders and AI bridge" : {
       "localizations" : {
         "de" : {
@@ -22567,6 +23068,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra log"
+          }
+        }
+      }
+    },
+    "Show Passphrase…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passphrase anzeigen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar frase de contraseña…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la phrase secrète…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra passphrase…"
           }
         }
       }
@@ -22938,6 +23468,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Snapshot a VM accesa non supportato: %@. Arresta %@ e riprova."
+          }
+        }
+      }
+    },
+    "Sound" : {
+      "comment" : "Settings toggle.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio"
           }
         }
       }
@@ -25134,6 +25694,36 @@
         }
       }
     },
+    "The VM hears the Mac’s microphone while it runs. macOS asks once whether Nido may use it." : {
+      "comment" : "Settings explanation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die VM hört das Mikrofon des Macs, solange sie läuft. macOS fragt einmal, ob Nido es verwenden darf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM oye el micrófono del Mac mientras se ejecuta. macOS pregunta una vez si Nido puede usarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM entend le micro du Mac pendant qu’elle tourne. macOS demande une fois si Nido peut l’utiliser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La VM sente il microfono del Mac mentre è in esecuzione. macOS chiede una volta se Nido può usarlo."
+          }
+        }
+      }
+    },
     "The VM is no longer running: the command may be only partly typed. Clear the line in the VM’s Terminal before you try again." : {
       "localizations" : {
         "de" : {
@@ -26003,6 +26593,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La copia avrà un nuovo indirizzo di rete e un nuovo identificatore della macchina. Cartelle condivise, snapshot e stato sospeso non vengono copiati."
+          }
+        }
+      }
+    },
+    "The disk file is encrypted on the Mac with a passphrase kept in your Keychain. Copies of the VM’s folder can’t be read without it. Clones and templates aren’t available yet." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplattendatei wird auf dem Mac mit einer Passphrase verschlüsselt, die in deinem Schlüsselbund liegt. Kopien des VM-Ordners lassen sich ohne sie nicht lesen. Klone und Vorlagen sind noch nicht verfügbar."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo del disco se cifra en el Mac con una frase de contraseña guardada en tu llavero. Las copias de la carpeta de la VM no se pueden leer sin ella. Los clones y las plantillas aún no están disponibles."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier du disque est chiffré sur le Mac avec une phrase secrète conservée dans votre trousseau. Les copies du dossier de la VM sont illisibles sans elle. Les clones et les modèles ne sont pas encore disponibles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file del disco è cifrato sul Mac con una passphrase conservata nel tuo Portachiavi. Le copie della cartella della VM non si possono leggere senza di essa. Cloni e modelli non sono ancora disponibili."
           }
         }
       }
@@ -27529,6 +28148,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questa VM le vede in %@ solo dopo aver eseguito una volta il comando qui sotto."
+          }
+        }
+      }
+    },
+    "This VM’s passphrase isn’t in your Keychain: enter it to open the disk. Nido keeps it only if it opens the disk." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passphrase dieser VM ist nicht in deinem Schlüsselbund: gib sie ein, um die Festplatte zu öffnen. Nido behält sie nur, wenn sie die Festplatte öffnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase de contraseña de esta VM no está en tu llavero: introdúcela para abrir el disco. Nido la guarda solo si abre el disco."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La phrase secrète de cette VM n’est pas dans votre trousseau : saisissez-la pour ouvrir le disque. Nido la conserve seulement si elle ouvre le disque."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passphrase di questa VM non è nel tuo Portachiavi: inseriscila per aprire il disco. Nido la conserva solo se apre il disco."
           }
         }
       }
@@ -33824,6 +34472,35 @@
         }
       }
     },
+    "Passphrase" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passphrase"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frase de contraseña"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phrase secrète"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passphrase"
+          }
+        }
+      }
+    },
     "Password" : {
       "localizations" : {
         "it" : {
@@ -36027,6 +36704,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VM in esecuzione: ferma %@ per cambiare l’impostazione USB."
+          }
+        }
+      }
+    },
+    "VM running: stop %@ to change its shared clipboard." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM läuft: Stoppe %@, um ihre geteilte Zwischenablage zu ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en ejecución: detén %@ para cambiar su portapapeles compartido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en cours d’exécution : arrêtez %@ pour modifier son presse-papiers partagé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM in esecuzione: spegni %@ per cambiarne gli appunti condivisi."
+          }
+        }
+      }
+    },
+    "VM running: stop %@ to change its sound." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM läuft: Stoppe %@, um ihren Ton zu ändern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en ejecución: detén %@ para cambiar su sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM en cours d’exécution : arrêtez %@ pour modifier son son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM in esecuzione: spegni %@ per cambiarne l’audio."
           }
         }
       }

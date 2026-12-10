@@ -10,8 +10,41 @@ struct NetCommand: ParsableCommand {
         commandName: "net",
         abstract: L10n.string("Manage a VM’s controlled network: allowed domains and connection log."),
         discussion: L10n.string("Changes apply within seconds, even while the VM is running. Adding a domain asks for Touch ID or the Mac password; removing one doesn’t."),
-        subcommands: [List.self, Log.self, Allow.self, Deny.self, Reset.self, Forward.self, Private.self]
+        subcommands: [List.self, Log.self, Allow.self, Deny.self, Reset.self, Forward.self, Private.self, HostOnly.self]
     )
+
+    struct HostOnly: ParsableCommand {
+        static let configuration = CommandConfiguration(
+            commandName: "host-only",
+            abstract: L10n.string("Give a stopped Linux VM a network card that reaches only the Mac, or take it away."),
+            discussion: L10n.string("The card is on a network of its own, 10.98.N.0/24: the Mac is .1, the VM .2. The Mac reaches services in the VM without port forwards; the VM reaches no internet and no other VM through it. Off by default."),
+            subcommands: [On.self, Off.self]
+        )
+
+        struct On: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "on", abstract: L10n.string("Give a stopped Linux VM a host-only network and print its addresses."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            func run() throws {
+                print(try CLISupport.netHostOnly(vm: vm, on: true, paths: try CLISupport.preparedPaths()))
+            }
+        }
+
+        struct Off: ParsableCommand {
+            static let configuration = CommandConfiguration(
+                commandName: "off", abstract: L10n.string("Take a stopped VM’s host-only network away."))
+
+            @Argument(help: ArgumentHelp(L10n.string("VM name.")))
+            var vm: String
+
+            func run() throws {
+                print(try CLISupport.netHostOnly(vm: vm, on: false, paths: try CLISupport.preparedPaths()))
+            }
+        }
+    }
 
     struct Private: ParsableCommand {
         static let configuration = CommandConfiguration(

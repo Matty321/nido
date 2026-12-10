@@ -183,6 +183,30 @@ private struct InjectedFailure: Error {}
         #expect(try env.source.readConfig().privateNetwork == member)
     }
 
+    /// #25: a clone keeps the sound output, never the microphone (asked for each VM).
+    @Test func cloneKeepsSoundButNotTheMicrophone() async throws {
+        let env = try CloneEnv()
+        defer { env.cleanup() }
+        _ = try env.source.updateConfig { $0.audio = .outputAndMicrophone }
+
+        let clone = try await env.cloner().clone(try VMName("sorgente"), as: try VMName("copia"), owner: .cli)
+
+        #expect(try clone.readConfig().audio == .output)
+        #expect(try env.source.readConfig().audio == .outputAndMicrophone)
+    }
+
+    /// #26: the shared clipboard is granted to one VM: a clone starts without it.
+    @Test func cloneDoesNotShareTheClipboard() async throws {
+        let env = try CloneEnv()
+        defer { env.cleanup() }
+        _ = try env.source.updateConfig { $0.madeFromISO = true; $0.spiceClipboard = true }
+
+        let clone = try await env.cloner().clone(try VMName("sorgente"), as: try VMName("copia"), owner: .cli)
+
+        #expect(try !clone.readConfig().spiceClipboard)
+        #expect(try env.source.readConfig().spiceClipboard)
+    }
+
     @Test func cloneOfADisposableIsNotDisposable() async throws {
         let env = try CloneEnv()
         defer { env.cleanup() }

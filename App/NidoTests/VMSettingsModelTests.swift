@@ -7,8 +7,113 @@ import Testing
 
 @testable import Nido
 
+/// An image that opens only with `passphrase`.
+private struct DiskOpensWith: DiskImageTool {
+    let passphrase: String
+    func createEncrypted(at url: URL, bytes: UInt64, passphrase: DiskPassphrase) throws {}
+    func attach(_ url: URL, passphrase: DiskPassphrase) throws -> String {
+        guard passphrase.value == self.passphrase else { throw NidoError.diskImageFailed("wrong passphrase") }
+        return "/dev/disk7"
+    }
+    func attachedDevice(of url: URL) throws -> String? { nil }
+    func detach(_ device: String) throws {}
+}
+
+/// Images as plain files: an "attached" image's raw node is a file next to it.
+private struct FileBackedImages: DiskImageTool {
+    func createEncrypted(at url: URL, bytes: UInt64, passphrase: DiskPassphrase) throws {
+        FileManager.default.createFile(atPath: url.path, contents: Data("encrcdsa".utf8))
+    }
+    func attach(_ url: URL, passphrase: DiskPassphrase) throws -> String { "/dev/disk7" + url.path }
+    func attachedDevice(of url: URL) throws -> String? { nil }
+    func detach(_ device: String) throws {}
+    func rawNode(_ device: String) -> String {
+        let node = String(device.dropFirst("/dev/disk7".count)) + ".node"
+        if !FileManager.default.fileExists(atPath: node) { FileManager.default.createFile(atPath: node, contents: nil) }
+        return node
+    }
+}
+
+private struct AnswersOwner: OwnerAuthenticator {
+    let answer: Bool
+    func authenticate(reason: String) async -> Bool { answer }
+}
+
 @MainActor
 struct VMSettingsModelTests {
+    private func makeEncryptedBundle() throws -> (VMBundle, URL, UUID) {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nido-settings-\(UUID().uuidString)", isDirectory: true)
+        var config = VMConfig(
+            id: UUID(), name: try VMName("segreta"), guest: .linux, cpuCount: 2,
+            memoryBytes: UInt64(4) << 30, diskBytes: UInt64(32) << 30, macAddress: "52:54:00:12:34:58")
+        config.diskFormat = .encryptedASIF
+        return (try VMBundle.create(config: config, paths: NidoPaths(root: root)), root, config.id)
+    }
+
+    /// Settings › General of an encrypted VM (#21): the passphrase only after the owner confirms,
+    /// hidden again on request; a plain VM shows nothing of it.
+    @Test func theDiskPassphraseIsShownOnlyAfterTheOwnerConfirms() async throws {
+        let (bundle, root, id) = try makeEncryptedBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let keys = MemoryDiskKeyStore()
+        try keys.save(try #require(DiskPassphrase("stored-one")), vm: id)
+        let images = DiskOpensWith(passphrase: "stored-one")
+
+        let refused = try VMSettingsModel(bundle: bundle, diskKeys: keys, diskImages: images, owner: AnswersOwner(answer: false))
+        #expect(refused.hasEncryptedDisk && refused.diskKeyStored)
+        await refused.showDiskPassphrase()
+        #expect(refused.revealedDiskPassphrase == nil)
+        #expect(refused.diskKeyError != nil)
+
+        let model = try VMSettingsModel(bundle: bundle, diskKeys: keys, diskImages: images, owner: AnswersOwner(answer: true))
+        await model.showDiskPassphrase()
+        #expect(model.revealedDiskPassphrase == "stored-one")
+        model.hideDiskPassphrase()
+        #expect(model.revealedDiskPassphrase == nil)
+
+        let (plain, plainRoot) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: plainRoot) }
+        #expect(!(try VMSettingsModel(bundle: plain, diskKeys: keys)).hasEncryptedDisk)
+    }
+
+    /// A plain Linux VM can be encrypted from Settings › General (#22): afterwards the section
+    /// shows the stored passphrase instead; a macOS VM isn't offered it.
+    @Test func aPlainLinuxVMIsEncryptedFromTheSettings() async throws {
+        let (bundle, root) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data(repeating: 0xAB, count: 8192).write(to: bundle.diskURL)
+        for url in [bundle.nvramURL, bundle.machineIdentifierURL, bundle.seedURL] { try Data("x".utf8).write(to: url) }
+        let keys = MemoryDiskKeyStore()
+        let model = try VMSettingsModel(
+            bundle: bundle, diskKeys: keys, diskImages: FileBackedImages(), owner: AnswersOwner(answer: true))
+        #expect(model.showsEncryptDisk && model.canEncryptDisk && !model.hasEncryptedDisk)
+        #expect(await model.encryptDisk(), "\(model.diskKeyError ?? "")")
+        #expect(model.hasEncryptedDisk && model.diskKeyStored && !model.showsEncryptDisk)
+        #expect(try bundle.readConfig().diskFormat == .encryptedASIF)
+
+        let (mac, macRoot) = try makeMacBundle()
+        defer { try? FileManager.default.removeItem(at: macRoot) }
+        #expect(!(try VMSettingsModel(bundle: mac, diskKeys: keys)).showsEncryptDisk)
+    }
+
+    /// A moved VM without its passphrase: the one entered is kept only if it opens the disk.
+    @Test func aMovedVMTakesThePassphraseThatOpensItsDisk() async throws {
+        let (bundle, root, id) = try makeEncryptedBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let keys = MemoryDiskKeyStore()
+        let model = try VMSettingsModel(
+            bundle: bundle, diskKeys: keys, diskImages: DiskOpensWith(passphrase: "right-one"), owner: AnswersOwner(answer: true))
+        #expect(model.hasEncryptedDisk && !model.diskKeyStored)
+        model.enteredDiskPassphrase = "wrong"
+        #expect(!(await model.importDiskPassphrase()))
+        #expect(model.diskKeyError != nil && !model.diskKeyStored)
+        model.enteredDiskPassphrase = "right-one"
+        #expect(await model.importDiskPassphrase())
+        #expect(model.diskKeyStored && model.diskKeyError == nil && model.enteredDiskPassphrase.isEmpty)
+        #expect(try keys.read(vm: id)?.value == "right-one")
+    }
+
     private func makeBundle(cpuCount: Int = 2) throws -> (VMBundle, URL) {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("nido-settings-\(UUID().uuidString)", isDirectory: true)
@@ -666,6 +771,59 @@ struct VMSettingsModelTests {
         let (mac, macRoot) = try makeMacBundle()
         defer { try? FileManager.default.removeItem(at: macRoot) }
         #expect(try !VMSettingsModel(bundle: mac, usbAvailable: true).showsUSB)
+    }
+
+    /// Shared clipboard over SPICE (#26): only for a Linux VM with a screen; off by default;
+    /// changed only when stopped.
+    @Test func spiceClipboardToggle() async throws {
+        let (bundle, root) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        #expect(try !VMSettingsModel(bundle: bundle).showsSpiceClipboard)
+        _ = try bundle.updateConfig { $0.madeFromISO = true }
+        let model = try VMSettingsModel(bundle: bundle)
+        #expect(model.showsSpiceClipboard && !model.spiceClipboard)
+        #expect(await model.setSpiceClipboard(true))
+        #expect(model.spiceClipboard)
+        #expect(try bundle.readConfig().spiceClipboard)
+        let lock = try BundleLock.acquire(bundle, owner: .cli)
+        model.refresh()
+        #expect(model.isSpiceClipboardLocked)
+        #expect(await model.setSpiceClipboard(false) == false)
+        #expect(model.shareError == VMSettingsModel.spiceClipboardRunningMessage("debian-13"))
+        lock.release()
+        model.refresh()
+        #expect(await model.setSpiceClipboard(false))
+        #expect(try !bundle.readConfig().spiceClipboard)
+    }
+
+    /// Sound (#25): Linux only; the microphone only on top of the output, and taking the output
+    /// away takes the microphone too; changed only when stopped.
+    @Test func soundAndMicrophoneToggles() async throws {
+        let (bundle, root) = try makeBundle()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let model = try VMSettingsModel(bundle: bundle)
+        #expect(model.showsAudio && !model.soundOn && !model.microphoneOn && !model.canChangeMicrophone)
+        #expect(await model.setMicrophone(true) == false)
+        #expect(try bundle.readConfig().audio == nil)
+        #expect(await model.setSound(true))
+        #expect(model.soundOn && model.canChangeMicrophone)
+        #expect(try bundle.readConfig().audio == .output)
+        #expect(await model.setMicrophone(true))
+        #expect(try bundle.readConfig().audio == .outputAndMicrophone)
+        #expect(await model.setSound(false))
+        #expect(!model.soundOn && !model.microphoneOn)
+        #expect(try bundle.readConfig().audio == nil)
+
+        let lock = try BundleLock.acquire(bundle, owner: .cli)
+        model.refresh()
+        #expect(model.isAudioLocked)
+        #expect(await model.setSound(true) == false)
+        #expect(model.shareError == VMSettingsModel.audioRunningMessage("debian-13"))
+        lock.release()
+
+        let (mac, macRoot) = try makeMacBundle()
+        defer { try? FileManager.default.removeItem(at: macRoot) }
+        #expect(try !VMSettingsModel(bundle: mac).showsAudio)
     }
 
     @Test func rosettaStaysOffWithTheReasonWhenMissing() async throws {

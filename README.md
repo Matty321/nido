@@ -12,9 +12,9 @@ The name stands for **N**ative **I**solated, **D**efault **O**ffline. *Nido* is 
 
 - **Linux VMs from official cloud images**: Debian 13, Ubuntu Server 26.04 LTS and 24.04 LTS, for arm64 (amd64 on Intel Macs), and Fedora 45 Cloud on Apple silicon. Nido downloads them only from the projects’ official sources and verifies them before use (SHA-512 for Debian, SHA-256 and the project’s signature for Ubuntu and Fedora). You can also start from a local disk image, raw or qcow2, or boot any distribution’s installer ISO (`nido create <name> --iso <file>`).
 - **macOS VMs from an IPSW file**, yours or downloaded from Apple when you ask. Nido never changes or moves a file you chose, and downloads macOS from Apple only when you ask. Installation takes 4 to 20 minutes.
-- **Snapshots, suspend, clones and templates**: go back to an earlier state, pick up a suspended VM where you left it, copy a stopped VM in an instant, or save one as a template for new VMs.
+- **Snapshots, suspend, clones and templates**: go back to an earlier state, pick up a suspended VM where you left it, copy a stopped VM in an instant, or save one as a template for new VMs. A VM folder received from someone else comes in with `nido import`, without any of the sender’s grants.
 - **Shared folders and Rosetta**: share a Mac folder with a VM, read only unless you choose otherwise, and run x86_64 programs in Linux VMs with Rosetta.
-- **Controlled network**: a new VM reaches only the domains on its list, and Nido tells you about every connection it blocks. Linux VMs can also share a private network with no internet, and, on macOS 27, receive a USB device of the Mac when you attach one.
+- **Controlled network**: a new VM reaches only the domains on its list, and Nido tells you about every connection it blocks. Linux VMs can also share a private network with no internet, or get a host-only card the Mac reaches without port forwards, and, on macOS 27, receive a USB device of the Mac when you attach one.
 - **AI in Linux VMs**: Nido Guest Tools show the VM’s CPU, memory and disk without going through the network. Install Ollama and a model with one click and chat with it from the app, or connect a VM to Hugging Face Inference Providers through the optional AI bridge.
 - **In your language**: the app and the `nido` command speak English, Italian, German, Spanish and French, and follow the language you use in macOS.
 
@@ -121,7 +121,7 @@ Build the app, in Debug and Release:
 scripts/build-app.sh
 ```
 
-The app ends up in `App/build/Build/Products/Release/Nido.app`; copy it to the Applications folder, then install the command with **Nido › Install the nido Command…**. The script signs the app, the `nido` command inside it and `gvproxy` ad hoc, with the Hardened Runtime, and checks that the only entitlement is `com.apple.security.virtualization`: you don’t need an Apple developer account. To sign with one of your own identities, set `NIDO_SIGN_IDENTITY` to its name or SHA-1 hash in the keychain. A build from source has no update feed, so it never checks for updates.
+The app ends up in `App/build/Build/Products/Release/Nido.app`; copy it to the Applications folder, then install the command with **Nido › Install the nido Command…**. The script signs the app, the `nido` command inside it and `gvproxy` ad hoc, with the Hardened Runtime, and checks that the only entitlements are `com.apple.security.virtualization` and `com.apple.security.device.audio-input` (the microphone, for a Linux VM you give it): you don’t need an Apple developer account. To sign with one of your own identities, set `NIDO_SIGN_IDENTITY` to its name or SHA-1 hash in the keychain. A build from source has no update feed, so it never checks for updates.
 
 `scripts/install.sh` does it all in one step: it builds Release, replaces `/Applications/Nido.app` and links `~/.local/bin/nido` to the command. It signs with a Developer ID Application certificate if your keychain has one, and ad hoc otherwise.
 

@@ -151,6 +151,28 @@ public struct VMConfig: Codable, Sendable, Equatable {
     /// Optional and additive, no schema bump: written only when set; a key that does not decode
     /// reads as none. In `stateHash()` (the card changes the machine). Clones never inherit it.
     public var privateNetwork: PrivateNetworkMember?
+    /// Linux: the VM's host-only network (#24): a card with this MAC on an isolated vmnet network
+    /// of its own, where the Mac has `10.98.N.1` and the VM `10.98.N.2`; no route out. Off by
+    /// default; set and cleared only on a stopped VM (`nido net host-only`). Optional and
+    /// additive, no schema bump: written only when set; a key that does not decode reads as none.
+    /// In `stateHash()` (the card changes the machine). Clones never inherit it.
+    public var hostOnly: HostOnlyLink?
+    /// Linux: sound (#25): `output` plays on the Mac, `output-microphone` also hears the Mac's
+    /// microphone. Off (nil) by default; changed only on a stopped VM (`nido audio`, Settings).
+    /// Optional and additive, no schema bump: written only when on; a value this Nido doesn't
+    /// know reads as off. In `stateHash()` (the device changes the machine). Clones keep the
+    /// output, never the microphone.
+    public var audio: GuestAudio?
+    /// Linux with a screen (made from an installer ISO): the clipboard is shared with the guest's
+    /// desktop through the SPICE agent (#26, `spice-vdagent` in the guest). Off by default; changed
+    /// only on a stopped VM (Settings › Sharing). Optional and additive, no schema bump: the key
+    /// (`spiceClipboard`) is written only when true. In `stateHash()` for a VM with a screen (the
+    /// console port changes the machine). Clones never inherit it.
+    public var spiceClipboard: Bool {
+        get { spiceClipboardFlag ?? false }
+        set { spiceClipboardFlag = newValue ? true : nil }
+    }
+    private var spiceClipboardFlag: Bool?
     /// Linux, macOS 27: the VM starts with a USB controller (XHCI), so the user can pass it one
     /// USB device of the Mac while it runs (#14, `USBPassthroughHub`). The controller holds no
     /// device; each one is attached explicitly, for one VM, and never recorded here. Off by
@@ -162,6 +184,20 @@ public struct VMConfig: Codable, Sendable, Equatable {
         set { usbPassthroughFlag = newValue ? true : nil }
     }
     private var usbPassthroughFlag: Bool?
+    /// Linux: how `disk.img` is stored when it isn't the plain raw image (#17). `encrypted-asif`:
+    /// an AES-256 ASIF image whose passphrase is in the Keychain under `id` (`DiskKeyStore`);
+    /// Nido attaches it and gives Virtualization the device. Missing = raw. Optional and additive,
+    /// no schema bump: the key (`diskFormat`) is written only for an encrypted disk. A value this
+    /// Nido doesn't know is kept as read and refused at start (`unknownDiskFormat`), never taken
+    /// for a raw disk. Not in `stateHash()`: a saved state resumes with the device on another node.
+    public var diskFormat: DiskFormat? {
+        get { diskFormatID.flatMap(DiskFormat.init(rawValue:)) }
+        set { diskFormatID = newValue?.rawValue }
+    }
+    /// The `diskFormat` key as the file has it.
+    public private(set) var diskFormatID: String?
+    /// Whether `disk.img` is anything but the raw image (also a format this Nido doesn't know).
+    public var hasEncryptedDisk: Bool { diskFormatID != nil }
     /// The `portForwards` key as the file has it (nil when absent or empty).
     private var portForwardList: [PortForward]?
     /// Linux, `nido create --iso`: the real path of the installer ISO on the Mac
@@ -294,8 +330,10 @@ public struct VMConfig: Codable, Sendable, Equatable {
         case architectureID = "architecture"
         case installerISOPath = "installerISO"
         case fromISOFlag = "fromISO"
-        case privateNetwork
+        case privateNetwork, hostOnly, audio
+        case spiceClipboardFlag = "spiceClipboard"
         case usbPassthroughFlag = "usbPassthrough"
+        case diskFormatID = "diskFormat"
     }
 
     /// Fields missing from the file (older schemas) take their defaults; a missing
@@ -347,7 +385,11 @@ public struct VMConfig: Codable, Sendable, Equatable {
         installerISOPath = (try? c.decodeIfPresent(String.self, forKey: .installerISOPath)) ?? nil
         fromISOFlag = ((try? c.decodeIfPresent(Bool.self, forKey: .fromISOFlag)) ?? nil) == true ? true : nil
         privateNetwork = (try? c.decodeIfPresent(PrivateNetworkMember.self, forKey: .privateNetwork)) ?? nil
+        hostOnly = (try? c.decodeIfPresent(HostOnlyLink.self, forKey: .hostOnly)) ?? nil
+        audio = (try? c.decodeIfPresent(GuestAudio.self, forKey: .audio)) ?? nil
+        spiceClipboardFlag = ((try? c.decodeIfPresent(Bool.self, forKey: .spiceClipboardFlag)) ?? nil) == true ? true : nil
         usbPassthroughFlag = ((try? c.decodeIfPresent(Bool.self, forKey: .usbPassthroughFlag)) ?? nil) == true ? true : nil
+        diskFormatID = try c.decodeIfPresent(String.self, forKey: .diskFormatID)
     }
 
     /// Accepts a guest account name for `sshUser`: `^[a-z_][a-z0-9_-]{0,31}$` (ASCII only), so it
@@ -392,6 +434,12 @@ public struct VMConfig: Codable, Sendable, Equatable {
             let screen: Bool?
             /// Omitted (nil) unless the VM is on the private network: the MAC of its second card (#12).
             let privateNetwork: String?
+            /// Omitted (nil) unless the VM has a host-only card: its MAC (#24).
+            let hostOnly: String?
+            /// Omitted (nil) unless a Linux VM with sound: its setting (#25).
+            let audio: String?
+            /// Omitted (nil) unless a Linux VM with a screen shares its clipboard over SPICE (#26).
+            let spiceClipboard: Bool?
             /// Omitted (nil) unless a Linux VM with a USB controller (#14).
             let usbController: Bool?
         }
@@ -406,6 +454,9 @@ public struct VMConfig: Codable, Sendable, Equatable {
             installerMedia: installerAttached ? true : nil,
             screen: guest == .linux && isFromInstallerISO ? true : nil,
             privateNetwork: guest == .linux ? privateNetwork?.macAddress : nil,
+            hostOnly: guest == .linux ? hostOnly?.macAddress : nil,
+            audio: guest == .linux ? audio?.rawValue : nil,
+            spiceClipboard: guest == .linux && isFromInstallerISO && spiceClipboard ? true : nil,
             usbController: guest == .linux && usbPassthrough ? true : nil)
         let data: Data
         do {
@@ -524,4 +575,10 @@ public enum ResourceLimits {
                 "disk: \(String(diskBytes)) bytes is smaller than the image (\(String(imageBytes)) bytes)"))
         }
     }
+}
+
+/// How a Linux VM's `disk.img` is stored, when it isn't the plain raw image (`VMConfig.diskFormat`).
+public enum DiskFormat: String, Sendable, Codable, CaseIterable {
+    /// An AES-256 ASIF image, attached by Nido with a passphrase from the Keychain (#17).
+    case encryptedASIF = "encrypted-asif"
 }

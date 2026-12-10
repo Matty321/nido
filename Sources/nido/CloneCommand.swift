@@ -16,7 +16,30 @@ struct CloneCommand: AsyncParsableCommand {
     @Argument(help: ArgumentHelp(L10n.string("Name of the new VM (letters, digits, '.', '_', '-').")))
     var name: String
 
+    @Flag(name: .customLong("new-disk-key"), help: ArgumentHelp(L10n.string("For an encrypted disk: give the copy its own passphrase (a full copy of the disk, slower). Without it the copy shares the original's passphrase, in its own Keychain item.")))
+    var newDiskKey = false
+
     func run() async throws {
-        print(try await CLISupport.cloneVM(source: source, target: name, paths: try CLISupport.preparedPaths()))
+        print(try await CLISupport.cloneVM(
+            source: source, target: name, paths: try CLISupport.preparedPaths(), diskKey: newDiskKey ? .new : .shared))
+    }
+}
+
+/// `nido import` (#28).
+struct ImportCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "import",
+        abstract: L10n.string("Import a VM folder (.nidovm) made on another Mac or account."),
+        discussion: L10n.string("Nothing in the folder is trusted: a symbolic link or a file Nido doesn’t write refuses the import. Only the machine is copied (disk and firmware files); the VM gets a new identity and none of the sender’s grants (shared folders, Rosetta, clipboard, sound, USB, ports, networks), and its network is the controlled one with no domain allowed. The folder itself is left as it is.")
+    )
+
+    @Argument(help: ArgumentHelp(L10n.string("Path of the .nidovm folder.")))
+    var path: String
+
+    @Option(help: ArgumentHelp(L10n.string("Name of the new VM (default: the folder’s name).")))
+    var name: String?
+
+    func run() async throws {
+        print(try await CLISupport.importVM(path: path, name: name, paths: try CLISupport.preparedPaths()))
     }
 }

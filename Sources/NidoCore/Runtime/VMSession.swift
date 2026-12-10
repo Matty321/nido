@@ -115,6 +115,11 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
     /// The relay of the private network (`VMConfig.privateNetwork`, #12), nil for a VM not on it.
     /// Shut down once the machine is gone.
     @ObservationIgnored public let privateRelay: PrivateNetworkRelay?
+    /// The relay of the host-only network (`VMConfig.hostOnly`, #24), nil without one.
+    /// Shut down once the machine is gone.
+    @ObservationIgnored public let hostOnlyRelay: PrivateNetworkRelay?
+    /// The encrypted disk attached for this run (#17), detached once the machine is gone.
+    @ObservationIgnored public let encryptedDisk: AttachedEncryptedDisk?
 
     /// The remote AI bridge of this session (app sessions only; `nido start` never attaches one).
     /// Kept as long as the session: the listener's delegate is weak.
@@ -250,8 +255,11 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
             do {
                 try built.configuration.validate()
             } catch {
-                // The caller shuts the controlled network's relay down; this one was started here.
+                // The caller shuts the controlled network's relay down; this one was started here,
+                // and so was the attachment of an encrypted disk.
                 built.privateRelay?.shutdown()
+                built.hostOnlyRelay?.shutdown()
+                built.encryptedDisk?.detach()
                 throw error
             }
             return (config, built, serialConsole)
@@ -282,6 +290,8 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
         self.rosettaAttached = built.rosettaAttached
         self.egressRelay = built.egressRelay
         self.privateRelay = built.privateRelay
+        self.hostOnlyRelay = built.hostOnlyRelay
+        self.encryptedDisk = built.encryptedDisk
         self.vm = VZVirtualMachine(configuration: configuration)
         super.init()
         vm.delegate = self
@@ -454,6 +464,11 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
         #endif
     }
 
+    /// Pushes an encrypted disk's acknowledged writes into its image file (see `MachineStateSaving`).
+    public func flushDisk() async throws {
+        try encryptedDisk?.synchronize()
+    }
+
     /// Restores a state written by `saveMachineState(to:)` instead of booting: only into a session
     /// that has never started or restored (otherwise `.vmMustBeStopped`); after a failed restore
     /// the same session may still `start()` from cold. On success the VM is `.paused` (call
@@ -575,13 +590,17 @@ public final class VMSession: NSObject, VZVirtualMachineDelegate, MachineStateSa
     }
 
     /// Once the machine is gone, gvproxy and the relays stop: the guest's network ends lead nowhere.
+    /// An encrypted disk is detached then too (also after a suspension saved the state: a resume
+    /// attaches it again, maybe on another node).
     private func shutDownEgressRelayIfGone() {
-        guard egressRelay != nil || privateRelay != nil else { return }
+        guard egressRelay != nil || privateRelay != nil || hostOnlyRelay != nil || encryptedDisk != nil else { return }
         switch state {
         case .stopped, .error:
             if vm.state == .stopped || vm.state == .error {
                 egressRelay?.shutdown()
                 privateRelay?.shutdown()
+                hostOnlyRelay?.shutdown()
+                encryptedDisk?.detach()
             }
         default:
             break

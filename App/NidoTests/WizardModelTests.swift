@@ -541,6 +541,25 @@ final class WizardModelTests {
         #expect(request.publicKey == validPublicKey.split(separator: " ").prefix(2).joined(separator: " "))
     }
 
+    /// The Encrypted disk switch (#17) is off by default, offered only for a Linux VM made from an
+    /// image, and carried into the creation request.
+    @Test func encryptedDiskSwitchGoesIntoTheRequest() async throws {
+        let key = try writeKey(validPublicKey)
+        let creator = FakeCreator()
+        let local = tmp.appendingPathComponent("base.raw")
+        try Data(repeating: 0, count: 1 << 20).write(to: local)
+        let model = WizardModel(registry: FakeRegistry(), images: .localFile(local), creator: creator,
+                                defaultKeyURL: key, physicalMemory: 32 << 30)
+        await model.load()
+        #expect(!model.encryptDisk)
+        #expect(model.offersDiskEncryption)
+        model.encryptDisk = true
+        for _ in 0..<5 { await model.next() }
+
+        let request = try #require(creator.requests.first)
+        #expect(request.encryptDisk)
+    }
+
     @Test func creationFailureShowsRetry() async throws {
         let creator = FakeCreator()
         creator.fail(with: .processFailed(executable: "hdiutil", status: 1))

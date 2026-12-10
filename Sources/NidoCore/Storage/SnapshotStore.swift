@@ -17,6 +17,14 @@ public protocol MachineStateSaving: AnyObject, Sendable {
     func pause() async throws
     func resume() async throws
     func saveMachineState(to url: URL) async throws
+    /// Pushes the writes the guest's disk has acknowledged down to the disk's file. Needed for an
+    /// encrypted disk, whose disk-image driver keeps them until told to synchronize; called only
+    /// for one, while paused, before the disk is cloned.
+    func flushDisk() async throws
+}
+
+public extension MachineStateSaving {
+    func flushDisk() async throws {}
 }
 
 /// Points of `SnapshotStore` where the tests inject a failure (or a simulated crash, see
@@ -224,8 +232,8 @@ public struct SnapshotStore: Sendable {
         do {
             if let liveSession {
                 return try await createLive(
-                    id: id, name: name, partial: partial, guest: config.guest, session: liveSession,
-                    createdBy: createdBy)
+                    id: id, name: name, partial: partial, guest: config.guest,
+                    flushDisk: config.hasEncryptedDisk, session: liveSession, createdBy: createdBy)
             }
             try cloneMachineFiles(of: config.guest, into: partial)
             if suspendedHash != nil {
@@ -249,10 +257,12 @@ public struct SnapshotStore: Sendable {
         }
     }
 
-    /// Pause (unless already paused), save, clone, commit, resume. The VM is resumed whatever
-    /// happens if this call paused it; a failed resume after the commit is `.snapshotResumeFailed`.
+    /// Pause (unless already paused), save, flush an encrypted disk, clone, commit, resume. The VM
+    /// is resumed whatever happens if this call paused it; a failed resume after the commit is
+    /// `.snapshotResumeFailed`.
     private func createLive(
-        id: UUID, name: String, partial: URL, guest: GuestOS, session: any MachineStateSaving, createdBy: String?
+        id: UUID, name: String, partial: URL, guest: GuestOS, flushDisk: Bool, session: any MachineStateSaving,
+        createdBy: String?
     ) async throws -> (snapshot: Snapshot, warnings: [String]) {
         let pausedHere = await session.state == .running
         if pausedHere { try await session.pause() }
@@ -266,6 +276,8 @@ public struct SnapshotStore: Sendable {
             try await session.saveMachineState(to: stateURL)
             try protect(stateURL)
             try fault(.stateSaved)
+            // Without it the clone misses writes the saved state counts as done (#19).
+            if flushDisk { try await session.flushDisk() }
             try cloneMachineFiles(of: guest, into: partial)
             snapshot = Snapshot(
                 id: id, name: name, createdAt: Date(), hasSavedState: true,
@@ -587,6 +599,10 @@ public struct SnapshotStore: Sendable {
     @discardableResult
     public func recoverInterruptedOperations() -> RecoveryOutcome {
         let fm = FileManager.default
+        // A disk encryption stopped by a crash (#22): finished or rolled back first.
+        DiskConversion.recoverInterrupted(bundle: bundle, keys: KeychainDiskKeyStore())
+        // A macOS disk's conversion to ASIF stopped by a crash (#27): the same.
+        MacDiskConversion.recoverInterrupted(bundle: bundle)
         if isRealDirectory(bundle.snapshotsURL),
             let entries = try? fm.contentsOfDirectory(atPath: bundle.snapshotsURL.path) {
             for entry in entries where entry.hasPrefix(".")

@@ -89,6 +89,10 @@ final class WizardModel: Identifiable {
     /// The proposed memory, shown as the recommendation.
     private(set) var defaultMemoryGiB = 4
     var diskGiB = 16
+    /// An encrypted disk for a new Linux VM made from an image (#17): off by default.
+    var encryptDisk = false
+    /// The encrypted-disk switch is offered for a Linux VM made from an image, not from a template.
+    var offersDiskEncryption: Bool { !isMac && !isFromTemplate }
     private(set) var publicKeyURL: URL?
     /// Why the chosen key was refused, shown under the field.
     private(set) var keyError: String?
@@ -1824,12 +1828,14 @@ final class WizardModel: Identifiable {
             guard let diskBytes else { throw NidoError.invalidResources(Self.diskTooLarge) }
             // Read again: the file may have changed since it was chosen.
             let key = try VMControl.readPublicKey(at: publicKeyURL)
-            try await creator.create(LinuxVMRequest(
+            var request = LinuxVMRequest(
                 name: vmName, baseImage: imageURL, cpuCount: cpuCount, memoryBytes: memoryBytes,
                 diskBytes: diskBytes, publicKey: key, profile: provisioningProfile,
                 sshPublicKeyPath: publicKeyURL.path,
                 pendingProvisioning: phaseTwoPlan.map { PendingProvisioning(ollama: true, model: $0.model) },
-                distribution: distribution))
+                distribution: distribution)
+            request.encryptDisk = encryptDisk
+            try await creator.create(request)
             existingNames.insert(vmName.rawValue.lowercased())
             phase = .done(vmName)
             onCreated(vmName)

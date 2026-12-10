@@ -307,4 +307,44 @@ extension CLISupport {
             ? L10n.string("\(shown) left the private network.")
             : L10n.string("\(shown) isn’t on the private network.")
     }
+
+    // MARK: - net host-only
+
+    /// `nido net host-only <vm> on|off` (#24): gives a stopped, not suspended Linux VM a
+    /// host-only network of its own (the Mac at `10.98.N.1`, the VM at `.2`), or takes it away.
+    /// The subnet is given out under the root's allocation lock. On: the text says what to run
+    /// once in the guest (`HostOnlyNetwork.guestCommand`), or which card gets which address for a
+    /// VM of no known distribution. Returns the text for stdout.
+    public static func netHostOnly(vm: String, on: Bool, paths: NidoPaths) throws -> String {
+        let (name, bundle) = try openNet(vm, paths: paths)
+        let shown = name.rawValue
+        if on {
+            var hadOne = false
+            let config = try PrivateNetwork.withAllocationLock(paths: paths) {
+                try editStoppedConfig(bundle, name) { config in
+                    hadOne = config.hostOnly != nil
+                    try HostOnlyNetwork.join(&config, bundle: bundle, paths: paths)
+                }
+            }
+            guard let link = config.hostOnly else { return "" }
+            let (mac, guest) = (link.macSideAddress, link.guestAddress)
+            if hadOne { return L10n.string("\(shown) already has a host-only network: the Mac is \(mac), the VM \(guest).") }
+            guard let command = HostOnlyNetwork.guestCommand(link, distribution: config.linuxDistribution) else {
+                let card = link.macAddress
+                return L10n.string("\(shown) has a host-only network: the Mac is \(mac). In the VM, give \(guest)/24, no gateway, to the network card with the MAC \(card).")
+            }
+            return L10n.string("\(shown) has a host-only network: the Mac is \(mac), the VM \(guest). Run this once in the VM so its new network card gets its address:")
+                + "\n  " + command
+        }
+        var hadOne = false
+        _ = try editStoppedConfig(bundle, name) { config in
+            hadOne = config.hostOnly != nil
+            guard hadOne else { return }
+            try HostOnlyNetwork.checkNotSuspended(bundle, config)
+            HostOnlyNetwork.leave(&config)
+        }
+        return hadOne
+            ? L10n.string("\(shown) no longer has a host-only network.")
+            : L10n.string("\(shown) has no host-only network.")
+    }
 }

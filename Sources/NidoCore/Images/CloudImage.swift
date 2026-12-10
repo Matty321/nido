@@ -5,6 +5,10 @@ import Foundation
 /// means Debian 13: every Linux VM created before Ubuntu was in the catalog). Fedora has an
 /// arm64 image only.
 public enum LinuxDistribution: String, Codable, Sendable, CaseIterable {
+    /// Debian's cloud kernel has no sound or USB: this puts the generic one in its place. Both
+    /// steps are needed: with the same version installed, GRUB boots the cloud kernel first.
+    public static let debianGenericKernelCommand = "sudo apt install linux-image-arm64 && sudo apt purge 'linux-image-*cloud*'"
+
     case debian13 = "debian-13"
     case ubuntu2604 = "ubuntu-26.04"
     case ubuntu2404 = "ubuntu-24.04"
@@ -225,5 +229,40 @@ public enum CloudImageCatalog {
     /// The image with id `id` for `architecture` (this Mac's by default).
     public static func image(id: String, architecture: CPUArchitecture = HostPlatform.current.architecture) -> CloudImage? {
         all(for: architecture).first { $0.id == id }
+    }
+}
+
+/// What a catalog guest's kernel needs for USB devices (#34), checked on 2026-12-10 on cloud
+/// images with a USB controller: every one has the XHCI driver and `usb-storage`.
+/// - Debian 13: the cloud kernel has no USB at all (`debianGenericKernelCommand`).
+/// - Ubuntu 26.04: everything, in `linux-modules`.
+/// - Ubuntu 24.04: storage and keyboards; serial adapters (`cdc_acm`, `ftdi_sio`) and USB sound are
+///   in `linux-modules-extra`.
+/// - Fedora 45: storage, keyboards and `cdc_acm`; `ftdi_sio` and USB sound are in `kernel-modules`.
+public struct USBKernelHint: Equatable, Sendable {
+    /// Localized: what the kernel lacks, ending with a colon before `command`.
+    public let text: String
+    /// What to run once in the guest.
+    public let command: String
+
+    /// The hint for a guest of `distribution`; nil when its kernel needs nothing, or for a VM made
+    /// from an installer ISO (nil distribution: whatever kernel the user installed).
+    public static func forGuest(_ distribution: LinuxDistribution?) -> USBKernelHint? {
+        switch distribution {
+        case .debian13:
+            USBKernelHint(
+                text: L10n.string("The VM’s kernel needs USB support: Debian’s cloud kernel has none. In a Debian VM, run this once, then restart it:"),
+                command: LinuxDistribution.debianGenericKernelCommand)
+        case .ubuntu2404:
+            USBKernelHint(
+                text: L10n.string("Ubuntu 24.04’s kernel has USB storage and keyboards; serial adapters and USB sound also need this package. Run this once:"),
+                command: "sudo apt install linux-modules-extra-$(uname -r)")
+        case .fedora45:
+            USBKernelHint(
+                text: L10n.string("Fedora 45’s kernel has USB storage, keyboards and CDC ACM serial devices; other serial adapters and USB sound also need this package. Run this once:"),
+                command: "sudo dnf install kernel-modules")
+        case .ubuntu2604, nil:
+            nil
+        }
     }
 }

@@ -45,6 +45,8 @@ public struct ISOVMRequest: Sendable {
     public var cpuCount: Int
     public var memoryBytes: UInt64
     public var diskBytes: UInt64
+    /// An encrypted disk (#17, `VMConfig.diskFormat`), empty like the raw one.
+    public var encryptDisk = false
 
     public init(name: VMName, iso: URL, cpuCount: Int, memoryBytes: UInt64, diskBytes: UInt64) {
         self.name = name

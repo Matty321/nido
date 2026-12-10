@@ -135,6 +135,9 @@ struct StartCommand: AsyncParsableCommand {
         if let relay = final.privateRelay {
             await Task.detached { relay.shutdownAndWait() }.value
         }
+        if let relay = final.hostOnlyRelay {
+            await Task.detached { relay.shutdownAndWait() }.value
+        }
         // The machine is gone: read what is left in the console pipe into console.log, end the
         // console and let the mirror print what it already read, for at most 2 s.
         await final.serialConsole?.closeAndWait()
@@ -289,6 +292,9 @@ private final class StartWiring: StartRunWiring {
             await Task.detached { relay.shutdownAndWait() }.value
         }
         if let relay = session.privateRelay {
+            await Task.detached { relay.shutdownAndWait() }.value
+        }
+        if let relay = session.hostOnlyRelay {
             await Task.detached { relay.shutdownAndWait() }.value
         }
         await session.serialConsole?.closeAndWait()

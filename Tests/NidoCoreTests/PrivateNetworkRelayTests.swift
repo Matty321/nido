@@ -98,6 +98,39 @@ private final class FakeLink: PrivateLink, @unchecked Sendable {
         #expect(link.written == [mine])
     }
 
+    static func ipv4(to destination: [UInt8], from source: [UInt8], _ dst: [UInt8], _ src: [UInt8]) -> [UInt8] {
+        var header = [UInt8](repeating: 0, count: 20)
+        header[0] = 0x45
+        header.replaceSubrange(12..<16, with: src)
+        header.replaceSubrange(16..<20, with: dst)
+        return destination + source + [0x08, 0x00] + header
+    }
+
+    /// Host-only (#24): with `onlyPeer`, IPv4 leaves only for the Mac's side address and reaches
+    /// the guest only from it, both ways through the pumps.
+    @Test func hostOnlyRelayKeepsTheGuestToTheMacSide() throws {
+        let link = FakeLink()
+        let relay = try PrivateNetworkRelay(
+            network: UUID(), macAddress: "02:6E:69:64:6F:03", onlyPeer: "10.98.3.1",
+            options: .init { _, queue in
+                link.attach(queue)
+                return link
+            })
+        defer { relay.shutdownAndWait() }
+        let (macSide, guest, elsewhere): ([UInt8], [UInt8], [UInt8]) = ([10, 98, 3, 1], [10, 98, 3, 2], [192, 168, 64, 9])
+        let toMac = Self.ipv4(to: Self.other, from: Self.mac, macSide, guest)
+        sendFromGuest(relay, Self.ipv4(to: Self.other, from: Self.mac, elsewhere, guest))
+        sendFromGuest(relay, toMac)
+        waitFor { !link.written.isEmpty }
+        usleep(100_000)
+        #expect(link.written == [toMac])
+
+        let fromMac = Self.ipv4(to: Self.mac, from: Self.other, guest, macSide)
+        link.deliver(Self.ipv4(to: Self.mac, from: Self.other, guest, elsewhere))
+        link.deliver(fromMac)
+        #expect(receivedByGuest(relay) == [fromMac])
+    }
+
     /// The network's frames reach the guest only for its MAC or a group.
     @Test func onlyFramesForTheGuestReachIt() throws {
         let link = FakeLink()

@@ -115,3 +115,43 @@ struct CloneCommandTests {
     }
 }
 #endif
+
+@Suite(.italian) struct EncryptedCloneLineTests {
+    /// The copy of an encrypted disk says what key it got (#20); the shared one says what that
+    /// means.
+    @Test func theLineSaysWhichKeyTheCopyGot() {
+        let shared = CLISupport.diskKeyLine(.shared, copy: "b", source: "a")
+        #expect(shared.contains("b") && shared.contains("a") && shared.contains("Portachiavi"))
+        let new = CLISupport.diskKeyLine(.new, copy: "b", source: "a")
+        #expect(new.contains("b") && !new.contains("a’s") && new != shared)
+    }
+}
+
+/// `nido import` (#28): a bundle from elsewhere becomes a new VM with nothing granted.
+@Suite(.enabled(if: FileManager.default.isExecutableFile(atPath: "/usr/bin/hdiutil")), .italian)
+struct ImportCommandTests {
+    @Test func importsAndSaysWhatTheVMDoesNotGet() async throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("nido-tests-import-cli-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+        let elsewhere = NidoPaths(root: tmp.appendingPathComponent("Elsewhere", isDirectory: true))
+        let paths = NidoPaths(root: tmp.appendingPathComponent("VMs", isDirectory: true))
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        let image = tmp.appendingPathComponent("base.img")
+        try Data(count: 1 << 20).write(to: image)
+        let sent = try VMFactory(paths: elsewhere, runner: SystemProcessRunner()).createLinux(
+            LinuxVMRequest(
+                name: try VMName("ricevuta"), baseImage: image, cpuCount: 2, memoryBytes: 1 << 30,
+                diskBytes: 4 << 20,
+                publicKey: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOO97YvP4YWGQwUFq+UeOnyDKkD29RZ8VdmeuGgPzeS6"))
+
+        let text = try await CLISupport.importVM(path: sent.url.path, name: nil, paths: paths)
+        #expect(text.hasPrefix("VM ricevuta importata"))
+        #expect(try CLISupport.listVMs(paths: paths).map(\.name) == ["ricevuta"])
+        await #expect(throws: NidoError.alreadyExists("ricevuta")) {
+            try await CLISupport.importVM(path: sent.url.path, name: nil, paths: paths)
+        }
+        let named = try await CLISupport.importVM(path: sent.url.path, name: "altra", paths: paths)
+        #expect(named.hasPrefix("VM altra importata"))
+    }
+}

@@ -166,6 +166,26 @@ extension NidoError: LocalizedError {
             L10n.string("the private network has no free address: 254 VMs are on it", language: language)
         case .privateNetworkSuspended(let name):
             L10n.string("\(name) is suspended: resume it, shut it down, then change its private network", language: language)
+        case .hostOnlyNotForMac(let name):
+            L10n.string("\(name) is a macOS VM: the host-only network is for Linux VMs", language: language)
+        case .hostOnlyFull:
+            L10n.string("no free host-only network: 254 VMs have one", language: language)
+        case .hostOnlySuspended(let name):
+            L10n.string("\(name) is suspended: resume it, shut it down, then change its host-only network", language: language)
+        case .audioNotForMac(let name):
+            L10n.string("\(name) is a macOS VM: Nido’s sound setting is for Linux VMs", language: language)
+        case .audioSuspended(let name):
+            L10n.string("\(name) is suspended: resume it, shut it down, then change its sound", language: language)
+        case .spiceClipboardSuspended(let name):
+            L10n.string("\(name) is suspended: resume it, shut it down, then change its shared clipboard", language: language)
+        case .importRefused(let reason):
+            L10n.string("This VM can’t be imported: \(reason)", language: language)
+        case .convertDiskNeedsMac(let name):
+            L10n.string("\(name) is a Linux VM: only a macOS VM’s disk is converted to ASIF", language: language)
+        case .diskAlreadyASIF(let name):
+            L10n.string("\(name)’s disk is already an ASIF image", language: language)
+        case .convertDiskSuspended(let name):
+            L10n.string("\(name) is suspended: resume it and shut it down before converting its disk", language: language)
         case .noInstallerISO(let name):
             L10n.string("\(name) has no installer ISO attached", language: language)
         case .installerISOSuspended(let name):
@@ -194,6 +214,28 @@ extension NidoError: LocalizedError {
             L10n.string("this copy of Nido can’t receive USB devices (it isn’t signed for them)", language: language)
         case .usbAppNotRunning:
             L10n.string("the Nido app isn’t running: USB devices can be attached only to VMs open in the app", language: language)
+        case .diskImageFailed(let reason):
+            L10n.string("the encrypted disk couldn’t be prepared: \(reason)", language: language)
+        case .diskKeyMissing(let vm):
+            L10n.string("the passphrase of \(vm)’s encrypted disk isn’t in the Keychain: without it the disk can’t be opened", language: language)
+        case .noEncryptedDisk(let vm):
+            L10n.string("\(vm) has no encrypted disk: there is no disk key to renew", language: language)
+        case .diskKeyAuthenticationFailed:
+            L10n.string("the passphrase wasn’t shown: Touch ID or the Mac password wasn’t confirmed", language: language)
+        case .diskPassphraseRejected(let vm):
+            L10n.string("that passphrase doesn’t open \(vm)’s encrypted disk", language: language)
+        case .diskKeyAlreadyStored(let vm):
+            L10n.string("the Keychain already has a passphrase for \(vm)’s encrypted disk", language: language)
+        case .diskAlreadyEncrypted(let vm):
+            L10n.string("\(vm)’s disk is already encrypted", language: language)
+        case .encryptDiskNeedsLinux(let vm):
+            L10n.string("\(vm) is a macOS VM: turn on FileVault inside macOS to encrypt its disk", language: language)
+        case .encryptDiskSuspended(let vm):
+            L10n.string("\(vm) is suspended: start it and shut it down before encrypting its disk", language: language)
+        case .encryptDiskHasSnapshots(let vm, let count):
+            L10n.string("\(vm) has \(count) snapshots holding its disk unencrypted: delete them before encrypting the disk", language: language)
+        case .unknownDiskFormat(let vm, let format):
+            L10n.string("\(vm) has a disk format this version of Nido doesn’t know (\(format)): update Nido", language: language)
         case .invalidPortForward(let reason):
             L10n.string("invalid port forward: \(reason)", language: language)
         case .controlledNetworkInterrupted:

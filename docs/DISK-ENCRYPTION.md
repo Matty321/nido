@@ -1,8 +1,10 @@
 # Encrypted disks for Linux VMs: design note (#13)
 
-Status: **proposal**. Nothing in this note is shipped. It compares three ways to keep a copied
-`.nidovm` bundle from exposing the guest's files, and ends with a recommendation and the tickets
-it needs. macOS VMs are out of scope: they already have FileVault inside the guest.
+Status: **option B2 built** for new Linux VMs (#17, #18): `nido create --encrypt-disk` and the
+Encrypted disk switch in the app; live snapshots flush the device first (#19); clones and
+templates share the passphrase or get a new one (#20); the passphrase can be shown and entered
+to move a VM (#21); a stopped Linux VM can be converted (#22). The note compares three ways to keep a copied `.nidovm` bundle
+from exposing the guest's files, and ends with the recommendation and the tickets it needs. macOS VMs are out of scope: they already have FileVault inside the guest.
 
 The threat is a **copy of the bundle that leaves the Mac's encrypted volume**. Examples: an
 external disk, a backup that isn't encrypted, a synced folder, a file sent to someone else, or
@@ -108,7 +110,8 @@ Then, for this option:
 - **Snapshot**: the machine files are still files, so `clonefile` works. The snapshot of a
   stopped VM is taken with the image detached. A snapshot of a running VM must first flush the
   attached device: DiskImages2's `diskimagescontroller` may hold writes that the file doesn't
-  have yet. Today's `fsync` of `disk.img` doesn't reach them. This needs its own check.
+  have yet. Today's `fsync` of `disk.img` doesn't reach them. Checked in "Snapshots of a running
+  encrypted VM" below: the flush is `DKIOCSYNCHRONIZECACHE` on the raw node.
 - **Clone and template**: `clonefile` copies the ciphertext, so the clone keeps the same data
   key. A new passphrase for the clone is not enough: a passphrase protects the data key, it
   doesn't replace it (assumed from how encrypted images are built, not checked here; ticket 4
@@ -168,6 +171,32 @@ The Mac's data volume is encrypted (`fdesetup status`: "FileVault is On" on the 
 | Headless `nido start` | only with the vsock client | yes | yes |
 | Existing VMs | conversion inside each guest | offline copy into a new image | nothing to do |
 
+## Snapshots of a running encrypted VM (#19)
+
+A live snapshot pauses the VM, saves its state, then clones `disk.img`. The saved state counts
+every write the guest's disk acknowledged as done, so the clone must have them all.
+
+**Experiment** (2026-12-10, macOS 27.2.1, Apple silicon), the way Virtualization writes: a 1 GB
+encrypted ASIF image (`diskutil image create blank --encrypt --format ASIF --fs None`) attached
+with `--noMount --nobrowse`, its `/dev/rdiskN` opened read-write. Each round writes 4 KiB of random
+bytes with `pwrite` at a new offset, does one of three things, then clones the image file at once
+(`cp -c`), attaches the clone with the same passphrase, and reads the offset back.
+
+| After the write | Clones with the write (of 20) |
+|---|---|
+| nothing | 0 |
+| `fsync` on the raw node | 0 |
+| `ioctl(DKIOCSYNCHRONIZECACHE)` on the raw node | 20 |
+
+`fcntl(F_FULLFSYNC)` on the raw node fails with `ENOTTY`. So the driver keeps acknowledged writes
+until it is told to synchronize, and only the ioctl tells it.
+
+**Decision**: a live snapshot of an encrypted VM sends `DKIOCSYNCHRONIZECACHE` on the attached
+device after the state is saved and before `disk.img` is cloned (`MachineStateSaving.flushDisk`,
+`AttachedEncryptedDisk.synchronize`). A failed flush leaves no snapshot and resumes the VM.
+Snapshots of a stopped VM need nothing: the image is detached. Suspend stops the VM, and the
+detach writes everything.
+
 ## Recommendation
 
 Use **B2**: an encrypted ASIF image per VM, opt-in at creation, attached by Nido and given to
@@ -198,15 +227,19 @@ Tickets it needs:
    - a missing Keychain item gives a clear error.
 3. **Snapshots of a running encrypted VM**: find how to flush the attached device before
    `clonefile`, or refuse that kind of snapshot for encrypted VMs. Check by experiment, as in
-   `DISK-CACHING.md`.
+   `DISK-CACHING.md`. Done: see above.
 4. **Clone and template**: decide between a shared key (fast) and a new key (a full copy). Show
-   the choice in `nido clone` and in the app.
+   the choice in `nido clone` and in the app. Done: both, shared by default (`--new-disk-key`,
+   "New disk passphrase"); see `BUNDLE-FORMAT.md`, "Cloning".
 5. **Moving a VM**: show or export the passphrase once, so that the bundle opens on another Mac,
-   and document it.
+   and document it. Done: `nido disk-key show|import` and Settings › General.
 6. **Converting an existing VM**, while it is stopped: copy into a new encrypted image, then
-   replace the disk.
+   replace the disk. Done: `nido encrypt-disk` and "Encrypt Disk…"; refused with snapshots,
+   which hold the disk unencrypted (see `BUNDLE-FORMAT.md`).
 7. **Docs**: `BUNDLE-FORMAT.md` (the new key and the image) and `SECURITY.md`. The residual risk
-   is the plain disk through `/dev/rdiskN` while the VM runs.
+   is the plain disk through `/dev/rdiskN` while the VM runs. Done: `BUNDLE-FORMAT.md` ("Contents",
+   `diskFormat`, "Cloning", "Encrypting an existing disk") and `SECURITY.md` ("Data", the review
+   checklist, "Residual risks (encrypted disks)").
 
 Before ticket 1: test B1 once more with a passphrase saved in the Keychain. If Virtualization
 then opens the encrypted file without a dialog, the attach step and the `/dev/rdiskN` exposure

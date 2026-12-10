@@ -35,10 +35,12 @@ private let stick = USBDevice(vendorID: 0x21c4, productID: 0x3000, serialNumber:
         var client: USBControlClient { USBControlClient(socketURL: USBControlServer.socketURL(root: socketRoot)) }
 
         @discardableResult
-        func makeVM(_ name: String, guest: GuestOS = .linux) throws -> VMBundle {
+        func makeVM(
+            _ name: String, guest: GuestOS = .linux, distribution: LinuxDistribution = .debian13
+        ) throws -> VMBundle {
             try VMBundle.create(config: VMConfig(
                 id: UUID(), name: try VMName(name), guest: guest, cpuCount: 2, memoryBytes: 2 << 30,
-                diskBytes: 8 << 30, macAddress: "02:00:00:00:00:01", distribution: guest == .linux ? .debian13 : nil),
+                diskBytes: 8 << 30, macAddress: "02:00:00:00:00:01", distribution: guest == .linux ? distribution : nil),
                 paths: paths)
         }
     }
@@ -50,7 +52,8 @@ private let stick = USBDevice(vendorID: 0x21c4, productID: 0x3000, serialNumber:
         let bundle = try env.makeVM(vm)
         #expect(try CLISupport.usbSet(vm: vm, on: true, paths: env.paths, hostSupported: true)
             == L10n.string("\(vm) can receive USB devices from its next start. Start it in the Nido app, then attach a device (nido usb attach \(vm) <device>).")
-            + "\n" + L10n.string("The VM’s kernel needs USB support: Debian’s cloud kernel has none, so in a Debian VM install linux-image-arm64 first and restart it."))
+            + "\n" + L10n.string("The VM’s kernel needs USB support: Debian’s cloud kernel has none. In a Debian VM, run this once, then restart it:")
+                + "\n  " + LinuxDistribution.debianGenericKernelCommand)
         #expect(try bundle.readConfig().usbPassthrough)
         #expect(try CLISupport.usbSet(vm: vm, on: true, paths: env.paths, hostSupported: true)
             == L10n.string("\(vm) can already receive USB devices."))
@@ -59,6 +62,25 @@ private let stick = USBDevice(vendorID: 0x21c4, productID: 0x3000, serialNumber:
         #expect(try !bundle.readConfig().usbPassthrough)
         #expect(try CLISupport.usbSet(vm: vm, on: false, paths: env.paths, hostSupported: true)
             == L10n.string("\(vm) has no USB controller."))
+    }
+
+    /// #34: each catalog guest is told what its kernel needs, and Ubuntu 26.04 nothing.
+    @Test func theKernelHintFollowsTheDistribution() throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let ready = { (vm: String) in
+            L10n.string("\(vm) can receive USB devices from its next start. Start it in the Nido app, then attach a device (nido usb attach \(vm) <device>).")
+        }
+        try env.makeVM("u26", distribution: .ubuntu2604)
+        #expect(try CLISupport.usbSet(vm: "u26", on: true, paths: env.paths, hostSupported: true) == ready("u26"))
+        try env.makeVM("u24", distribution: .ubuntu2404)
+        #expect(try CLISupport.usbSet(vm: "u24", on: true, paths: env.paths, hostSupported: true)
+            == ready("u24") + "\n" + L10n.string("Ubuntu 24.04’s kernel has USB storage and keyboards; serial adapters and USB sound also need this package. Run this once:")
+            + "\n  sudo apt install linux-modules-extra-$(uname -r)")
+        try env.makeVM("f45", distribution: .fedora45)
+        #expect(try CLISupport.usbSet(vm: "f45", on: true, paths: env.paths, hostSupported: true)
+            == ready("f45") + "\n" + L10n.string("Fedora 45’s kernel has USB storage, keyboards and CDC ACM serial devices; other serial adapters and USB sound also need this package. Run this once:")
+            + "\n  sudo dnf install kernel-modules")
     }
 
     @Test func macOS26IsToldItNeedsMacOS27() throws {

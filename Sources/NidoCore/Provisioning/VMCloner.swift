@@ -48,10 +48,11 @@ public enum CloneStep: Sendable, Equatable {
 ///   kept. What the guest itself must change (SSH host keys, computer and host names) is listed in
 ///   `cloneNotes(guest:name:)`, for the user to run once in the clone.
 public struct VMCloner: Sendable {
-    private let paths: NidoPaths
-    private let runner: ProcessRunner
-    private let environment: Environment
+    let paths: NidoPaths
+    let runner: ProcessRunner
+    let environment: Environment
     private let passwords: any GuestPasswordStore
+    private let diskKeys: any DiskKeyStore
 
     /// What the cloner asks the system, replaceable in the tests.
     struct Environment: Sendable {
@@ -62,26 +63,32 @@ public struct VMCloner: Sendable {
         /// The Mac the clone runs on: a source made for another architecture is refused.
         var host: HostPlatform = .current
         var faultInjection: (@Sendable (CloneStep) throws -> Void)?
+        /// `diskutil`/`hdiutil` for encrypted disks; nil is the real one.
+        var diskImages: (any DiskImageTool)?
     }
 
     /// `host`: the Mac the clone runs on (a source made for another architecture is refused).
     public init(
-        paths: NidoPaths, runner: ProcessRunner, passwords: any GuestPasswordStore, host: HostPlatform = .current
+        paths: NidoPaths, runner: ProcessRunner, passwords: any GuestPasswordStore,
+        diskKeys: any DiskKeyStore = KeychainDiskKeyStore(), host: HostPlatform = .current
     ) {
         var environment = Environment()
         environment.host = host
-        self.init(paths: paths, runner: runner, passwords: passwords, environment: environment)
+        self.init(paths: paths, runner: runner, passwords: passwords, diskKeys: diskKeys, environment: environment)
     }
 
     init(
         paths: NidoPaths, runner: ProcessRunner, passwords: any GuestPasswordStore,
-        environment: Environment
+        diskKeys: any DiskKeyStore = KeychainDiskKeyStore(), environment: Environment
     ) {
         self.paths = paths
         self.runner = runner
         self.passwords = passwords
+        self.diskKeys = diskKeys
         self.environment = environment
     }
+
+    private var diskImages: any DiskImageTool { environment.diskImages ?? SystemDiskImageTool(runner: runner) }
 
     /// Prefix and infix of the temporary directory of a clone: `.<target>.cloning-<uuid>`.
     static let cloningInfix = ".cloning-"
@@ -98,8 +105,10 @@ public struct VMCloner: Sendable {
 
     /// `cloneReportingNotes`, returning only the new bundle (the notes are `cloneNotes(guest:name:)`).
     @concurrent
-    public func clone(_ source: VMName, as target: VMName, owner: LockOwner) async throws -> VMBundle {
-        try await cloneReportingNotes(source, as: target, owner: owner).bundle
+    public func clone(
+        _ source: VMName, as target: VMName, owner: LockOwner, diskKey: DiskKeyChoice = .shared
+    ) async throws -> VMBundle {
+        try await cloneReportingNotes(source, as: target, owner: owner, diskKey: diskKey).bundle
     }
 
     /// Clones the stopped VM `source` as the new VM `target`; returns the new bundle and the steps
@@ -111,11 +120,16 @@ public struct VMCloner: Sendable {
     /// (`.insufficientSpace`: the margin, plus the allocated size of disk and NVRAM on a volume
     /// that cannot clone). Runs off the caller's actor; the lock is taken without blocking a
     /// thread (`BundleLock.acquireAsync`).
+    ///
+    /// An encrypted disk stays encrypted (#20): `diskKey` `.shared` clones the image and gives the
+    /// clone the same passphrase in its own Keychain item; `.new` makes a new image under a new
+    /// passphrase and copies the source's device into it. `.new` for a plain disk is
+    /// `.noEncryptedDisk`; a source without its passphrase is `.diskKeyMissing`.
     @concurrent
-    public func cloneReportingNotes(_ source: VMName, as target: VMName, owner: LockOwner) async throws
-        -> CloneResult
-    {
-        let (bundle, guest) = try await perform(source, as: target, owner: owner, mode: .plainClone)
+    public func cloneReportingNotes(
+        _ source: VMName, as target: VMName, owner: LockOwner, diskKey: DiskKeyChoice = .shared
+    ) async throws -> CloneResult {
+        let (bundle, guest) = try await perform(source, as: target, owner: owner, mode: .plainClone, diskKey: diskKey)
         return CloneResult(bundle: bundle, guest: guest, cloneNotes: Self.cloneNotes(guest: guest, name: target))
     }
 
@@ -146,12 +160,14 @@ public struct VMCloner: Sendable {
     /// `sshKeyPath` nil uses the template's own key; if that file is gone, `.templateKeyMissing`.
     /// The new VM is not a template, has no shared folders and no AI bridge, and keeps the
     /// template's CPU, memory, disk, `provisioning` and `guestToolsVersion`. A source that is not a
-    /// template is refused with `.notATemplate`.
+    /// template is refused with `.notATemplate`. An encrypted template gives an encrypted VM, as `cloneReportingNotes`'s `diskKey` says.
     @concurrent
     public func createFromTemplate(
-        _ template: VMName, as target: VMName, sshKeyPath: URL?, owner: LockOwner
+        _ template: VMName, as target: VMName, sshKeyPath: URL?, owner: LockOwner, diskKey: DiskKeyChoice = .shared
     ) async throws -> VMBundle {
-        try await perform(template, as: target, owner: owner, mode: .fromTemplate(sshKeyPath: sshKeyPath)).bundle
+        try await perform(
+            template, as: target, owner: owner, mode: .fromTemplate(sshKeyPath: sshKeyPath), diskKey: diskKey
+        ).bundle
     }
 
     private enum Mode: Sendable {
@@ -163,15 +179,17 @@ public struct VMCloner: Sendable {
     static let guestUsername = "nido"
 
     /// The new bundle and its guest (the source's, read under the lock).
-    private func perform(_ source: VMName, as target: VMName, owner: LockOwner, mode: Mode) async throws
-        -> (bundle: VMBundle, guest: GuestOS)
-    {
+    private func perform(
+        _ source: VMName, as target: VMName, owner: LockOwner, mode: Mode, diskKey: DiskKeyChoice
+    ) async throws -> (bundle: VMBundle, guest: GuestOS) {
         try paths.ensureRoot()
         try checkNameIsFree(target)
         let bundle = try VMBundle.open(source, paths: paths)
         // Before the lock, the leftovers check or any copy: a VM of another architecture is
         // refused with the bundle untouched.
-        try ArchitectureGate.check(try bundle.readConfig(), host: environment.host)
+        let configBeforeLock = try bundle.readConfig()
+        try ArchitectureGate.check(configBeforeLock, host: environment.host)
+        if diskKey == .new, !configBeforeLock.hasEncryptedDisk { throw NidoError.noEncryptedDisk(bundle.displayName) }
         let lock: BundleLock
         do {
             lock = try await BundleLock.acquireAsync(bundle, owner: owner)
@@ -212,16 +230,41 @@ public struct VMCloner: Sendable {
             userData = CloudInitSeed.userDataForTemplateClone(
                 username: Self.guestUsername, publicKey: try VMControl.readPublicKey(at: key))
         }
-        try checkSpace(for: bundle, guest: guest)
+        // An encrypted disk: its passphrase, and no image left attached by a crash (it may hold
+        // writes its file doesn't have yet; the detach writes them).
+        var sourcePassphrase: DiskPassphrase?
+        if sourceConfig.hasEncryptedDisk {
+            guard sourceConfig.diskFormat == .encryptedASIF else {
+                throw NidoError.unknownDiskFormat(bundle.displayName, sourceConfig.diskFormatID ?? "")
+            }
+            guard let passphrase = try diskKeys.read(vm: sourceConfig.id) else {
+                throw NidoError.diskKeyMissing(bundle.displayName)
+            }
+            sourcePassphrase = passphrase
+            if let leftover = try diskImages.attachedDevice(of: bundle.diskURL) { try diskImages.detach(leftover) }
+        }
+        let newDiskKey = sourcePassphrase != nil && diskKey == .new
+        try checkSpace(for: bundle, guest: guest, fullDiskCopy: newDiskKey)
         try fault(.locked)
 
         let temporary = paths.root.appendingPathComponent(
             ".\(target.rawValue)\(Self.cloningInfix)\(UUID().uuidString)", isDirectory: true)
         guard mkdir(temporary.path, 0o700) == 0 else { throw posixError() }
         var copiedPasswordFor: UUID?
+        var savedDiskKeyFor: UUID?
         do {
             let clone = VMBundle(url: temporary)
-            try MachineFileCopy.flushAndClone(bundle.diskURL, to: clone.diskURL, forceCopy: environment.forceCopy)
+            let clonePassphrase: DiskPassphrase?
+            if newDiskKey, let sourcePassphrase {
+                let passphrase = try DiskPassphrase.generate()
+                try copyEncryptedDisk(
+                    bundle.diskURL, passphrase: sourcePassphrase, to: clone.diskURL, passphrase: passphrase,
+                    bytes: sourceConfig.diskBytes)
+                clonePassphrase = passphrase
+            } else {
+                try MachineFileCopy.flushAndClone(bundle.diskURL, to: clone.diskURL, forceCopy: environment.forceCopy)
+                clonePassphrase = sourcePassphrase
+            }
             try fault(.diskCloned)
             switch guest {
             case .linux:
@@ -256,6 +299,11 @@ public struct VMCloner: Sendable {
             config.portForwards = []
             // Joining the private network is each VM's own choice, and its address is its own.
             config.privateNetwork = nil
+            config.hostOnly = nil
+            // The microphone is granted to one VM: a clone keeps only the sound output.
+            if config.audio == .outputAndMicrophone { config.audio = .output }
+            // The clipboard is shared with one VM, by choice: a clone starts without it.
+            config.spiceClipboard = false
             // A fresh Mac's copy is an ordinary VM: it is never disposable.
             config.disposable = nil
             config.freshBaseID = nil
@@ -300,6 +348,11 @@ public struct VMCloner: Sendable {
                 try passwords.save(password, vm: config.id)
                 copiedPasswordFor = config.id
             }
+            // The clone's own disk key: deleting either VM leaves the other's item.
+            if let clonePassphrase {
+                try diskKeys.save(clonePassphrase, vm: config.id)
+                savedDiskKeyFor = config.id
+            }
             let destination = paths.bundleURL(for: target)
             guard renamex_np(temporary.path, destination.path, UInt32(RENAME_EXCL)) == 0 else {
                 if errno == EEXIST { throw NidoError.alreadyExists(target.rawValue) }
@@ -311,8 +364,37 @@ public struct VMCloner: Sendable {
         } catch {
             try? FileManager.default.removeItem(at: temporary)
             if let copiedPasswordFor { try? passwords.delete(vm: copiedPasswordFor) }
+            if let savedDiskKeyFor { try? diskKeys.delete(vm: savedDiskKeyFor) }
             throw error
         }
+    }
+
+    /// A new encrypted image at `target` under `targetPassphrase`, filled from the device of the
+    /// image `source`: both are attached only for the copy.
+    private func copyEncryptedDisk(
+        _ source: URL, passphrase sourcePassphrase: DiskPassphrase, to target: URL,
+        passphrase targetPassphrase: DiskPassphrase, bytes: UInt64
+    ) throws {
+        let images = diskImages
+        try images.createEncrypted(at: target, bytes: bytes, passphrase: targetPassphrase)
+        let sourceDevice = try images.attach(source, passphrase: sourcePassphrase)
+        let targetDevice: String
+        do {
+            targetDevice = try images.attach(target, passphrase: targetPassphrase)
+        } catch {
+            try? images.detach(sourceDevice)
+            throw error
+        }
+        do {
+            try DiskRangeCopy.copy(
+                fromNode: images.rawNode(sourceDevice), length: Int64(bytes), toNode: images.rawNode(targetDevice))
+        } catch {
+            try? images.detach(targetDevice)
+            try? images.detach(sourceDevice)
+            throw error
+        }
+        try images.detach(targetDevice)
+        try images.detach(sourceDevice)
     }
 
     /// Writes the egress policy of `source` into `clone` (a bundle nobody else sees yet). No
@@ -326,7 +408,7 @@ public struct VMCloner: Sendable {
     }
 
     /// `.alreadyExists(target)` when a VM of that name exists, ignoring case.
-    private func checkNameIsFree(_ target: VMName) throws {
+    func checkNameIsFree(_ target: VMName) throws {
         let wanted = (target.rawValue + ".nidovm").lowercased()
         let entries = try FileManager.default.contentsOfDirectory(atPath: paths.root.path)
         if entries.contains(where: { $0.lowercased() == wanted }) {
@@ -336,12 +418,15 @@ public struct VMCloner: Sendable {
 
     /// Ruling R-M3A-13: a clone takes no space up front, so on a volume that clones only the margin
     /// counts; otherwise the allocated size of the machine files (the copy is sparse) as well.
-    private func checkSpace(for bundle: VMBundle, guest: GuestOS) throws {
+    /// `fullDiskCopy`: a new disk key, so the disk is written again whatever the volume can do.
+    private func checkSpace(for bundle: VMBundle, guest: GuestOS, fullDiskCopy: Bool = false) throws {
         var needed = SnapshotStore.spaceMargin
         if environment.forceCopy || !environment.supportsCloning(paths.root) {
             for name in SnapshotStore.machineFileNames(for: guest) {
                 needed += try MachineFileCopy.allocatedSize(bundle.url.appendingPathComponent(name))
             }
+        } else if fullDiskCopy {
+            needed += try MachineFileCopy.allocatedSize(bundle.diskURL)
         }
         let available = try environment.availableCapacity(paths.root)
         guard available >= needed else { throw NidoError.insufficientSpace(needed: needed, available: available) }

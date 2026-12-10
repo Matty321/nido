@@ -67,6 +67,15 @@ struct CreateCommand: AsyncParsableCommand {
     @Flag(name: .customLong("private-network"), help: ArgumentHelp(L10n.string("Put the new Linux VM on Nido’s private network (10.97.0.0/24, only with the other VMs on it).")))
     var privateNetwork = false
 
+    @Flag(name: .customLong("encrypt-disk"), help: ArgumentHelp(L10n.string("Give the new Linux VM an encrypted disk, with its passphrase in the Keychain.")))
+    var encryptDisk = false
+
+    @Flag(name: .customLong("usb"), help: ArgumentHelp(L10n.string("Let the new Linux VM receive USB devices (macOS 27). A Debian VM switches to Debian’s generic kernel at first boot, since the cloud kernel has no USB, and restarts once.")))
+    var usb = false
+
+    @Flag(name: .customLong("new-disk-key"), help: ArgumentHelp(L10n.string("With --from-template and an encrypted template: give the new VM's disk its own passphrase (a full copy of the disk, slower).")))
+    var newDiskKey = false
+
     @Flag(help: ArgumentHelp(L10n.string("Confirm the download without asking.")))
     var yes = false
 
@@ -74,12 +83,20 @@ struct CreateCommand: AsyncParsableCommand {
         if privateNetwork, iso != nil || ipsw != nil || fromTemplate != nil {
             throw CLIError.privateNetworkCreateConflict
         }
+        if encryptDisk, ipsw != nil || fromTemplate != nil {
+            throw CLIError.encryptDiskCreateConflict
+        }
+        if newDiskKey, fromTemplate == nil { throw CLIError.newDiskKeyNeedsTemplate }
+        if usb {
+            guard iso == nil, ipsw == nil, fromTemplate == nil else { throw CLIError.usbCreateConflict }
+            guard USBPassthrough.isHostSupported else { throw NidoError.usbNeedsMacOS27 }
+        }
         if let iso {
             let options = try CLISupport.parseISOCreateOptions(
                 name: name, iso: iso, image: image, imageFile: imageFile, ipsw: ipsw, fromTemplate: fromTemplate,
                 sshKey: sshKey, user: user, account: account, noPackages: noPackages || passwordStdin || choosePassword,
                 noGuestTools: noGuestTools, agent: agent, cpus: cpus, memory: memory, disk: disk)
-            print(try CLISupport.createFromISO(options, paths: try CLISupport.preparedPaths()))
+            print(try CLISupport.createFromISO(options, paths: try CLISupport.preparedPaths(), encryptDisk: encryptDisk))
             return
         }
         if let ipsw {
@@ -93,7 +110,8 @@ struct CreateCommand: AsyncParsableCommand {
                 !noPackages, !noGuestTools, user == nil
             else { throw CLIError.fromTemplateConflict }
             print(try await CLISupport.createFromTemplate(
-                template: fromTemplate, target: name, sshKey: sshKey, paths: try CLISupport.preparedPaths()))
+                template: fromTemplate, target: name, sshKey: sshKey, paths: try CLISupport.preparedPaths(),
+                diskKey: newDiskKey ? .new : .shared))
             return
         }
         let options = try CLISupport.parseCreateOptions(
@@ -134,8 +152,17 @@ struct CreateCommand: AsyncParsableCommand {
             profile: options.profile, sshPublicKeyPath: options.sshKeyPath.path, distribution: distribution)
         var onPrivateNetwork = request
         onPrivateNetwork.privateNetwork = privateNetwork
+        onPrivateNetwork.encryptDisk = encryptDisk
+        onPrivateNetwork.usbPassthrough = usb
         let bundle = try VMFactory(paths: paths, runner: SystemProcessRunner()).createLinux(onPrivateNetwork)
         print(L10n.string("VM \(options.name.rawValue) created."))
+        if usb {
+            let shown = options.name.rawValue
+            print(L10n.string("It can receive USB devices: start it in the Nido app, then attach one (nido usb attach \(shown) <device>)."))
+            if distribution == .debian13 {
+                print(L10n.string("At its first boot it installs Debian’s generic kernel, which has USB, and restarts once."))
+            }
+        }
         if let member = try? bundle.readConfig().privateNetwork {
             let address = member.address
             print(L10n.string("On the private network with the address \(address)."))

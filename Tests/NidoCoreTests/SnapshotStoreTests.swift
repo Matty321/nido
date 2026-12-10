@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import Synchronization
 import Testing
 @testable import NidoCore
 
@@ -14,6 +15,9 @@ final class FakeStateSession: MachineStateSaving {
     /// When true, the guest powers off while `pause` runs: the machine ends stopped.
     var stopsWhilePausing = false
     var calls: [String] = []
+    /// Called by `flushDisk` (ordering checks); `flushFails` makes it throw.
+    var onFlush: (@Sendable () -> Void)?
+    var flushFails = false
 
     init(bundle: VMBundle, hash: String = "fake-hash") {
         bundleURL = bundle.url
@@ -40,6 +44,19 @@ final class FakeStateSession: MachineStateSaving {
         guard state == .paused else { throw NidoError.notRunning("vm") }
         try Data("saved-state".utf8).write(to: url)
     }
+
+    func flushDisk() async throws {
+        calls.append("flush")
+        onFlush?()
+        if flushFails { throw NidoError.diskImageFailed("flush failed") }
+    }
+}
+
+/// Events from different isolation domains, in order.
+final class EventLog: Sendable {
+    private let events = Mutex<[String]>([])
+    func add(_ event: String) { events.withLock { $0.append(event) } }
+    var all: [String] { events.withLock { $0 } }
 }
 
 @Suite(.italian) struct SnapshotStoreTests {
@@ -162,6 +179,40 @@ final class FakeStateSession: MachineStateSaving {
             == .runningInAnotherProcess)
         #expect(SnapshotStore.refusal(holder: LockHolder(pid: me, owner: .app), name: "vm", ownPID: me)
             == .vmMustBeStopped("vm"))
+    }
+
+    /// An encrypted disk keeps acknowledged writes in the disk-image driver until it is told to
+    /// synchronize (experiment in DISK-ENCRYPTION.md): the attached device is flushed after the
+    /// save and before `disk.img` is cloned (#19).
+    @Test @MainActor func liveSnapshotOfAnEncryptedDiskFlushesTheDeviceBeforeTheClone() async throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        _ = try env.bundle.updateConfig { $0.diskFormat = .encryptedASIF }
+        let lock = try BundleLock.acquire(env.bundle, owner: .app)
+        defer { lock.release() }
+        let events = EventLog()
+        let session = FakeStateSession(bundle: env.bundle)
+        session.onFlush = { events.add("flush") }
+        let store = env.store(fault: { if $0 == .diskCloned { events.add("diskCloned") } })
+        _ = try await store.create(name: "live", owner: .app, session: session)
+        #expect(session.calls == ["pause", "save", "flush", "resume"])
+        #expect(events.all == ["flush", "diskCloned"])
+    }
+
+    @Test @MainActor func aFailedFlushLeavesNoSnapshotAndResumes() async throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        _ = try env.bundle.updateConfig { $0.diskFormat = .encryptedASIF }
+        let lock = try BundleLock.acquire(env.bundle, owner: .app)
+        defer { lock.release() }
+        let session = FakeStateSession(bundle: env.bundle)
+        session.flushFails = true
+        await #expect(throws: NidoError.diskImageFailed("flush failed")) {
+            _ = try await env.store().create(name: "live", owner: .app, session: session)
+        }
+        #expect(session.calls == ["pause", "save", "flush", "resume"])
+        #expect(session.state == .running)
+        #expect(env.entries(env.bundle.snapshotsURL).filter { !$0.hasPrefix(".") }.isEmpty)
     }
 
     @Test @MainActor func liveSnapshotPausesSavesClonesAndResumes() async throws {

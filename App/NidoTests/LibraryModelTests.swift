@@ -532,7 +532,7 @@ final class FakeCloner: VMCloning {
     var clones: [String] { state.withLock { $0.clones } }
     func fail(with error: NidoError?) { state.withLock { $0.failure = error } }
 
-    func clone(_ source: VMName, as target: VMName) async throws -> [String] {
+    func clone(_ source: VMName, as target: VMName, diskKey: DiskKeyChoice) async throws -> [String] {
         let staging = stagingRoot?.appendingPathComponent(".\(target.rawValue).cloning-\(UUID().uuidString)")
         if let staging { try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: false) }
         defer { if let staging { try? FileManager.default.removeItem(at: staging) } }
@@ -541,15 +541,15 @@ final class FakeCloner: VMCloning {
         try Task.checkCancellation()
         try state.withLock { s in
             if let error = s.failure { throw error }
-            s.clones.append("\(source.rawValue)>\(target.rawValue)")
+            s.clones.append("\(source.rawValue)>\(target.rawValue)" + (diskKey == .new ? " nuova-chiave" : ""))
         }
         return reportedNotes.withLock { $0 }
     }
 
-    func createFromTemplate(_ template: VMName, as target: VMName) async throws {
+    func createFromTemplate(_ template: VMName, as target: VMName, diskKey: DiskKeyChoice) async throws {
         try state.withLock { s in
             if let error = s.failure { throw error }
-            s.clones.append("modello \(template.rawValue)>\(target.rawValue)")
+            s.clones.append("modello \(template.rawValue)>\(target.rawValue)" + (diskKey == .new ? " nuova-chiave" : ""))
         }
     }
 }
@@ -817,6 +817,31 @@ struct LibraryCloneTests {
         #expect(model.pendingClone == nil)
         #expect(model.cloneError == nil)
         #expect(model.items.map(\.name) == ["debian", "mia-copia"])
+    }
+
+    /// An encrypted VM (#20): the sheet offers a new disk passphrase, off by default and reset at
+    /// each opening; a plain VM doesn't offer it.
+    @Test func cloneOfAnEncryptedVMOffersANewDiskKey() async {
+        let encrypted = VMSummary(configID: UUID(), name: "segreta", status: .stopped, cpuCount: 4,
+                                  memoryBytes: 8 << 30, diskBytes: 64 << 30, hasEncryptedDisk: true)
+        let registry = FakeRegistry([summary("debian", .stopped), encrypted])
+        let cloner = FakeCloner()
+        let model = LibraryModel(registry: registry, control: FakeControl(), cloner: cloner)
+        await model.refresh()
+
+        await model.perform(.clone, on: summary("debian", .stopped))
+        #expect(!model.offersDiskKeyChoice)
+        model.cancelClone()
+
+        await model.perform(.clone, on: encrypted)
+        #expect(model.offersDiskKeyChoice)
+        #expect(!model.cloneWithNewDiskKey)
+        model.cloneWithNewDiskKey = true
+        await model.confirmClone()
+        #expect(cloner.clones == ["segreta>segreta-copia nuova-chiave"])
+
+        await model.perform(.clone, on: encrypted)
+        #expect(!model.cloneWithNewDiskKey)
     }
 
     /// A macOS VM: the sheet warns that the copy keeps the guest's identity and, once done,

@@ -37,6 +37,13 @@ public final class PrivateNetworkRelay: @unchecked Sendable {
             startLink = { try VmnetHostLink.start(network: $0, queue: $1) }
         }
 
+        /// A host-only network (#24): the same isolated host-mode interface, with `link`'s Mac
+        /// side address set on the Mac's end, so the Mac reaches the VM on it.
+        public static func hostOnly(_ link: HostOnlyLink) -> Options {
+            let address = link.macSideAddress
+            return Options { try VmnetHostLink.start(network: $0, queue: $1, macSide: (address, HostOnlyNetwork.subnetMask)) }
+        }
+
         init(startLink: @escaping @Sendable (UUID, DispatchQueue) throws -> any PrivateLink) {
             self.startLink = startLink
         }
@@ -50,6 +57,8 @@ public final class PrivateNetworkRelay: @unchecked Sendable {
     static let batchSize = 32
     private let hostFD: Int32
     private let mac: [UInt8]
+    /// The Mac side's IPv4 address on a host-only network (#24); nil on the private network.
+    private let peer: [UInt8]?
     private let link: (any PrivateLink)?
     private let queue = DispatchQueue(label: "nido.private-network", qos: .userInitiated)
     private var readSource: DispatchSourceRead?
@@ -59,8 +68,23 @@ public final class PrivateNetworkRelay: @unchecked Sendable {
 
     /// Throws only when the relay itself cannot exist (an invalid MAC, no socketpair); a vmnet
     /// failure is `startFailure`.
-    public init(network: UUID, member: PrivateNetworkMember, options: Options = Options()) throws {
-        guard let mac = Self.octets(member.macAddress) else {
+    public convenience init(network: UUID, member: PrivateNetworkMember, options: Options = Options()) throws {
+        try self.init(network: network, macAddress: member.macAddress, options: options)
+    }
+
+    /// The same relay for any card MAC. `onlyPeer` (the host-only network, #24): the dotted IPv4
+    /// address of the Mac's side; frames then pass only as `hostOnlyAllows` says, whatever the
+    /// Mac's routing would do with them.
+    public init(network: UUID, macAddress: String, onlyPeer: String? = nil, options: Options = Options()) throws {
+        if let onlyPeer {
+            guard let peer = Self.ipv4Octets(onlyPeer) else {
+                throw NidoError.invalidResources("host-only address")
+            }
+            self.peer = peer
+        } else {
+            peer = nil
+        }
+        guard let mac = Self.octets(macAddress) else {
             throw NidoError.invalidResources(L10n.string("invalid MAC address"))
         }
         var fds: [Int32] = [0, 0]
@@ -131,6 +155,30 @@ public final class PrivateNetworkRelay: @unchecked Sendable {
         return frame[0] & 0x01 != 0 || (0..<6).allSatisfy { frame[$0] == mac[$0] }
     }
 
+    /// Host-only (#24): the Mac forwards IP between its interfaces whenever Apple's NAT runs, so
+    /// the relay keeps the guest to the Mac's side address itself. Out of the guest: ARP, or IPv4
+    /// to `peer`. Into the guest: ARP, or IPv4 from `peer`. Nothing else (no IPv6, no other
+    /// address of the Mac, no network the Mac would route to).
+    static func hostOnlyAllows(_ frame: UnsafeRawBufferPointer, peer: [UInt8], outbound: Bool) -> Bool {
+        guard frame.count >= 14 else { return false }
+        switch (frame[12], frame[13]) {
+        case (0x08, 0x06):
+            return true
+        case (0x08, 0x00):
+            guard frame.count >= 34, frame[14] >> 4 == 4 else { return false }
+            let start = outbound ? 30 : 26
+            return (0..<4).allSatisfy { frame[start + $0] == peer[$0] }
+        default:
+            return false
+        }
+    }
+
+    static func ipv4Octets(_ address: String) -> [UInt8]? {
+        let parts = address.split(separator: ".", omittingEmptySubsequences: false)
+        let octets = parts.compactMap { UInt8($0) }
+        return parts.count == 4 && octets.count == 4 ? octets : nil
+    }
+
     static func octets(_ mac: String) -> [UInt8]? {
         guard let normalized = PrivateNetwork.normalizedMAC(mac) else { return nil }
         return normalized.split(separator: ":").compactMap { UInt8($0, radix: 16) }
@@ -168,7 +216,10 @@ public final class PrivateNetworkRelay: @unchecked Sendable {
                 var forward: [UnsafeRawBufferPointer] = []
                 for (index, length) in lengths.enumerated() where length <= link.maxPacketSize {
                     let frame = UnsafeRawBufferPointer(rebasing: guestBuffers[index][0..<length])
-                    if Self.fromGuest(frame, mac: mac) { forward.append(frame) }
+                    if Self.fromGuest(frame, mac: mac),
+                        peer.map({ Self.hostOnlyAllows(frame, peer: $0, outbound: true) }) ?? true {
+                        forward.append(frame)
+                    }
                 }
                 if !forward.isEmpty { link.write(forward) }
             }
@@ -185,7 +236,8 @@ public final class PrivateNetworkRelay: @unchecked Sendable {
             if lengths.isEmpty { return }
             for (index, length) in lengths.enumerated() where length > 0 && length <= linkBuffers[index].count {
                 let frame = UnsafeRawBufferPointer(rebasing: linkBuffers[index][0..<length])
-                if Self.toGuest(frame, mac: mac) {
+                if Self.toGuest(frame, mac: mac),
+                    peer.map({ Self.hostOnlyAllows(frame, peer: $0, outbound: false) }) ?? true {
                     _ = send(hostFD, frame.baseAddress, length, MSG_DONTWAIT)
                 }
             }
@@ -233,12 +285,20 @@ final class VmnetHostLink: PrivateLink {
 
     /// Starts the interface with its callbacks on `queue`; throws
     /// `NidoError.privateNetworkUnavailable` when vmnet refuses or times out.
-    static func start(network: UUID, queue: DispatchQueue) throws -> any PrivateLink {
+    /// `macSide`: an IPv4 address and mask for the Mac's end of the network (host-only, #24);
+    /// nil for the private network, where the Mac has no address.
+    static func start(
+        network: UUID, queue: DispatchQueue, macSide: (address: String, mask: String)? = nil
+    ) throws -> any PrivateLink {
         let description = xpc_dictionary_create(nil, nil, 0)
         xpc_dictionary_set_uint64(
             description, vmnet_operation_mode_key, UInt64(operating_modes_t.VMNET_HOST_MODE.rawValue))
         withUnsafeBytes(of: network.uuid) { raw in
             xpc_dictionary_set_uuid(description, vmnet_network_identifier_key, raw.bindMemory(to: UInt8.self).baseAddress!)
+        }
+        if let macSide {
+            xpc_dictionary_set_string(description, vmnet_host_ip_address_key, macSide.address)
+            xpc_dictionary_set_string(description, vmnet_host_subnet_mask_key, macSide.mask)
         }
         struct Started: Sendable {
             var status: vmnet_return_t = .VMNET_FAILURE

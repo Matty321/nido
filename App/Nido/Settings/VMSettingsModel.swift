@@ -50,6 +50,14 @@ final class VMSettingsModel {
     private(set) var rosetta: Bool
     /// `VMConfig.usbPassthrough` (#14), as last read or written.
     private(set) var usbPassthrough: Bool
+    /// The catalog distribution, for what its kernel needs (`USBKernelHint`, #34).
+    let linuxDistribution: LinuxDistribution?
+    /// `VMConfig.audio` (#25), as last read or written.
+    private(set) var audio: GuestAudio?
+    /// `VMConfig.spiceClipboard` (#26), as last read or written.
+    private(set) var spiceClipboard: Bool
+    /// The VM has a screen (made from an installer ISO): the only kind with a desktop.
+    @ObservationIgnored private let hasScreen: Bool
     /// This app can receive USB devices (`USBPassthroughService.isAvailable`).
     @ObservationIgnored private let usbAvailable: Bool
     /// macOS: text goes between the Mac's clipboard and the VM's (Edit menu of the VM window,
@@ -114,9 +122,16 @@ final class VMSettingsModel {
         applyLiveShares: (@MainActor ([SharedFolder]) throws -> [String])? = nil,
         guestTools: GuestToolsModel? = nil,
         guestToolsServices: any GuestToolsServicing = LiveGuestToolsServices(),
-        host: HostPlatform = .current, usbAvailable: Bool = false
+        host: HostPlatform = .current, usbAvailable: Bool = false,
+        diskKeys: any DiskKeyStore = KeychainDiskKeyStore(), diskImages: (any DiskImageTool)? = nil,
+        owner: any OwnerAuthenticator = LocalOwnerAuthenticator()
     ) throws {
         self.host = host
+        self.diskKeys = diskKeys
+        let images = diskImages ?? SystemDiskImageTool(runner: SystemProcessRunner())
+        self.diskKeyTransfer = DiskKeyTransfer(keys: diskKeys, images: images)
+        self.diskConversion = DiskConversion(keys: diskKeys, images: images)
+        self.owner = owner
         self.usbAvailable = usbAvailable
         let config = try bundle.readConfig()
         self.bundle = bundle
@@ -132,6 +147,10 @@ final class VMSettingsModel {
         self.home = home
         isTemplate = config.isTemplate
         installerISOPath = config.installerISOPath
+        hasEncryptedDisk = config.hasEncryptedDisk
+        vmID = config.id
+        // Read only for an encrypted disk: a plain VM never touches the Keychain here.
+        diskKeyStored = config.hasEncryptedDisk && ((try? diskKeys.read(vm: config.id)) ?? nil) != nil
         sharedFolders = config.sharedFolders
         // A macOS guest mounts its folders by itself: the Linux fstab command never applies.
         legacyGuestCommand = config.guest == .macos || config.guestMountsSharedFolders
@@ -140,6 +159,10 @@ final class VMSettingsModel {
         sshUser = config.sshUser ?? "nido"
         rosetta = config.rosetta
         usbPassthrough = config.usbPassthrough
+        linuxDistribution = config.linuxDistribution
+        audio = config.audio
+        spiceClipboard = config.spiceClipboard
+        hasScreen = config.guest == .linux && config.isFromInstallerISO
         clipboardSharing = config.clipboardSharing
         guestRegistersRosetta = config.guestRegistersRosetta
         readRosettaState = rosettaState
@@ -626,6 +649,8 @@ final class VMSettingsModel {
             sharedFolders = config.sharedFolders
             rosetta = config.rosetta
             usbPassthrough = config.usbPassthrough
+            audio = config.audio
+            spiceClipboard = config.spiceClipboard
             checkMissingShares()
             configurationWritten()
             return true
@@ -639,6 +664,109 @@ final class VMSettingsModel {
             return false
         } catch {
             shareError = Self.sentence(error)
+            return false
+        }
+    }
+
+    // MARK: - Encrypted disk (#21)
+
+    @ObservationIgnored private let diskKeys: any DiskKeyStore
+    @ObservationIgnored private let diskKeyTransfer: DiskKeyTransfer
+    @ObservationIgnored private let diskConversion: DiskConversion
+    @ObservationIgnored private let owner: any OwnerAuthenticator
+    @ObservationIgnored private let vmID: UUID
+    /// The VM's disk is encrypted (`VMConfig.hasEncryptedDisk`).
+    private(set) var hasEncryptedDisk: Bool
+    private(set) var isEncryptingDisk = false
+
+    /// "Encrypt Disk…" (#22): a Linux VM whose disk is plain.
+    var showsEncryptDisk: Bool { guest == .linux && !hasEncryptedDisk }
+    var canEncryptDisk: Bool { showsEncryptDisk && !isLocked && !isSuspended && !isEncryptingDisk }
+
+    var encryptDiskNote: String {
+        if isLocked { return String(localized: "Can be encrypted only with the VM stopped.") }
+        return String(localized: "Off. Encrypting copies the disk into an encrypted image, with its passphrase in your Keychain, and deletes the unencrypted file. It can’t be undone. Not for a suspended VM or one with snapshots: they hold the disk unencrypted.")
+    }
+
+    /// Converts the disk (`DiskConversion`, off the main actor; the VM must be stopped).
+    @discardableResult
+    func encryptDisk() async -> Bool {
+        guard canEncryptDisk else { return false }
+        isEncryptingDisk = true
+        defer { isEncryptingDisk = false }
+        diskKeyError = nil
+        refresh()
+        guard !isLocked else { return false }
+        do {
+            try await diskConversion.encrypt(bundle: bundle, owner: .app)
+            hasEncryptedDisk = true
+            diskKeyStored = true
+            configurationWritten()
+            return true
+        } catch {
+            diskKeyError = Self.sentence(error)
+            return false
+        }
+    }
+    /// Its passphrase is in this Mac's Keychain; false for a VM moved here without it.
+    private(set) var diskKeyStored: Bool
+    /// Shown after Touch ID or the Mac password, until hidden or the window closes.
+    private(set) var revealedDiskPassphrase: String?
+    /// What the user types for a moved VM.
+    var enteredDiskPassphrase = "" {
+        didSet { if enteredDiskPassphrase != oldValue { diskKeyError = nil } }
+    }
+    private(set) var diskKeyError: String?
+    private(set) var isWorkingOnDiskKey = false
+
+    var diskKeyNote: String {
+        diskKeyStored
+            ? String(localized: "The passphrase is in your Keychain. To open this VM on another Mac or account, show it here and enter it there.")
+            : String(localized: "This VM’s passphrase isn’t in your Keychain: enter it to open the disk. Nido keeps it only if it opens the disk.")
+    }
+
+    var canImportDiskPassphrase: Bool {
+        !diskKeyStored && !enteredDiskPassphrase.isEmpty && !isWorkingOnDiskKey && !isLocked
+    }
+
+    /// Asks for Touch ID or the Mac password, then shows the passphrase.
+    func showDiskPassphrase() async {
+        guard hasEncryptedDisk, !isWorkingOnDiskKey else { return }
+        isWorkingOnDiskKey = true
+        defer { isWorkingOnDiskKey = false }
+        diskKeyError = nil
+        do {
+            let config = try bundle.readConfig()
+            revealedDiskPassphrase = try await DiskKeyTransfer.reveal(config: config, keys: diskKeys, owner: owner).value
+        } catch {
+            revealedDiskPassphrase = nil
+            diskKeyError = Self.sentence(error)
+        }
+    }
+
+    func hideDiskPassphrase() {
+        revealedDiskPassphrase = nil
+    }
+
+    /// Keeps the typed passphrase if it opens the disk (off the main actor: it attaches the image).
+    @discardableResult
+    func importDiskPassphrase() async -> Bool {
+        guard hasEncryptedDisk, !diskKeyStored, !isWorkingOnDiskKey else { return false }
+        isWorkingOnDiskKey = true
+        defer { isWorkingOnDiskKey = false }
+        diskKeyError = nil
+        let typed = enteredDiskPassphrase
+        let (transfer, bundle) = (diskKeyTransfer, bundle)
+        let result = await Task.detached { () -> Result<Void, any Error> in
+            Result { try transfer.importPassphrase(typed, bundle: bundle, owner: .app) }
+        }.value
+        switch result {
+        case .success:
+            diskKeyStored = true
+            enteredDiskPassphrase = ""
+            return true
+        case .failure(let error):
+            diskKeyError = Self.sentence(error)
             return false
         }
     }
@@ -786,9 +914,12 @@ final class VMSettingsModel {
 
     var usbExplanation: String {
         if isLocked { return String(localized: "Can be changed only with the VM stopped.") }
-        return usbPassthrough
-            ? String(localized: "The VM starts with a USB controller. While it runs in the app, attach a device of the Mac from the USB button of its window. Its kernel needs USB support: in a Debian VM, install linux-image-arm64 (the cloud kernel has none).")
-            : String(localized: "Gives the VM a USB controller, so you can attach a USB device of the Mac while it runs. No device is attached by itself.")
+        guard usbPassthrough else {
+            return String(localized: "Gives the VM a USB controller, so you can attach a USB device of the Mac while it runs. No device is attached by itself.")
+        }
+        let on = String(localized: "The VM starts with a USB controller. While it runs in the app, attach a device of the Mac from the USB button of its window.")
+        guard let hint = USBKernelHint.forGuest(linuxDistribution) else { return on }
+        return on + " " + hint.text + " " + hint.command
     }
 
     /// Turns the VM's USB controller on or off for its next start. Refused while suspended: the
@@ -805,6 +936,87 @@ final class VMSettingsModel {
             if bundle.hasSuspendedState(config) { throw NidoError.usbSuspended(config.name.rawValue) }
             config.usbPassthrough = on
         }
+    }
+
+    // MARK: - Shared clipboard over SPICE (#26)
+
+    /// Only a Linux VM with a screen has a desktop to share the clipboard with.
+    var showsSpiceClipboard: Bool { hasScreen && !isTemplate }
+    var isSpiceClipboardLocked: Bool { isLocked || isTemplate || isEditingShares }
+
+    var spiceClipboardExplanation: String {
+        if isLocked { return String(localized: "Can be changed only with the VM stopped.") }
+        return spiceClipboard
+            ? String(localized: "Text you copy on the Mac can be pasted in the VM’s desktop, and the other way round, from its next start. The VM needs spice-vdagent (sudo apt install spice-vdagent).")
+            : String(localized: "Off: nothing copied on the Mac reaches the VM, and nothing copied in the VM reaches the Mac.")
+    }
+
+    /// Turns the shared clipboard on or off for the next start. Refused while running or
+    /// suspended: the console port changes the machine.
+    @discardableResult
+    func setSpiceClipboard(_ on: Bool) async -> Bool {
+        guard showsSpiceClipboard else { return false }
+        let bundle = bundle
+        return await editSharing(runningMessage: Self.spiceClipboardRunningMessage(name)) { config in
+            guard config.spiceClipboard != on else { return }
+            if bundle.hasSuspendedState(config) { throw NidoError.spiceClipboardSuspended(config.name.rawValue) }
+            config.spiceClipboard = on
+        }
+    }
+
+    nonisolated static func spiceClipboardRunningMessage(_ name: String) -> String {
+        String(localized: "VM running: stop \(name) to change its shared clipboard.")
+    }
+
+    // MARK: - Sound (#25)
+
+    /// Sound is for Linux VMs.
+    var showsAudio: Bool { guest == .linux }
+    var isAudioLocked: Bool { isLocked || isTemplate || isEditingShares }
+    var soundOn: Bool { audio != nil }
+    var microphoneOn: Bool { audio?.hasMicrophone == true }
+    /// The microphone goes only with the sound output.
+    var canChangeMicrophone: Bool { soundOn && !isAudioLocked }
+
+    var soundExplanation: String {
+        if isLocked { return String(localized: "Can be changed only with the VM stopped.") }
+        return soundOn
+            ? String(localized: "The VM plays sound on the Mac’s speakers. Its kernel needs sound support: in a Debian VM, install linux-image-arm64, remove the linux-image-*cloud* packages (the cloud kernel has none) and restart it.")
+            : String(localized: "Lets the VM play sound on the Mac’s speakers, from its next start.")
+    }
+
+    var microphoneExplanation: String {
+        microphoneOn
+            ? String(localized: "The VM hears the Mac’s microphone while it runs. macOS asks once whether Nido may use it.")
+            : String(localized: "Off: the VM hears nothing from the Mac. Turn it on only for a VM that needs the microphone.")
+    }
+
+    /// Sound on (output only) or off (output and microphone).
+    @discardableResult
+    func setSound(_ on: Bool) async -> Bool {
+        await setAudio(on ? (audio ?? .output) : nil)
+    }
+
+    /// The microphone, on top of the sound output only.
+    @discardableResult
+    func setMicrophone(_ on: Bool) async -> Bool {
+        guard soundOn else { return false }
+        return await setAudio(on ? .outputAndMicrophone : .output)
+    }
+
+    private func setAudio(_ setting: GuestAudio?) async -> Bool {
+        guard !isTemplate else {
+            shareError = Self.templateMessage(name)
+            return false
+        }
+        let bundle = bundle
+        return await editSharing(runningMessage: Self.audioRunningMessage(name)) { config in
+            try GuestAudio.set(setting, on: &config, bundle: bundle)
+        }
+    }
+
+    nonisolated static func audioRunningMessage(_ name: String) -> String {
+        String(localized: "VM running: stop \(name) to change its sound.")
     }
 
     nonisolated static func usbRunningMessage(_ name: String) -> String {

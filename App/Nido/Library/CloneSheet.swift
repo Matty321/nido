@@ -52,6 +52,12 @@ struct CloneSheet: View {
                     .onSubmit(confirm)
                     .accessibilityIdentifier("clone-name")
             }
+            if model.offersDiskKeyChoice {
+                NidoToggleRow(
+                    title: "New disk passphrase",
+                    explanation: "Off: the copy shares the original’s passphrase, in its own Keychain item, so whoever has one can open both disks. On: a full copy of the disk with its own passphrase, slower and using more space.",
+                    isOn: $model.cloneWithNewDiskKey, isLocked: model.isCloning, identifier: "clone-new-disk-key")
+            }
             if model.isCloning {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     (fromTemplate ? Text("Creating…") : Text("Copying…"))

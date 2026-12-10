@@ -223,6 +223,66 @@
         }
       }
     },
+    "%@ already has a host-only network: the Mac is %@, the VM %@." : {
+      "comment" : "A VM's name, the Mac's address, the VM's address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat bereits ein Host-only-Netzwerk: Der Mac ist %2$@, die VM %3$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ya tiene una red solo con el Mac: el Mac es %2$@, la VM %3$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a déjà un réseau hôte uniquement : le Mac est %2$@, la VM %3$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha già una rete solo-Mac: il Mac è %2$@, la VM %3$@."
+          }
+        }
+      }
+    },
+    "%@ already has this sound setting." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat diese Toneinstellung bereits."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya tiene este ajuste de sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a déjà ce réglage du son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ha già questa impostazione audio."
+          }
+        }
+      }
+    },
     "%@ can already receive USB devices." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -277,6 +337,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ può ricevere dispositivi USB dal prossimo avvio. Avviala nell’app Nido, poi collega un dispositivo (nido usb attach %2$@ <dispositivo>)."
+          }
+        }
+      }
+    },
+    "%@ can’t be opened" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kann nicht geöffnet werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se puede abrir %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossible d’ouvrir %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile aprire %@"
           }
         }
       }
@@ -473,6 +562,124 @@
         }
       }
     },
+    "%@ has %@ snapshots holding its disk unencrypted: delete them before encrypting the disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat %2$@ Schnappschüsse mit der unverschlüsselten Festplatte: lösche sie, bevor du die Festplatte verschlüsselst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiene %2$@ instantáneas con el disco sin cifrar: elimínalas antes de cifrar el disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a %2$@ instantanés contenant le disque non chiffré : supprimez-les avant de chiffrer le disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha %2$@ snapshot con il disco non cifrato: eliminali prima di cifrare il disco"
+          }
+        }
+      }
+    },
+    "%@ has a disk format this version of Nido doesn’t know (%@): update Nido" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat ein Festplattenformat, das diese Version von Nido nicht kennt (%2$@): aktualisiere Nido"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiene un formato de disco que esta versión de Nido no conoce (%2$@): actualiza Nido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a un format de disque que cette version de Nido ne connaît pas (%2$@) : mettez Nido à jour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha un formato di disco che questa versione di Nido non conosce (%2$@): aggiorna Nido"
+          }
+        }
+      }
+    },
+    "%@ has a host-only network: the Mac is %@, the VM %@. Run this once in the VM so its new network card gets its address:" : {
+      "comment" : "A VM's name, the Mac's address, the VM's address; a command follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat ein Host-only-Netzwerk: Der Mac ist %2$@, die VM %3$@. Führe dies einmal in der VM aus, damit die neue Netzwerkkarte ihre Adresse erhält:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiene una red solo con el Mac: el Mac es %2$@, la VM %3$@. Ejecuta esto una vez en la VM para que la nueva tarjeta de red reciba su dirección:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a un réseau hôte uniquement : le Mac est %2$@, la VM %3$@. Exécutez ceci une fois dans la VM pour que la nouvelle carte réseau reçoive son adresse :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha una rete solo-Mac: il Mac è %2$@, la VM %3$@. Esegui una volta questo nella VM perché la nuova scheda di rete prenda il suo indirizzo:"
+          }
+        }
+      }
+    },
+    "%@ has a host-only network: the Mac is %@. In the VM, give %@/24, no gateway, to the network card with the MAC %@." : {
+      "comment" : "A VM's name, the Mac's address, the VM's address, a MAC address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat ein Host-only-Netzwerk: Der Mac ist %2$@. Gib in der VM der Netzwerkkarte mit der MAC-Adresse %4$@ die Adresse %3$@/24, ohne Gateway."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ tiene una red solo con el Mac: el Mac es %2$@. En la VM, asigna %3$@/24, sin puerta de enlace, a la tarjeta de red con la MAC %4$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a un réseau hôte uniquement : le Mac est %2$@. Dans la VM, attribuez %3$@/24, sans passerelle, à la carte réseau dont l’adresse MAC est %4$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ha una rete solo-Mac: il Mac è %2$@. Nella VM, assegna %3$@/24, senza gateway, alla scheda di rete con il MAC %4$@."
+          }
+        }
+      }
+    },
     "%@ has no USB controller." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -498,6 +705,65 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non ha un controller USB."
+          }
+        }
+      }
+    },
+    "%@ has no encrypted disk: there is no disk key to renew" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keine verschlüsselte Festplatte: es gibt keinen Festplattenschlüssel zu erneuern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene un disco cifrado: no hay clave de disco que renovar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de disque chiffré : il n’y a pas de clé de disque à renouveler"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha un disco cifrato: non c’è una chiave del disco da rinnovare"
+          }
+        }
+      }
+    },
+    "%@ has no host-only network." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat kein Host-only-Netzwerk."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene red solo con el Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de réseau hôte uniquement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha una rete solo-Mac."
           }
         }
       }
@@ -528,6 +794,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ non ha una ISO di installazione collegata"
+          }
+        }
+      }
+    },
+    "%@ has no sound." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat keinen Ton."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ no tiene sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a pas de son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha audio."
+          }
+        }
+      }
+    },
+    "%@ is a Linux VM: only a macOS VM’s disk is converted to ASIF" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine Linux-VM: Nur die Festplatte einer macOS-VM wird in ASIF umgewandelt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una VM de Linux: solo el disco de una VM de macOS se convierte a ASIF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une VM Linux : seul le disque d’une VM macOS se convertit en ASIF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è una VM Linux: solo il disco di una VM macOS si converte in ASIF"
           }
         }
       }
@@ -662,6 +988,36 @@
         }
       }
     },
+    "%@ is a macOS VM: Nido’s sound setting is for Linux VMs" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine macOS-VM: Nidos Toneinstellung ist für Linux-VMs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una VM de macOS: el ajuste de sonido de Nido es para VM de Linux"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une VM macOS : le réglage du son de Nido est réservé aux VM Linux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è una VM macOS: l’audio di Nido è per le VM Linux"
+          }
+        }
+      }
+    },
     "%@ is a macOS VM: USB devices are for Linux VMs" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -687,6 +1043,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ è una VM macOS: i dispositivi USB sono per le VM Linux"
+          }
+        }
+      }
+    },
+    "%@ is a macOS VM: the host-only network is for Linux VMs" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine macOS-VM: Das Host-only-Netzwerk ist für Linux-VMs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una VM de macOS: la red solo con el Mac es para VM de Linux"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une VM macOS : le réseau hôte uniquement est réservé aux VM Linux"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è una VM macOS: la rete solo-Mac è per le VM Linux"
           }
         }
       }
@@ -717,6 +1103,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ è una VM macOS: la rete privata è per le VM Linux"
+          }
+        }
+      }
+    },
+    "%@ is a macOS VM: turn on FileVault inside macOS to encrypt its disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist eine macOS-VM: schalte FileVault in macOS ein, um ihre Festplatte zu verschlüsseln"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ es una VM de macOS: activa FileVault dentro de macOS para cifrar su disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est une VM macOS : activez FileVault dans macOS pour chiffrer son disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è una VM macOS: attiva FileVault dentro macOS per cifrarne il disco"
           }
         }
       }
@@ -1082,6 +1497,36 @@
         }
       }
     },
+    "%@ is suspended: resume it and shut it down before converting its disk" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist angehalten: Setze sie fort und fahre sie herunter, bevor du ihre Festplatte umwandelst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala y apágala antes de convertir su disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la et éteignez-la avant de convertir son disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila e spegnila prima di convertirne il disco"
+          }
+        }
+      }
+    },
     "%@ is suspended: resume it, shut it down, then change its USB setting" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1107,6 +1552,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ è sospesa: riprendila, spegnila, poi cambia l’impostazione USB"
+          }
+        }
+      }
+    },
+    "%@ is suspended: resume it, shut it down, then change its host-only network" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist angehalten: Setze sie fort, fahre sie herunter und ändere dann ihr Host-only-Netzwerk"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala, apágala y luego cambia su red solo con el Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la, éteignez-la, puis modifiez son réseau hôte uniquement"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila, spegnila, poi cambia la sua rete solo-Mac"
           }
         }
       }
@@ -1141,6 +1616,66 @@
         }
       }
     },
+    "%@ is suspended: resume it, shut it down, then change its shared clipboard" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist angehalten: Setze sie fort, fahre sie herunter und ändere dann ihre geteilte Zwischenablage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala, apágala y luego cambia su portapapeles compartido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la, éteignez-la, puis modifiez son presse-papiers partagé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila, spegnila, poi cambia i suoi appunti condivisi"
+          }
+        }
+      }
+    },
+    "%@ is suspended: resume it, shut it down, then change its sound" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist angehalten: Setze sie fort, fahre sie herunter und ändere dann ihren Ton"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: reanúdala, apágala y luego cambia su sonido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : reprenez-la, éteignez-la, puis modifiez son son"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: riprendila, spegnila, poi cambia il suo audio"
+          }
+        }
+      }
+    },
     "%@ is suspended: resume it, shut it down, then detach its installer ISO" : {
       "comment" : "A VM's name.",
       "extractionState" : "manual",
@@ -1167,6 +1702,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ è sospesa: riprendila, spegnila, poi stacca la sua ISO di installazione"
+          }
+        }
+      }
+    },
+    "%@ is suspended: start it and shut it down before encrypting its disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist angehalten: starte sie und fahre sie herunter, bevor du ihre Festplatte verschlüsselst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ está suspendida: iníciala y apágala antes de cifrar su disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est suspendue : démarrez-la puis éteignez-la avant de chiffrer son disque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ è sospesa: avviala e spegnila prima di cifrarne il disco"
           }
         }
       }
@@ -1557,6 +2121,36 @@
         }
       }
     },
+    "%@ no longer has a host-only network." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat kein Host-only-Netzwerk mehr."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ya no tiene una red solo con el Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’a plus de réseau hôte uniquement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ non ha più una rete solo-Mac."
+          }
+        }
+      }
+    },
     "%@ not shown" : {
       "comment" : "A list such as “2 more blocks and 3 more flows” (each item is its own entry).",
       "extractionState" : "manual",
@@ -1646,6 +2240,66 @@
         }
       }
     },
+    "%@ plays sound on the Mac and hears its microphone from its next start. macOS asks once whether Nido may use the microphone." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gibt ab dem nächsten Start Ton auf dem Mac aus und hört sein Mikrofon. macOS fragt einmal, ob Nido das Mikrofon verwenden darf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde su próximo arranque, %@ reproduce sonido en el Mac y oye su micrófono. macOS pregunta una vez si Nido puede usar el micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dès son prochain démarrage, %@ joue le son sur le Mac et entend son micro. macOS demande une fois si Nido peut utiliser le micro."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal prossimo avvio %@ riproduce l’audio sul Mac e ne sente il microfono. macOS chiede una volta se Nido può usare il microfono."
+          }
+        }
+      }
+    },
+    "%@ plays sound on the Mac from its next start." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gibt ab dem nächsten Start Ton auf dem Mac aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desde su próximo arranque, %@ reproduce sonido en el Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dès son prochain démarrage, %@ joue le son sur le Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal prossimo avvio %@ riproduce l’audio sul Mac."
+          }
+        }
+      }
+    },
     "%@ refused the stored password of its account, so Nido couldn’t authorize its key: do it from Terminal Access in the VM’s window." : {
       "comment" : "A VM's name.",
       "extractionState" : "manual",
@@ -1701,6 +2355,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ da ora si avvia senza controller USB."
+          }
+        }
+      }
+    },
+    "%@ starts without sound from now on." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ startet ab jetzt ohne Ton."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A partir de ahora, %@ arranca sin sonido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désormais, %@ démarre sans son."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D’ora in poi %@ parte senza audio."
           }
         }
       }
@@ -2909,6 +3593,182 @@
         }
       }
     },
+    "%@’s disk is already an ASIF image" : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte von %@ ist bereits ein ASIF-Image"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco de %@ ya es una imagen ASIF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque de %@ est déjà une image ASIF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco di %@ è già un’immagine ASIF"
+          }
+        }
+      }
+    },
+    "%@’s disk is already encrypted" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Festplatte von %@ ist bereits verschlüsselt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el disco de %@ ya está cifrado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le disque de %@ est déjà chiffré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il disco di %@ è già cifrato"
+          }
+        }
+      }
+    },
+    "%@’s disk is an ASIF image now." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte von %@ ist jetzt ein ASIF-Image."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco de %@ ahora es una imagen ASIF."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque de %@ est maintenant une image ASIF."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco di %@ ora è un’immagine ASIF."
+          }
+        }
+      }
+    },
+    "%@’s disk is encrypted now, with its passphrase in the Keychain." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte von %@ ist jetzt verschlüsselt, mit der Passphrase im Schlüsselbund."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco de %@ ahora está cifrado, con su frase de contraseña en el llavero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque de %@ est maintenant chiffré, avec sa phrase secrète dans le trousseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco di %@ ora è cifrato, con la passphrase nel Portachiavi."
+          }
+        }
+      }
+    },
+    "%@’s encrypted disk has the same passphrase as %@’s, in its own Keychain item: whoever has one can open both disks." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die verschlüsselte Festplatte von %1$@ hat dieselbe Passphrase wie die von %2$@, in einem eigenen Schlüsselbundeintrag: Wer eine hat, kann beide Festplatten öffnen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco cifrado de %1$@ tiene la misma frase de contraseña que el de %2$@, en su propio elemento del llavero: quien tenga una puede abrir ambos discos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque chiffré de %1$@ a la même phrase secrète que celui de %2$@, dans son propre élément du trousseau : qui en possède une peut ouvrir les deux disques."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco cifrato di %1$@ ha la stessa passphrase di quello di %2$@, in una propria voce del Portachiavi: chi ne ha una può aprire entrambi i dischi."
+          }
+        }
+      }
+    },
+    "%@’s encrypted disk is a full copy with its own passphrase." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die verschlüsselte Festplatte von %@ ist eine vollständige Kopie mit eigener Passphrase."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco cifrado de %@ es una copia completa con su propia frase de contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque chiffré de %@ est une copie complète avec sa propre phrase secrète."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco cifrato di %@ è una copia completa con una passphrase propria."
+          }
+        }
+      }
+    },
     "%lld blocks" : {
       "comment" : "nido net log: a count in “not logged: …”.",
       "extractionState" : "manual",
@@ -4033,6 +4893,35 @@
         }
       }
     },
+    "--encrypt-disk is for a new Linux VM (--image, --image-file or --iso)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--encrypt-disk gilt für eine neue Linux-VM (--image, --image-file oder --iso)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--encrypt-disk es para una VM de Linux nueva (--image, --image-file o --iso)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--encrypt-disk est pour une nouvelle VM Linux (--image, --image-file ou --iso)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--encrypt-disk vale per una nuova VM Linux (--image, --image-file o --iso)"
+          }
+        }
+      }
+    },
     "--from-template can’t be combined with --image, --image-file, --cpus, --memory, --disk, --no-packages or --no-guest-tools: the VM takes them from the template" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4190,6 +5079,35 @@
         }
       }
     },
+    "--new-disk-key is for a VM made from an encrypted template (--from-template)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--new-disk-key gilt für eine VM aus einer verschlüsselten Vorlage (--from-template)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--new-disk-key es para una VM creada a partir de una plantilla cifrada (--from-template)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--new-disk-key est pour une VM créée à partir d’un modèle chiffré (--from-template)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--new-disk-key vale per una VM creata da un modello cifrato (--from-template)"
+          }
+        }
+      }
+    },
     "--parent-pid needs a process ID greater than 1" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4244,6 +5162,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "--private-network è per una VM Linux creata da un’immagine (--image o --image-file); un’altra VM Linux la metti sulla rete privata con nido net private on dopo averla creata"
+          }
+        }
+      }
+    },
+    "--usb is for a new Linux VM from a cloud image (--image or --image-file); for another VM use nido usb on" : {
+      "comment" : "CLI error.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--usb ist für eine neue Linux-VM aus einem Cloud-Image (--image oder --image-file); für eine andere VM nutze nido usb on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--usb es para una nueva VM de Linux a partir de una imagen cloud (--image o --image-file); para otra VM usa nido usb on"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--usb est pour une nouvelle VM Linux à partir d’une image cloud (--image ou --image-file) ; pour une autre VM, utilisez nido usb on"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "--usb è per una nuova VM Linux da un’immagine cloud (--image o --image-file); per un’altra VM usa nido usb on"
           }
         }
       }
@@ -4493,31 +5441,179 @@
         }
       }
     },
-    "The VM’s kernel needs USB support: Debian’s cloud kernel has none, so in a Debian VM install linux-image-arm64 first and restart it." : {
+    "The VM’s kernel needs USB support: Debian’s cloud kernel has none. In a Debian VM, run this once, then restart it:" : {
+      "comment" : "CLI note; a command follows.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Kernel der VM braucht USB-Unterstützung: Der Cloud-Kernel von Debian hat keine, installiere in einer Debian-VM also zuerst linux-image-arm64 und starte sie neu."
+            "value" : "Der Kernel der VM braucht USB-Unterstützung: Debians Cloud-Kernel hat keine. Führe in einer Debian-VM einmal dies aus und starte sie dann neu:"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El kernel de la VM necesita soporte USB: el kernel cloud de Debian no lo tiene, así que en una VM de Debian instala primero linux-image-arm64 y reiníciala."
+            "value" : "El kernel de la VM necesita soporte USB: el kernel cloud de Debian no lo tiene. En una VM Debian, ejecuta esto una vez y luego reiníciala:"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le noyau de la VM doit prendre en charge l’USB : le noyau cloud de Debian ne le fait pas, donc dans une VM Debian installez d’abord linux-image-arm64 et redémarrez-la."
+            "value" : "Le noyau de la VM doit prendre en charge l’USB : le noyau cloud de Debian ne le fait pas. Dans une VM Debian, exécutez ceci une fois, puis redémarrez-la :"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il kernel della VM deve supportare l’USB: il kernel cloud di Debian non lo fa, quindi in una VM Debian installa prima linux-image-arm64 e riavviala."
+            "value" : "Il kernel della VM deve supportare l’USB: quello cloud di Debian non lo fa. In una VM Debian esegui una volta questo, poi riavviala:"
+          }
+        }
+      }
+    },
+    "The VM’s kernel needs sound support: Debian’s cloud kernel has none. In a Debian VM, run this once, restart it, then add your user to the audio group (sudo usermod -aG audio $USER):" : {
+      "comment" : "CLI note; a command follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kernel der VM braucht Tonunterstützung: Debians Cloud-Kernel hat keine. Führe in einer Debian-VM einmal dies aus, starte sie neu und füge dann deinen Benutzer der Gruppe audio hinzu (sudo usermod -aG audio $USER):"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El kernel de la VM necesita soporte de sonido: el kernel cloud de Debian no lo tiene. En una VM Debian, ejecuta esto una vez, reiníciala y luego añade tu usuario al grupo audio (sudo usermod -aG audio $USER):"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le noyau de la VM doit prendre en charge le son : le noyau cloud de Debian ne le fait pas. Dans une VM Debian, exécutez ceci une fois, redémarrez-la, puis ajoutez votre utilisateur au groupe audio (sudo usermod -aG audio $USER) :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il kernel della VM deve supportare l’audio: quello cloud di Debian non lo fa. In una VM Debian esegui una volta questo, riavviala, poi aggiungi il tuo utente al gruppo audio (sudo usermod -aG audio $USER):"
+          }
+        }
+      }
+    },
+    "The passphrase is in this Mac’s Keychain. To open the VM on another Mac or account, show it here and enter it there with nido disk-key import." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passphrase liegt im Schlüsselbund dieses Macs. Um die VM auf einem anderen Mac oder Account zu öffnen, zeige sie hier an und gib sie dort mit nido disk-key import ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase de contraseña está en el llavero de este Mac. Para abrir la VM en otro Mac o cuenta, muéstrala aquí e introdúcela allí con nido disk-key import."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La phrase secrète est dans le trousseau de ce Mac. Pour ouvrir la VM sur un autre Mac ou compte, affichez-la ici et saisissez-la là-bas avec nido disk-key import."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passphrase è nel Portachiavi di questo Mac. Per aprire la VM su un altro Mac o account, mostrala qui e inseriscila lì con nido disk-key import."
+          }
+        }
+      }
+    },
+    "The passphrase opens %@’s disk: it’s in the Keychain now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passphrase öffnet die Festplatte von %@: sie ist jetzt im Schlüsselbund."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase de contraseña abre el disco de %@: ahora está en el llavero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La phrase secrète ouvre le disque de %@ : elle est maintenant dans le trousseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passphrase apre il disco di %@: ora è nel Portachiavi."
+          }
+        }
+      }
+    },
+    "The passphrase stored for this VM’s encrypted disk can’t be used" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die für die verschlüsselte Festplatte dieser VM gespeicherte Passphrase ist nicht verwendbar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La frase de contraseña guardada para el disco cifrado de esta VM no se puede usar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La phrase secrète enregistrée pour le disque chiffré de cette VM est inutilisable"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La passphrase salvata per il disco cifrato di questa VM non è utilizzabile"
+          }
+        }
+      }
+    },
+    "This VM can’t be imported: %@" : {
+      "comment" : "Why (localized).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese VM kann nicht importiert werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta VM no se puede importar: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette VM ne peut pas être importée : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa VM non si può importare: %@"
           }
         }
       }
@@ -4547,6 +5643,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "i dispositivi USB per le VM richiedono macOS 27 o successivo su un Mac con chip Apple"
+          }
+        }
+      }
+    },
+    "Ubuntu 24.04’s kernel has USB storage and keyboards; serial adapters and USB sound also need this package. Run this once:" : {
+      "comment" : "USB hint; a command follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kernel von Ubuntu 24.04 unterstützt USB-Speicher und Tastaturen; serielle Adapter und USB-Ton brauchen zusätzlich dieses Paket. Führe einmal aus:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El kernel de Ubuntu 24.04 admite almacenamiento USB y teclados; los adaptadores serie y el sonido USB también necesitan este paquete. Ejecuta una vez:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le noyau d’Ubuntu 24.04 gère le stockage USB et les claviers ; les adaptateurs série et le son USB demandent aussi ce paquet. Exécutez une fois :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il kernel di Ubuntu 24.04 gestisce archivi USB e tastiere; adattatori seriali e audio USB richiedono anche questo pacchetto. Eseguilo una volta:"
           }
         }
       }
@@ -5577,6 +6703,36 @@
         }
       }
     },
+    "Also let the VM hear the Mac’s microphone." : {
+      "comment" : "CLI flag help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die VM auch das Mikrofon des Macs hören."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite también que la VM oiga el micrófono del Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet aussi à la VM d’entendre le micro du Mac."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa sentire alla VM anche il microfono del Mac."
+          }
+        }
+      }
+    },
     "Also show the serial console in the terminal (with escape sequences removed); console.log records it either way. Linux VMs only." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5700,6 +6856,35 @@
         }
       }
     },
+    "Asked without echo at a terminal, otherwise read from one line of standard input. Nido keeps it only if it opens the disk, and only while the VM is stopped." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Terminal ohne Echo abgefragt, sonst aus einer Zeile der Standardeingabe gelesen. Nido behält sie nur, wenn sie die Festplatte öffnet, und nur bei gestoppter VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se pide sin eco en una terminal; si no, se lee de una línea de la entrada estándar. Nido la guarda solo si abre el disco, y solo con la VM detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demandée sans écho dans un terminal, sinon lue sur une ligne de l’entrée standard. Nido la conserve seulement si elle ouvre le disque, et seulement quand la VM est arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiesta senza eco in un terminale, altrimenti letta da una riga dello standard input. Nido la conserva solo se apre il disco, e solo a VM ferma."
+          }
+        }
+      }
+    },
     "Asking goes online (one request to Apple); nothing is downloaded without --download. The download resumes if interrupted (run the same command again) and is kept only if macOS accepts it as the build Apple announced. Use the file with nido create <name> --ipsw <path>." : {
       "comment" : "Discussion of nido image macos.",
       "extractionState" : "manual",
@@ -5726,6 +6911,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La richiesta va online (una richiesta ad Apple); senza --download non scarica nulla. Il download riprende se interrotto (riesegui lo stesso comando) e viene tenuto solo se macOS lo accetta come la build annunciata da Apple. Usa il file con nido create <name> --ipsw <path>."
+          }
+        }
+      }
+    },
+    "At its first boot it installs Debian’s generic kernel, which has USB, and restarts once." : {
+      "comment" : "CLI.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim ersten Start installiert sie den generischen Debian-Kernel, der USB hat, und startet einmal neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En su primer arranque instala el kernel genérico de Debian, que tiene USB, y se reinicia una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À son premier démarrage, elle installe le noyau générique de Debian, qui a l’USB, et redémarre une fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al primo avvio installa il kernel generico di Debian, che ha USB, e si riavvia una volta."
           }
         }
       }
@@ -6477,6 +7692,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rete controllata non avviata (%@): la VM parte senza rete."
+          }
+        }
+      }
+    },
+    "Convert the raw disk of a stopped macOS VM to ASIF, so it stays small when copied." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wandelt die Raw-Festplatte einer gestoppten macOS-VM in ASIF um, damit sie beim Kopieren klein bleibt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convierte a ASIF el disco raw de una VM de macOS detenida, para que siga siendo pequeño al copiarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertit en ASIF le disque brut d’une VM macOS arrêtée, pour qu’il reste petit une fois copié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converte in ASIF il disco raw di una VM macOS spenta, così resta piccolo quando lo copi."
           }
         }
       }
@@ -7473,6 +8718,151 @@
         }
       }
     },
+    "Encrypt the disk of %@? It can’t be turned back into a plain disk. [y/N] " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Festplatte von %@ verschlüsseln? Sie lässt sich nicht wieder in eine unverschlüsselte Festplatte umwandeln. [j/N] "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cifrar el disco de %@? No podrá volver a ser un disco sin cifrar. [s/N] "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrer le disque de %@ ? Il ne pourra pas redevenir un disque non chiffré. [o/N] "
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrare il disco di %@? Non potrà tornare un disco non cifrato. [s/N] "
+          }
+        }
+      }
+    },
+    "Encrypt the disk of a stopped Linux VM." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselt die Festplatte einer gestoppten Linux-VM."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifra el disco de una VM de Linux detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffre le disque d’une VM Linux arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifra il disco di una VM Linux ferma."
+          }
+        }
+      }
+    },
+    "Encrypt without asking for confirmation." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Rückfrage verschlüsseln."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrar sin pedir confirmación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrer sans demander de confirmation."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifra senza chiedere conferma."
+          }
+        }
+      }
+    },
+    "Encryption canceled." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsselung abgebrochen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifrado cancelado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffrement annulé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cifratura annullata."
+          }
+        }
+      }
+    },
+    "Enter the passphrase of a VM’s encrypted disk, for a VM moved here." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt die Passphrase der verschlüsselten Festplatte einer hierher verschobenen VM ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introduce la frase de contraseña del disco cifrado de una VM trasladada aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisit la phrase secrète du disque chiffré d’une VM déplacée ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inserisci la passphrase del disco cifrato di una VM spostata qui."
+          }
+        }
+      }
+    },
     "Enter the password of the account in %@ once so Nido can authorize its key" : {
       "comment" : "Agent Mac: app, no password to authorize the key; %@ is the VM name.",
       "extractionState" : "manual",
@@ -7627,6 +9017,36 @@
         }
       }
     },
+    "Fedora 45’s kernel has USB storage, keyboards and CDC ACM serial devices; other serial adapters and USB sound also need this package. Run this once:" : {
+      "comment" : "USB hint; a command follows.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kernel von Fedora 45 unterstützt USB-Speicher, Tastaturen und serielle CDC-ACM-Geräte; andere serielle Adapter und USB-Ton brauchen zusätzlich dieses Paket. Führe einmal aus:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El kernel de Fedora 45 admite almacenamiento USB, teclados y dispositivos serie CDC ACM; otros adaptadores serie y el sonido USB también necesitan este paquete. Ejecuta una vez:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le noyau de Fedora 45 gère le stockage USB, les claviers et les périphériques série CDC ACM ; les autres adaptateurs série et le son USB demandent aussi ce paquet. Exécutez une fois :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il kernel di Fedora 45 gestisce archivi USB, tastiere e dispositivi seriali CDC ACM; altri adattatori seriali e l’audio USB richiedono anche questo pacchetto. Eseguilo una volta:"
+          }
+        }
+      }
+    },
     "FileVault is on in this VM: an agent can use it only after you log in through its window at each start. To start it headless, turn off FileVault and turn on automatic login in the VM." : {
       "comment" : "Agent Mac: nido agent setup explains FileVault; Nido never changes it.",
       "extractionState" : "manual",
@@ -7724,6 +9144,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le cartelle sono in sola lettura salvo --rw. Si modificano solo a VM ferma e valgono dal prossimo avvio."
+          }
+        }
+      }
+    },
+    "For an encrypted disk: give the copy its own passphrase (a full copy of the disk, slower). Without it the copy shares the original's passphrase, in its own Keychain item." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für eine verschlüsselte Festplatte: gib der Kopie eine eigene Passphrase (vollständige Kopie der Festplatte, langsamer). Ohne diese Option teilt die Kopie die Passphrase des Originals, in einem eigenen Schlüsselbundeintrag."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para un disco cifrado: da a la copia su propia frase de contraseña (copia completa del disco, más lenta). Sin esta opción la copia comparte la frase de contraseña del original, en su propio elemento del llavero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour un disque chiffré : donne à la copie sa propre phrase secrète (copie complète du disque, plus lente). Sans cette option, la copie partage la phrase secrète de l’original, dans son propre élément du trousseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per un disco cifrato: dai alla copia una passphrase propria (copia completa del disco, più lenta). Senza, la copia condivide la passphrase dell’originale, in una propria voce del Portachiavi."
           }
         }
       }
@@ -7975,6 +9424,95 @@
         }
       }
     },
+    "Give a stopped Linux VM a host-only network and print its addresses." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einer gestoppten Linux-VM ein Host-only-Netzwerk und zeige seine Adressen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a una VM de Linux detenida una red solo con el Mac y muestra sus direcciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez à une VM Linux arrêtée un réseau hôte uniquement et affichez ses adresses."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai a una VM Linux spenta una rete solo-Mac e mostrane gli indirizzi."
+          }
+        }
+      }
+    },
+    "Give a stopped Linux VM a network card that reaches only the Mac, or take it away." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib einer gestoppten Linux-VM eine Netzwerkkarte, die nur den Mac erreicht, oder nimm sie weg."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a una VM de Linux detenida una tarjeta de red que solo llega al Mac, o quítasela."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez à une VM Linux arrêtée une carte réseau qui n’atteint que le Mac, ou retirez-la."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai a una VM Linux spenta una scheda di rete che raggiunge solo il Mac, o toglila."
+          }
+        }
+      }
+    },
+    "Give the new Linux VM an encrypted disk, with its passphrase in the Keychain." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib der neuen Linux-VM eine verschlüsselte Festplatte, mit der Passphrase im Schlüsselbund."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da a la nueva VM de Linux un disco cifrado, con su frase de contraseña en el llavero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donne à la nouvelle VM Linux un disque chiffré, avec sa phrase secrète dans le trousseau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai alla nuova VM Linux un disco cifrato, con la passphrase nel Portachiavi."
+          }
+        }
+      }
+    },
     "HTTP %@ for %@" : {
       "comment" : "An HTTP status code, then a URL.",
       "extractionState" : "manual",
@@ -8001,6 +9539,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HTTP %@ per %@"
+          }
+        }
+      }
+    },
+    "Host-only network not started (%@): the VM starts without it." : {
+      "comment" : "The reason, from vmnet.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Host-only-Netzwerk nicht gestartet (%@): Die VM startet ohne."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red solo con el Mac no iniciada (%@): la VM arranca sin ella."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réseau hôte uniquement non démarré (%@) : la VM démarre sans."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rete solo-Mac non avviata (%@): la VM parte senza."
           }
         }
       }
@@ -8089,6 +9657,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Id dell'immagine."
+          }
+        }
+      }
+    },
+    "Import a VM folder (.nidovm) made on another Mac or account." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importiert einen VM-Ordner (.nidovm) von einem anderen Mac oder Account."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa una carpeta de VM (.nidovm) creada en otro Mac o cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importe un dossier de VM (.nidovm) créé sur un autre Mac ou compte."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa una cartella di VM (.nidovm) creata su un altro Mac o account."
           }
         }
       }
@@ -8552,6 +10150,66 @@
         }
       }
     },
+    "Let a stopped Linux VM play sound on the Mac from its next start." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt eine gestoppte Linux-VM ab dem nächsten Start Ton auf dem Mac ausgeben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que una VM de Linux detenida reproduzca sonido en el Mac desde su próximo arranque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à une VM Linux arrêtée de jouer le son sur le Mac dès son prochain démarrage."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa riprodurre l’audio sul Mac a una VM Linux spenta dal prossimo avvio."
+          }
+        }
+      }
+    },
+    "Let a stopped Linux VM play sound on the Mac, and hear its microphone only if asked." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt eine gestoppte Linux-VM Ton auf dem Mac ausgeben und das Mikrofon nur auf Wunsch hören."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que una VM de Linux detenida reproduzca sonido en el Mac y oiga su micrófono solo si se pide."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à une VM Linux arrêtée de jouer le son sur le Mac, et d’entendre son micro seulement sur demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fa riprodurre l’audio sul Mac a una VM Linux spenta, e le fa sentire il microfono solo se richiesto."
+          }
+        }
+      }
+    },
     "Let an AI agent see and drive a macOS VM (agent access)." : {
       "comment" : "Agent Mac: abstract of nido agent.",
       "extractionState" : "manual",
@@ -8584,6 +10242,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lascia che un agente IA veda e guidi una VM macOS (accesso dell’agente)."
+          }
+        }
+      }
+    },
+    "Let the new Linux VM receive USB devices (macOS 27). A Debian VM switches to Debian’s generic kernel at first boot, since the cloud kernel has no USB, and restarts once." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lässt die neue Linux-VM USB-Geräte empfangen (macOS 27). Eine Debian-VM wechselt beim ersten Start zum generischen Debian-Kernel, da der Cloud-Kernel kein USB hat, und startet einmal neu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permite que la nueva VM de Linux reciba dispositivos USB (macOS 27). Una VM de Debian pasa al kernel genérico de Debian en el primer arranque, porque el kernel cloud no tiene USB, y se reinicia una vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à la nouvelle VM Linux de recevoir des périphériques USB (macOS 27). Une VM Debian passe au noyau générique de Debian au premier démarrage, car le noyau cloud n’a pas d’USB, et redémarre une fois."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permette alla nuova VM Linux di ricevere dispositivi USB (macOS 27). Una VM Debian passa al kernel generico di Debian al primo avvio, perché quello cloud non ha USB, e si riavvia una volta."
           }
         }
       }
@@ -9511,6 +11199,36 @@
         }
       }
     },
+    "Name of the new VM (default: the folder’s name)." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name der neuen VM (Standard: der Name des Ordners)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre de la nueva VM (predeterminado: el nombre de la carpeta)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom de la nouvelle VM (par défaut : le nom du dossier)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome della nuova VM (predefinito: il nome della cartella)."
+          }
+        }
+      }
+    },
     "Name of the new VM (letters, digits, '.', '_', '-')." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -10221,6 +11939,35 @@
         }
       }
     },
+    "no device in diskutil’s answer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein Gerät in der Antwort von diskutil"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ningún dispositivo en la respuesta de diskutil"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun appareil dans la réponse de diskutil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nessun dispositivo nella risposta di diskutil"
+          }
+        }
+      }
+    },
     "no forward uses the Mac port %@" : {
       "comment" : "Reason of an invalid port forward; %@ is a TCP port number.",
       "extractionState" : "manual",
@@ -10573,6 +12320,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nota: la rete controllata non è attiva per %@: la lista vale quando la attivi."
+          }
+        }
+      }
+    },
+    "Nothing in the folder is trusted: a symbolic link or a file Nido doesn’t write refuses the import. Only the machine is copied (disk and firmware files); the VM gets a new identity and none of the sender’s grants (shared folders, Rosetta, clipboard, sound, USB, ports, networks), and its network is the controlled one with no domain allowed. The folder itself is left as it is." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts im Ordner gilt als vertrauenswürdig: Ein symbolischer Link oder eine Datei, die Nido nicht schreibt, lässt den Import scheitern. Nur die Maschine wird kopiert (Festplatte und Firmware-Dateien); die VM erhält eine neue Identität und keine Freigaben des Absenders (geteilte Ordner, Rosetta, Zwischenablage, Ton, USB, Ports, Netzwerke), und ihr Netzwerk ist das kontrollierte ohne erlaubte Domains. Der Ordner selbst bleibt unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se confía en nada de la carpeta: un enlace simbólico o un archivo que Nido no escribe hace rechazar la importación. Solo se copia la máquina (disco y archivos de firmware); la VM recibe una identidad nueva y ninguno de los permisos de quien la envió (carpetas compartidas, Rosetta, portapapeles, sonido, USB, puertos, redes), y su red es la controlada sin dominios permitidos. La carpeta queda como está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rien dans le dossier n’est considéré comme fiable : un lien symbolique ou un fichier que Nido n’écrit pas fait refuser l’import. Seule la machine est copiée (disque et fichiers du firmware) ; la VM reçoit une nouvelle identité et aucune des autorisations de l’expéditeur (dossiers partagés, Rosetta, presse-papiers, son, USB, ports, réseaux), et son réseau est le réseau contrôlé sans domaine autorisé. Le dossier lui-même reste tel quel."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nulla nella cartella è considerato affidabile: un collegamento simbolico o un file che Nido non scrive fa rifiutare l’import. Si copia solo la macchina (disco e file del firmware); la VM riceve una nuova identità e nessuno dei permessi di chi l’ha inviata (cartelle condivise, Rosetta, appunti, audio, USB, porte, reti), e la sua rete è quella controllata senza domini consentiti. La cartella resta com’è."
           }
         }
       }
@@ -11063,6 +12840,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Download parziale: %@ già in %@; nido image macos --download lo riprende."
+          }
+        }
+      }
+    },
+    "Path of the .nidovm folder." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad des .nidovm-Ordners."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruta de la carpeta .nidovm."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chemin du dossier .nidovm."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percorso della cartella .nidovm."
           }
         }
       }
@@ -12770,6 +14577,36 @@
         }
       }
     },
+    "Start a stopped VM without sound or microphone." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet eine gestoppte VM ohne Ton und Mikrofon."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arranca una VM detenida sin sonido ni micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarre une VM arrêtée sans son ni micro."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvia una VM spenta senza audio né microfono."
+          }
+        }
+      }
+    },
     "Stop forwarding a Mac port to a stopped VM." : {
       "comment" : "nido net forward remove: abstract.",
       "extractionState" : "manual",
@@ -12796,6 +14633,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Smetti di inoltrare una porta del Mac a una VM arrestata."
+          }
+        }
+      }
+    },
+    "show the passphrase of %@’s encrypted disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Passphrase der verschlüsselten Festplatte von %@ anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mostrar la frase de contraseña del disco cifrado de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "afficher la phrase secrète du disque chiffré de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mostrare la passphrase del disco cifrato di %@"
           }
         }
       }
@@ -13162,6 +15028,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra il registro delle connessioni di una VM (mai il loro contenuto)."
+          }
+        }
+      }
+    },
+    "Show or enter the passphrase of a VM’s encrypted disk." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Passphrase der verschlüsselten Festplatte einer VM an oder gibt sie ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra o introduce la frase de contraseña del disco cifrado de una VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche ou saisit la phrase secrète du disque chiffré d’une VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra o inserisci la passphrase del disco cifrato di una VM."
           }
         }
       }
@@ -13845,6 +15740,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toglie una VM arrestata dalla rete privata."
+          }
+        }
+      }
+    },
+    "Take a stopped VM’s host-only network away." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm einer gestoppten VM das Host-only-Netzwerk weg."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita la red solo con el Mac a una VM detenida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirez le réseau hôte uniquement d’une VM arrêtée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Togli la rete solo-Mac a una VM spenta."
           }
         }
       }
@@ -14890,6 +16815,36 @@
         }
       }
     },
+    "The card is on a network of its own, 10.98.N.0/24: the Mac is .1, the VM .2. The Mac reaches services in the VM without port forwards; the VM reaches no internet and no other VM through it. Off by default." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte ist in einem eigenen Netzwerk, 10.98.N.0/24: Der Mac ist .1, die VM .2. Der Mac erreicht Dienste in der VM ohne Portweiterleitungen; die VM erreicht darüber weder das Internet noch andere VMs. Standardmäßig aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tarjeta está en una red propia, 10.98.N.0/24: el Mac es .1, la VM .2. El Mac llega a los servicios de la VM sin reenvío de puertos; a través de ella la VM no llega a internet ni a otras VM. Desactivada por defecto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La carte est sur un réseau à elle, 10.98.N.0/24 : le Mac est .1, la VM .2. Le Mac atteint les services de la VM sans redirection de ports ; par elle, la VM n’atteint ni Internet ni d’autre VM. Désactivé par défaut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La scheda è su una rete tutta sua, 10.98.N.0/24: il Mac è .1, la VM .2. Il Mac raggiunge i servizi nella VM senza inoltro di porte; attraverso di essa la VM non raggiunge internet né altre VM. Spenta di default."
+          }
+        }
+      }
+    },
     "The copy gets a new network address and a new identity (Linux: cloud-init sets it up as a new machine, with its own host name and SSH host keys; macOS: a new machine identifier, and the command lists the steps to run once in the guest for SSH keys and names). Rosetta is copied; shared folders, snapshots and the suspended state are not (the copy starts without shared folders)." : {
       "comment" : "Discussion of nido clone (nido clone --help).",
       "extractionState" : "manual",
@@ -15279,6 +17234,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "il testo deve essere da 1 byte a 1 MiB"
+          }
+        }
+      }
+    },
+    "this VM is already in Nido: clone it instead" : {
+      "comment" : "Import refusal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese VM ist bereits in Nido: klone sie stattdessen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esta VM ya está en Nido: clónala en su lugar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette VM est déjà dans Nido : clonez-la plutôt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questa VM è già in Nido: clonala invece"
           }
         }
       }
@@ -19691,6 +21676,35 @@
         }
       }
     },
+    "exit status %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exit-Status %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "código de salida %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "code de sortie %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "codice di uscita %@"
+          }
+        }
+      }
+    },
     "file too large" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22594,6 +24608,36 @@
         }
       }
     },
+    "no free host-only network: 254 VMs have one" : {
+      "comment" : "Error.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kein freies Host-only-Netzwerk: 254 VMs haben eines"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no queda ninguna red solo con el Mac libre: 254 VM ya tienen una"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aucun réseau hôte uniquement libre : 254 VM en ont déjà un"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nessuna rete solo-Mac libera: 254 VM ne hanno una"
+          }
+        }
+      }
+    },
     "no free port for SSH" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22706,6 +24750,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "risposta non HTTP per %@"
+          }
+        }
+      }
+    },
+    "not a Nido VM: config.json is missing" : {
+      "comment" : "Import refusal.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine Nido-VM: config.json fehlt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no es una VM de Nido: falta config.json"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ce n’est pas une VM Nido : config.json manque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "non è una VM di Nido: manca config.json"
           }
         }
       }
@@ -24343,6 +26417,36 @@
         }
       }
     },
+    "symbolic link: %@" : {
+      "comment" : "Import refusal; a file name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "symbolischer Link: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "enlace simbólico: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "lien symbolique : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "collegamento simbolico: %@"
+          }
+        }
+      }
+    },
     "system error: %@" : {
       "comment" : "%@ is the system's own description (English).",
       "extractionState" : "manual",
@@ -24409,6 +26513,35 @@
         }
       }
     },
+    "that passphrase doesn’t open %@’s encrypted disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "diese Passphrase öffnet die verschlüsselte Festplatte von %@ nicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "esa frase de contraseña no abre el disco cifrado de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cette phrase secrète n’ouvre pas le disque chiffré de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "questa passphrase non apre il disco cifrato di %@"
+          }
+        }
+      }
+    },
     "the Guest Tools files aren’t valid: %@" : {
       "comment" : "A file path, mode or step that was refused.",
       "extractionState" : "manual",
@@ -24465,6 +26598,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "release.json dei Guest Tools non valido (%@)"
+          }
+        }
+      }
+    },
+    "the Keychain already has a passphrase for %@’s encrypted disk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Schlüsselbund hat bereits eine Passphrase für die verschlüsselte Festplatte von %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el llavero ya tiene una frase de contraseña para el disco cifrado de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "le trousseau a déjà une phrase secrète pour le disque chiffré de %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "il Portachiavi ha già una passphrase per il disco cifrato di %@"
           }
         }
       }
@@ -26372,6 +28534,36 @@
         }
       }
     },
+    "unexpected file: %@" : {
+      "comment" : "Import refusal; a file name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unerwartete Datei: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "archivo inesperado: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fichier inattendu : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "file inatteso: %@"
+          }
+        }
+      }
+    },
     "unknown action “%@”: use status, screenshot, zoom, ui-tree, ocr, click, drag, scroll, type, key, wait, checkpoint, rollback, checkpoints, put-file, get-file, files, clipboard or clipboard-set" : {
       "comment" : "Agent Mac: nido act with an unknown action; %@ is what was typed. Keep the action names untranslated.",
       "extractionState" : "manual",
@@ -27213,6 +29405,96 @@
         }
       }
     },
+    "It can receive USB devices: start it in the Nido app, then attach one (nido usb attach %@ <device>)." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie kann USB-Geräte empfangen: Starte sie in der Nido-App und verbinde dann eines (nido usb attach %@ <Gerät>)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede recibir dispositivos USB: iníciala en la app Nido y conecta uno (nido usb attach %@ <dispositivo>)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle peut recevoir des périphériques USB : démarrez-la dans l’app Nido, puis branchez-en un (nido usb attach %@ <périphérique>)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Può ricevere dispositivi USB: avviala nell’app Nido, poi collegane uno (nido usb attach %@ <dispositivo>)."
+          }
+        }
+      }
+    },
+    "Its disk is encrypted: enter its passphrase with nido disk-key import %@ before starting it." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Festplatte ist verschlüsselt: Gib die Passphrase mit nido disk-key import %@ ein, bevor du sie startest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su disco está cifrado: introduce la frase de contraseña con nido disk-key import %@ antes de iniciarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son disque est chiffré : saisissez sa phrase de passe avec nido disk-key import %@ avant de la démarrer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il suo disco è cifrato: inserisci la passphrase con nido disk-key import %@ prima di avviarla."
+          }
+        }
+      }
+    },
+    "Its network is the controlled one with no domain allowed: allow what it needs with nido net allow %@ <domain>." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr Netzwerk ist das kontrollierte, ohne erlaubte Domains: Erlaube, was sie braucht, mit nido net allow %@ <Domain>."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su red es la controlada sin dominios permitidos: permite lo que necesite con nido net allow %@ <dominio>."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son réseau est le réseau contrôlé sans domaine autorisé : autorisez ce qu’il lui faut avec nido net allow %@ <domaine>."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sua rete è quella controllata senza domini consentiti: consenti ciò che serve con nido net allow %@ <dominio>."
+          }
+        }
+      }
+    },
     "Keychain error %@: %@" : {
       "comment" : "A macOS Keychain failure (OSStatus number, then the system's message) when reading or saving a VM account password.",
       "extractionState" : "manual",
@@ -27543,6 +29825,35 @@
         }
       }
     },
+    "Nido asks for Touch ID or the Mac password first. The passphrase goes to standard output only." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido fragt zuerst nach Touch ID oder dem Mac-Passwort. Die Passphrase geht nur an die Standardausgabe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido pide primero Touch ID o la contraseña del Mac. La frase de contraseña solo va a la salida estándar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido demande d’abord Touch ID ou le mot de passe du Mac. La phrase secrète va uniquement sur la sortie standard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nido chiede prima Touch ID o la password del Mac. La passphrase va solo sullo standard output."
+          }
+        }
+      }
+    },
     "Nido asks for Touch ID or the Mac password first. The password goes to standard output only." : {
       "comment" : "nido agent password discussion",
       "extractionState" : "manual",
@@ -27611,6 +29922,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessuna password salvata per %@: l’account non è stato creato da Nido, oppure la sua password è stata inserita altrove."
+          }
+        }
+      }
+    },
+    "Passphrase of %@’s disk: " : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passphrase der Festplatte von %@: "
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frase de contraseña del disco de %@: "
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phrase secrète du disque de %@ : "
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passphrase del disco di %@: "
           }
         }
       }
@@ -27687,6 +30027,35 @@
         }
       }
     },
+    "Show the passphrase of a VM’s encrypted disk." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Passphrase der verschlüsselten Festplatte einer VM an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra la frase de contraseña del disco cifrado de una VM."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche la phrase secrète du disque chiffré d’une VM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra la passphrase del disco cifrato di una VM."
+          }
+        }
+      }
+    },
     "Show the password of the account Nido created in a macOS VM." : {
       "comment" : "nido agent password abstract",
       "extractionState" : "manual",
@@ -27755,6 +30124,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "La password di %@ è nel portachiavi del tuo Mac: `nido agent password %@` la mostra."
+          }
+        }
+      }
+    },
+    "VM %@ imported, with a new identity. Nothing the sender’s settings asked for was kept: no shared folders, Rosetta, clipboard, sound, USB, port forwards or other networks." : {
+      "comment" : "A VM's name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ importiert, mit neuer Identität. Nichts, was die Einstellungen des Absenders verlangten, wurde übernommen: keine geteilten Ordner, Rosetta, Zwischenablage, Ton, USB, Portweiterleitungen oder anderen Netzwerke."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ importada, con una identidad nueva. No se conservó nada de lo que pedían los ajustes de quien la envió: ni carpetas compartidas, Rosetta, portapapeles, sonido, USB, reenvío de puertos ni otras redes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ importée, avec une nouvelle identité. Rien de ce que demandaient les réglages de l’expéditeur n’a été gardé : ni dossiers partagés, Rosetta, presse-papiers, son, USB, redirections de ports ou autres réseaux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VM %@ importata, con una nuova identità. Nulla di quanto chiedevano le impostazioni di chi l’ha inviata è stato tenuto: niente cartelle condivise, Rosetta, appunti, audio, USB, inoltro di porte o altre reti."
           }
         }
       }
@@ -27863,6 +30262,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con --account: digita la password dell’account due volte invece di generarla."
+          }
+        }
+      }
+    },
+    "With --from-template and an encrypted template: give the new VM's disk its own passphrase (a full copy of the disk, slower)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit --from-template und einer verschlüsselten Vorlage: gib der Festplatte der neuen VM eine eigene Passphrase (vollständige Kopie der Festplatte, langsamer)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con --from-template y una plantilla cifrada: da al disco de la nueva VM su propia frase de contraseña (copia completa del disco, más lenta)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec --from-template et un modèle chiffré : donne au disque de la nouvelle VM sa propre phrase secrète (copie complète du disque, plus lente)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con --from-template e un modello cifrato: dai al disco della nuova VM una passphrase propria (copia completa del disco, più lenta)."
           }
         }
       }
@@ -28119,6 +30547,64 @@
         }
       }
     },
+    "the passphrase of %@’s encrypted disk isn’t in the Keychain: without it the disk can’t be opened" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Passphrase der verschlüsselten Festplatte von %@ ist nicht im Schlüsselbund: ohne sie lässt sich die Festplatte nicht öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la frase de contraseña del disco cifrado de %@ no está en el llavero: sin ella no se puede abrir el disco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la phrase secrète du disque chiffré de %@ n’est pas dans le trousseau : sans elle, le disque ne peut pas être ouvert"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la passphrase del disco cifrato di %@ non è nel Portachiavi: senza di essa il disco non si può aprire"
+          }
+        }
+      }
+    },
+    "the passphrase wasn’t shown: Touch ID or the Mac password wasn’t confirmed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Passphrase wurde nicht angezeigt: Touch ID oder das Mac-Passwort wurde nicht bestätigt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se mostró la frase de contraseña: no se confirmó Touch ID ni la contraseña del Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la phrase secrète n’a pas été affichée : Touch ID ou le mot de passe du Mac n’a pas été confirmé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "la passphrase non è stata mostrata: Touch ID o la password del Mac non sono stati confermati"
+          }
+        }
+      }
+    },
     "the password can’t be empty" : {
       "comment" : "create --account",
       "extractionState" : "manual",
@@ -28299,6 +30785,65 @@
         }
       }
     },
+    "The disk is copied into a new ASIF image of the same size, which then replaces it; the VM keeps its data. Not for a suspended VM. Snapshots keep their raw copies." : {
+      "comment" : "CLI help.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte wird in ein neues ASIF-Image gleicher Größe kopiert, das sie dann ersetzt; die VM behält ihre Daten. Nicht für eine angehaltene VM. Schnappschüsse behalten ihre Raw-Kopien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco se copia en una nueva imagen ASIF del mismo tamaño, que luego lo sustituye; la VM conserva sus datos. No para una VM suspendida. Las instantáneas conservan sus copias raw."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est copié dans une nouvelle image ASIF de même taille, qui le remplace ensuite ; la VM garde ses données. Pas pour une VM suspendue. Les instantanés gardent leurs copies brutes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco viene copiato in una nuova immagine ASIF della stessa dimensione, che poi lo sostituisce; la VM conserva i suoi dati. Non per una VM sospesa. Le istantanee mantengono le loro copie raw."
+          }
+        }
+      }
+    },
+    "The disk is copied into a new encrypted image, with its passphrase in the Keychain, and the unencrypted file is deleted. Not for a suspended VM or one with snapshots: they hold the disk unencrypted. Copies made earlier, such as clones and backups, stay unencrypted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Festplatte wird in ein neues verschlüsseltes Image kopiert, mit der Passphrase im Schlüsselbund, und die unverschlüsselte Datei wird gelöscht. Nicht für eine angehaltene VM oder eine mit Schnappschüssen: Sie enthalten die Festplatte unverschlüsselt. Früher erstellte Kopien, etwa Klone und Backups, bleiben unverschlüsselt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El disco se copia en una nueva imagen cifrada, con su frase de contraseña en el llavero, y se borra el archivo sin cifrar. No para una VM suspendida o con instantáneas: contienen el disco sin cifrar. Las copias hechas antes, como clones y copias de seguridad, siguen sin cifrar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le disque est copié dans une nouvelle image chiffrée, avec sa phrase secrète dans le trousseau, et le fichier non chiffré est supprimé. Pas pour une VM suspendue ou avec des instantanés : ils contiennent le disque non chiffré. Les copies faites avant, comme les clones et les sauvegardes, restent non chiffrées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il disco viene copiato in una nuova immagine cifrata, con la passphrase nel Portachiavi, e il file non cifrato viene cancellato. Non per una VM sospesa o con snapshot: contengono il disco non cifrato. Le copie fatte prima, come cloni e backup, restano non cifrate."
+          }
+        }
+      }
+    },
     "The key is authorized, but the password couldn’t be saved in the Keychain: %@" : {
       "comment" : "nido agent setup / Settings › Agent: Nido's key was authorized in the macOS VM with the typed password, but saving that password in the Keychain failed (the reason follows).",
       "extractionState" : "manual",
@@ -28469,6 +31014,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "impossible de revenir au checkpoint %@ : %@ ; la VM est arrêtée"
+          }
+        }
+      }
+    },
+    "the encrypted disk couldn’t be prepared: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die verschlüsselte Festplatte konnte nicht vorbereitet werden: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no se pudo preparar el disco cifrado: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossible de préparer le disque chiffré : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "impossibile preparare il disco cifrato: %@"
           }
         }
       }

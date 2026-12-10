@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Builds Nido.app in Debug and in Release into App/build and checks both signatures: the only
-# entitlement must be com.apple.security.virtualization (plus, with Nido's provisioning profile, the
-# USB passthrough entitlement and the identifiers it requires) and the Hardened Runtime flag must be set.
+# entitlements must be com.apple.security.virtualization and com.apple.security.device.audio-input (the
+# microphone of a Linux VM given it, #25; plus, with Nido's provisioning profile, the USB passthrough
+# entitlement and the identifiers it requires) and the Hardened Runtime flag must be set.
 # (The DEBUG-only launch arguments are ignored in Release by AppEnvironment, see its unit tests.)
 set -euo pipefail
 
@@ -114,6 +115,8 @@ PY
 	<true/>
 	<key>com.apple.developer.team-identifier</key>
 	<string>$usb_team</string>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 	<key>com.apple.security.virtualization</key>
 	<true/>
 </dict>
@@ -209,12 +212,13 @@ check() {
     mkdir -p "$app/Contents/Resources"
     ditto "$agent_app" "$app/Contents/Resources/NidoAgent.app"
     rm -rf "$agent_out"
-    # The CLI is signed after gvproxy and before the app seal (inside out), with the virtualization entitlement only.
+    # The CLI is signed after gvproxy and before the app seal (inside out), with the virtualization and
+    # microphone entitlements only (Resources/nido.entitlements).
     cp "$cli_binary" "$app/Contents/Helpers/nido"
     codesign --force --sign "$sign_identity" --identifier "$cli_id" --entitlements Resources/nido.entitlements \
         --options runtime ${timestamp[@]+"${timestamp[@]}"} "$app/Contents/Helpers/nido"
     # The seal: with the profile (USB passthrough), embedded and with its entitlements; otherwise the
-    # entitlements the Xcode build gave the app (virtualization only), and no profile.
+    # entitlements the Xcode build gave the app (virtualization and microphone), and no profile.
     if [[ -n "$usb_profile" ]]; then
         cp "$usb_profile" "$app/Contents/embedded.provisionprofile"
         chmod 644 "$app/Contents/embedded.provisionprofile"
@@ -226,13 +230,13 @@ check() {
             --preserve-metadata=entitlements,identifier "$app"
     fi
 
-    # Entitlements: exactly the virtualization one, set to true; with the profile, also the USB
-    # passthrough one and the two identifiers the profile requires.
+    # Entitlements: exactly the virtualization and microphone ones, set to true; with the profile, also
+    # the USB passthrough one and the two identifiers the profile requires.
     codesign -d --entitlements - --xml "$app" > "$entitlements" 2>/dev/null
     local keys
     keys="$(plutil -convert json -o - "$entitlements" | /usr/bin/python3 -c \
         'import json,sys; d=json.load(sys.stdin); print(" ".join(sorted(k + "=" + json.dumps(v) for k, v in d.items())))')"
-    local expected='com.apple.security.virtualization=true'
+    local expected='com.apple.security.device.audio-input=true com.apple.security.virtualization=true'
     if [[ -n "$usb_profile" ]]; then
         expected="com.apple.application-identifier=\"$usb_team.$app_id\" com.apple.developer.accessory-access.usb=true com.apple.developer.team-identifier=\"$usb_team\" $expected"
     fi
@@ -271,7 +275,7 @@ check() {
         exit 1
     fi
 
-    # The CLI: present, Nido's identifier, Hardened Runtime, exactly the virtualization entitlement.
+    # The CLI: present, Nido's identifier, Hardened Runtime, exactly the virtualization and microphone entitlements.
     local cli="$app/Contents/Helpers/nido"
     if [[ ! -f "$cli" ]]; then
         echo "build-app: $configuration: $cli is missing" >&2
@@ -292,8 +296,9 @@ check() {
     local cli_keys
     cli_keys="$(plutil -convert json -o - "$entitlements" | /usr/bin/python3 -c \
         'import json,sys; d=json.load(sys.stdin); print(" ".join(sorted(k + "=" + json.dumps(v) for k, v in d.items())))')"
-    if [[ "$cli_keys" != "com.apple.security.virtualization=true" ]]; then
-        echo "build-app: $configuration: unexpected entitlements for the nido command: '$cli_keys' (expected 'com.apple.security.virtualization=true')" >&2
+    local cli_expected='com.apple.security.device.audio-input=true com.apple.security.virtualization=true'
+    if [[ "$cli_keys" != "$cli_expected" ]]; then
+        echo "build-app: $configuration: unexpected entitlements for the nido command: '$cli_keys' (expected '$cli_expected')" >&2
         exit 1
     fi
 

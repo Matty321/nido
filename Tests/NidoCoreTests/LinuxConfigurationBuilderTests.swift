@@ -198,6 +198,89 @@ func hasNoSharedDirectories(_ configuration: VZVirtualMachineConfiguration) -> B
         #expect(built.warnings.isEmpty)
     }
 
+    /// #24: a host-only VM gets a card on its own isolated vmnet network, whose Mac side has
+    /// `10.98.N.1`; without the key, no such card.
+    @Test func hostOnlyAddsACardOnItsOwnNetwork() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let without = try LinuxConfigurationBuilder.make(
+            bundle: f.bundle, config: f.config, console: f.console,
+            hostOnly: PrivateNetworkRelay.Options(startLink: { _, _ in SilentLink() }))
+        #expect(without.configuration.networkDevices.count == 1)
+        #expect(without.hostOnlyRelay == nil)
+
+        var config = f.config
+        let link = try #require(HostOnlyLink(subnet: 9, macAddress: "02:6e:69:64:6f:09", network: UUID()))
+        config.hostOnly = link
+        let asked = Mutex<UUID?>(nil)
+        let built = try LinuxConfigurationBuilder.make(
+            bundle: f.bundle, config: config, console: f.console,
+            hostOnly: PrivateNetworkRelay.Options(startLink: { id, _ in
+                asked.withLock { $0 = id }
+                return SilentLink()
+            }))
+        let relay = try #require(built.hostOnlyRelay)
+        defer { relay.shutdownAndWait() }
+        #expect(built.configuration.networkDevices.count == 2)
+        #expect(built.configuration.networkDevices[0].attachment is VZNATNetworkDeviceAttachment)
+        let card = built.configuration.networkDevices[1]
+        #expect(card.macAddress.string == "02:6e:69:64:6f:09")
+        #expect((card.attachment as? VZFileHandleNetworkDeviceAttachment)?.fileHandle === relay.guestHandle)
+        #expect(asked.withLock { $0 } == link.network)
+        #expect(built.warnings.isEmpty)
+    }
+
+    /// #25: no sound device by default; output only: one virtio sound device with one output
+    /// stream to the Mac's speakers; the microphone adds the input stream.
+    @Test func soundDeviceFollowsTheAudioSetting() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let none = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: f.config, console: f.console)
+        #expect(none.configuration.audioDevices.isEmpty)
+
+        var config = f.config
+        config.audio = .output
+        let output = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: config, console: f.console)
+        let sound = try #require(output.configuration.audioDevices.first as? VZVirtioSoundDeviceConfiguration)
+        #expect(output.configuration.audioDevices.count == 1)
+        #expect(sound.streams.count == 1)
+        #expect((sound.streams.first as? VZVirtioSoundDeviceOutputStreamConfiguration)?.sink is VZHostAudioOutputStreamSink)
+        #expect(!sound.streams.contains { $0 is VZVirtioSoundDeviceInputStreamConfiguration })
+
+        config.audio = .outputAndMicrophone
+        let both = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: config, console: f.console)
+        let withInput = try #require(both.configuration.audioDevices.first as? VZVirtioSoundDeviceConfiguration)
+        #expect(withInput.streams.count == 2)
+        #expect(withInput.streams.contains {
+            ($0 as? VZVirtioSoundDeviceInputStreamConfiguration)?.source is VZHostAudioInputStreamSource
+        })
+    }
+
+    /// #26: no SPICE port by default; with `spiceClipboard` on a VM with a screen, one console
+    /// device whose only port is the SPICE agent's, sharing the clipboard; never without a screen.
+    @Test func spiceAgentPortOnlyWhenAskedOnAScreen() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        var config = f.config
+        config.madeFromISO = true
+        let none = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: config, console: f.console)
+        #expect(none.configuration.consoleDevices.isEmpty)
+
+        config.spiceClipboard = true
+        let built = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: config, console: f.console)
+        let console = try #require(built.configuration.consoleDevices.first as? VZVirtioConsoleDeviceConfiguration)
+        #expect(built.configuration.consoleDevices.count == 1)
+        let port = try #require(console.ports[0])
+        #expect(port.name == VZSpiceAgentPortAttachment.spiceAgentPortName)
+        #expect((port.attachment as? VZSpiceAgentPortAttachment)?.sharesClipboard == true)
+        #expect(console.ports[1] == nil)
+
+        var cloud = f.config
+        cloud.spiceClipboard = true
+        let headless = try LinuxConfigurationBuilder.make(bundle: f.bundle, config: cloud, console: f.console)
+        #expect(headless.configuration.consoleDevices.isEmpty)
+    }
+
     /// vmnet refused the private network: the second card leads nowhere and a warning says so;
     /// the VM still starts with its usual network.
     @Test func privateNetworkFailsClosed() throws {

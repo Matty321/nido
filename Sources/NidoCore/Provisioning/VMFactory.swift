@@ -23,6 +23,12 @@ public struct LinuxVMRequest: Sendable {
     /// Put the VM on Nido's private network (#12): an address is given out when the bundle is
     /// made, and the seed's `network-config` puts it on the second card from the first boot.
     public var privateNetwork = false
+    /// An encrypted disk (#17, `VMConfig.diskFormat`): the base image is copied into an AES-256
+    /// ASIF image whose passphrase goes to the Keychain.
+    public var encryptDisk = false
+    /// USB devices from the first start (#33, `VMConfig.usbPassthrough`). A Debian VM on Apple
+    /// silicon also gets the generic kernel at first boot (`GuestUSBKernel`): the cloud one has no USB.
+    public var usbPassthrough = false
 
     public init(
         name: VMName, baseImage: URL, cpuCount: Int, memoryBytes: UInt64, diskBytes: UInt64,
@@ -51,11 +57,20 @@ public struct VMFactory: Sendable {
     private let paths: NidoPaths
     private let runner: ProcessRunner
     private let host: HostPlatform
+    private let diskKeys: DiskKeyStore
+    private let diskImages: DiskImageTool
 
-    public init(paths: NidoPaths, runner: ProcessRunner, host: HostPlatform = .current) {
+    /// `diskKeys` and `diskImages`: where an encrypted disk's passphrase goes and what makes the
+    /// image (the Keychain and `diskutil` unless a test gives fakes).
+    public init(
+        paths: NidoPaths, runner: ProcessRunner, host: HostPlatform = .current,
+        diskKeys: DiskKeyStore = KeychainDiskKeyStore(), diskImages: DiskImageTool? = nil
+    ) {
         self.paths = paths
         self.runner = runner
         self.host = host
+        self.diskKeys = diskKeys
+        self.diskImages = diskImages ?? SystemDiskImageTool(runner: runner)
     }
 
     /// `isCancelled` stops the qcow2 conversion (the longest part); the bundle is then removed.
@@ -86,6 +101,8 @@ public struct VMFactory: Sendable {
             // The seed below turns them off (`aptQuiet`, `quietUbuntu`).
             backgroundRequestsOff: true,
             architecture: host.architecture)
+        if r.encryptDisk { config.diskFormat = .encryptedASIF }
+        config.usbPassthrough = r.usbPassthrough
         let bundle: VMBundle
         if r.privateNetwork {
             // The address is taken once the bundle that holds it exists: under the lock, no
@@ -101,11 +118,17 @@ public struct VMFactory: Sendable {
         do {
             // Before the first boot: cloud-init's packages come through the relay.
             try EgressPolicyStore.save(EgressPolicy.base(for: r.distribution, architecture: host.architecture), bundle: bundle)
+            // An encrypted disk is filled from a raw copy made the same way, next to it.
+            let rawDisk = r.encryptDisk ? bundle.url.appendingPathComponent("disk.raw.part") : bundle.diskURL
             if isQcow2 {
-                try Qcow2Image.convert(r.baseImage, toRaw: bundle.diskURL, isCancelled: isCancelled)
-                try growDisk(bundle.diskURL, to: r.diskBytes)
+                try Qcow2Image.convert(r.baseImage, toRaw: rawDisk, isCancelled: isCancelled)
+                try growDisk(rawDisk, to: r.diskBytes)
             } else {
-                try cloneDisk(from: r.baseImage, to: bundle.diskURL, size: r.diskBytes)
+                try cloneDisk(from: r.baseImage, to: rawDisk, size: r.diskBytes)
+            }
+            if r.encryptDisk {
+                try makeEncryptedDisk(bundle, vm: config.id, bytes: r.diskBytes, contents: rawDisk)
+                try fm.removeItem(at: rawDisk)
             }
 
             _ = try VZEFIVariableStore(creatingVariableStoreAt: bundle.nvramURL)
@@ -121,16 +144,37 @@ public struct VMFactory: Sendable {
                     username: "nido", publicKey: key, profile: r.profile, pinnedTimeServer: true,
                     timeClient: r.distribution.timeClient, quietUbuntu: r.distribution.isUbuntu,
                     aptQuiet: !r.distribution.isFedora, rosetta: host.supportsRosetta,
-                    fedora: r.distribution.isFedora),
+                    fedora: r.distribution.isFedora,
+                    usbKernel: r.usbPassthrough && r.distribution == .debian13 && host.architecture == .arm64),
                 metaData: CloudInitSeed.metaData(instanceID: config.id, hostname: r.name),
                 networkConfig: CloudInitSeed.networkConfig(
                     macAddress: config.macAddress, privateNetwork: config.privateNetwork),
                 runner: runner)
         } catch {
             try? bundle.remove()
+            if r.encryptDisk { try? diskKeys.delete(vm: config.id) }
             throw error
         }
         return bundle
+    }
+
+    /// The encrypted `disk.img` of a new VM (#17): a passphrase in the Keychain under `vm`, an
+    /// empty AES-256 ASIF image of `bytes`, then, when given, the data of the raw image
+    /// `contents` copied into it through the attached device. The device is detached before
+    /// returning, also on failure (the caller removes the bundle and the Keychain item).
+    private func makeEncryptedDisk(_ bundle: VMBundle, vm: UUID, bytes: UInt64, contents: URL?) throws {
+        let passphrase = try DiskPassphrase.generate()
+        try diskKeys.save(passphrase, vm: vm)
+        try diskImages.createEncrypted(at: bundle.diskURL, bytes: bytes, passphrase: passphrase)
+        guard let contents else { return }
+        let device = try diskImages.attach(bundle.diskURL, passphrase: passphrase)
+        do {
+            try DiskRangeCopy.copy(from: contents, toNode: diskImages.rawNode(device))
+        } catch {
+            try? diskImages.detach(device)
+            throw error
+        }
+        try diskImages.detach(device)
     }
 
     /// `nido create --iso`: a Linux VM that boots an installer ISO (`InstallerMedia`) from an
@@ -141,18 +185,23 @@ public struct VMFactory: Sendable {
     public func createLinuxFromISO(_ r: ISOVMRequest) throws -> VMBundle {
         try ResourceLimits.validate(cpuCount: r.cpuCount, memoryBytes: r.memoryBytes)
         let iso = try InstallerMedia.resolve(r.iso)
-        let config = VMConfig(
+        var config = VMConfig(
             id: UUID(), name: r.name, guest: .linux, cpuCount: r.cpuCount,
             memoryBytes: r.memoryBytes, diskBytes: r.diskBytes,
             macAddress: VZMACAddress.randomLocallyAdministered().string, clipboardSharing: false,
             controlledNetwork: true, architecture: host.architecture, installerISOPath: iso.path)
+        if r.encryptDisk { config.diskFormat = .encryptedASIF }
         let bundle = try VMBundle.create(config: config, paths: paths)
         let fm = FileManager.default
         do {
             try EgressPolicyStore.save(.empty, bundle: bundle)
-            try Data().write(to: bundle.diskURL, options: .withoutOverwriting)
-            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.diskURL.path)
-            try growDisk(bundle.diskURL, to: r.diskBytes)
+            if r.encryptDisk {
+                try makeEncryptedDisk(bundle, vm: config.id, bytes: r.diskBytes, contents: nil)
+            } else {
+                try Data().write(to: bundle.diskURL, options: .withoutOverwriting)
+                try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.diskURL.path)
+                try growDisk(bundle.diskURL, to: r.diskBytes)
+            }
 
             _ = try VZEFIVariableStore(creatingVariableStoreAt: bundle.nvramURL)
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.nvramURL.path)
@@ -162,6 +211,7 @@ public struct VMFactory: Sendable {
             try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: bundle.machineIdentifierURL.path)
         } catch {
             try? bundle.remove()
+            if r.encryptDisk { try? diskKeys.delete(vm: config.id) }
             throw error
         }
         return bundle

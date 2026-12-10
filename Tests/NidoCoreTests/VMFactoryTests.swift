@@ -165,6 +165,42 @@ private final class NetworkConfigRecorder: ProcessRunner, @unchecked Sendable {
         #expect(try #require(recorder.userData).contains(RosettaSupport.unitName))
     }
 
+    /// #33: a new VM that asks for USB gets the USB controller, and a Debian one also the generic
+    /// kernel (the cloud kernel has no USB) and a reboot into it; without the request, neither.
+    @Test(arguments: [LinuxDistribution.debian13, .ubuntu2604])
+    func usbAtCreation(_ distribution: LinuxDistribution) throws {
+        let env = try Env()
+        defer { env.cleanup() }
+        let recorder = NetworkConfigRecorder()
+        let factory = VMFactory(paths: env.paths, runner: recorder, host: .appleSilicon)
+        var request = try env.request(disk: 4 * mib)
+        request.distribution = distribution
+        request.usbPassthrough = true
+        #expect(try factory.createLinux(request).readConfig().usbPassthrough)
+        let userData = try #require(recorder.userData)
+        let debian = distribution == .debian13
+        #expect(userData.contains("  - path: \(GuestUSBKernel.path)\n") == debian)
+        #expect(userData.contains("  - [\(GuestUSBKernel.path)]") == debian)
+        #expect(userData.contains(GuestUSBKernel.powerState) == debian)
+
+        let plain = try factory.createLinux(try env.request(name: "vm2", disk: 4 * mib))
+        #expect(try !plain.readConfig().usbPassthrough)
+        #expect(try !#require(recorder.userData).contains(GuestUSBKernel.path))
+    }
+
+    /// The script swaps the kernels without a question, and cloud-init reboots only once the
+    /// running (cloud) kernel is gone.
+    @Test func usbKernelScript() {
+        let script = GuestUSBKernel.content
+        #expect(script.hasPrefix("#!/bin/sh\n"))
+        #expect(script.contains("set -e\n"))
+        #expect(script.contains("echo 'linux-base linux-base/removing-running-kernel boolean false' | debconf-set-selections\n"))
+        #expect(script.contains("apt-get install -y linux-image-arm64\n"))
+        #expect(script.contains("apt-get purge -y 'linux-image-*cloud*'\n"))
+        #expect(GuestUSBKernel.powerState.contains("mode: reboot"))
+        #expect(GuestUSBKernel.powerState.contains("condition: \"test ! -e /boot/vmlinuz-$(uname -r)\""))
+    }
+
     /// The new VM's seed points the guest clock at the base list's time server.
     @Test func newVMSyncsTimeWithTheBaseListServer() throws {
         let env = try Env()

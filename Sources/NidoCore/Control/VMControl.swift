@@ -114,51 +114,61 @@ public enum VMControl {
     /// and the tombstone removed. `owner` is the caller's kind (`.cli` for `nido delete`, `.app`
     /// for the app): it is what the lock line says while the delete runs.
     /// The guest account's password of the VM (`passwords`) goes with it; a failure to remove it
-    /// is ignored (the VM is gone, the item is orphaned, not leaked).
+    /// is ignored (the VM is gone, the item is orphaned, not leaked). So does the passphrase of an
+    /// encrypted disk (`diskKeys`, #17), for a VM that had one.
     public static func deleteVM(
         _ name: VMName, paths: NidoPaths, owner: LockOwner,
-        passwords: any GuestPasswordStore = KeychainGuestPasswordStore()
+        passwords: any GuestPasswordStore = KeychainGuestPasswordStore(),
+        diskKeys: any DiskKeyStore = KeychainDiskKeyStore()
     ) throws {
-        try deleteVM(name, paths: paths, owner: owner, passwords: passwords, whileLocked: { _ in })
+        try deleteVM(name, paths: paths, owner: owner, passwords: passwords, diskKeys: diskKeys, whileLocked: { _ in })
     }
 
     /// `deleteVM` for the app: the lock is taken with `BundleLock.acquireAsync`, so a brief
     /// contention is retried without blocking the calling actor.
     public static func deleteVMAsync(
         _ name: VMName, paths: NidoPaths, owner: LockOwner,
-        passwords: any GuestPasswordStore = KeychainGuestPasswordStore()
+        passwords: any GuestPasswordStore = KeychainGuestPasswordStore(),
+        diskKeys: any DiskKeyStore = KeychainDiskKeyStore()
     ) async throws {
         let bundle = try VMBundle.open(name, paths: paths)
         let tombstone: URL
-        let id: UUID?
+        let config: VMConfig?
         do {
             let lock = try await BundleLock.acquireAsync(bundle, owner: owner)
             defer { lock.release() }
-            id = try? bundle.readConfig().id
+            config = try? bundle.readConfig()
             tombstone = try bundle.moveToTombstone()
         }
         try VMBundle.removeTombstone(at: tombstone)
-        if let id { try? passwords.delete(vm: id) }
+        if let config {
+            try? passwords.delete(vm: config.id)
+            if config.hasEncryptedDisk { try? diskKeys.delete(vm: config.id) }
+        }
     }
 
     /// `whileLocked` runs with the lock held, before the rename (test seam).
     static func deleteVM(
         _ name: VMName, paths: NidoPaths, owner: LockOwner,
         passwords: any GuestPasswordStore = KeychainGuestPasswordStore(),
+        diskKeys: any DiskKeyStore = KeychainDiskKeyStore(),
         whileLocked: (VMBundle) throws -> Void
     ) throws {
         let bundle = try VMBundle.open(name, paths: paths)
         let tombstone: URL
-        let id: UUID?
+        let config: VMConfig?
         do {
             let lock = try BundleLock.acquire(bundle, owner: owner)
             defer { lock.release() }
             try whileLocked(bundle)
-            id = try? bundle.readConfig().id
+            config = try? bundle.readConfig()
             tombstone = try bundle.moveToTombstone()
         }
         try VMBundle.removeTombstone(at: tombstone)
-        if let id { try? passwords.delete(vm: id) }
+        if let config {
+            try? passwords.delete(vm: config.id)
+            if config.hasEncryptedDisk { try? diskKeys.delete(vm: config.id) }
+        }
     }
 
     // MARK: - config edits

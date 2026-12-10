@@ -140,6 +140,26 @@ public enum NidoError: Error, Equatable, Sendable {
     case privateNetworkFull
     /// The VM (name) is suspended: its machine can't gain or lose a network card.
     case privateNetworkSuspended(String)
+    /// The host-only network is for Linux VMs (the VM's name, #24).
+    case hostOnlyNotForMac(String)
+    /// Every host-only subnet (`10.98.1.0` to `10.98.254.0`) is taken.
+    case hostOnlyFull
+    /// The VM (name) is suspended: its machine can't gain or lose its host-only card.
+    case hostOnlySuspended(String)
+    /// Sound is for Linux VMs (the VM's name, #25).
+    case audioNotForMac(String)
+    /// The VM (name) is suspended: its machine can't gain or lose its sound device.
+    case audioSuspended(String)
+    /// The VM (name) is suspended: its machine can't gain or lose the SPICE agent's port (#26).
+    case spiceClipboardSuspended(String)
+    /// A received bundle can't be imported (why, localized; #28).
+    case importRefused(String)
+    /// Converting a disk to ASIF is for macOS VMs (the VM's name, #27).
+    case convertDiskNeedsMac(String)
+    /// The macOS VM's disk (name) is ASIF already.
+    case diskAlreadyASIF(String)
+    /// The VM (name) is suspended: its saved state was taken with the raw disk.
+    case convertDiskSuspended(String)
     /// A port forward of `config.json` Nido refuses (the reason, localized; see `PortForward.validate`).
     case invalidPortForward(String)
     /// The VM (name) has no installer ISO to detach.
@@ -170,6 +190,28 @@ public enum NidoError: Error, Equatable, Sendable {
     case usbUnavailableInBuild
     /// The Nido app isn't running (or doesn't answer): USB devices go only to VMs open in it.
     case usbAppNotRunning
+    /// The encrypted disk's image couldn't be created, attached, filled or detached (the reason).
+    case diskImageFailed(String)
+    /// The VM (name) has an encrypted disk and its passphrase isn't in the Keychain.
+    case diskKeyMissing(String)
+    /// The VM (name) has a disk format this Nido doesn't know (the format): a newer Nido made it.
+    case unknownDiskFormat(String, String)
+    /// A new disk key was asked for a VM (name) whose disk isn't encrypted (#20).
+    case noEncryptedDisk(String)
+    /// The Mac's owner didn't confirm showing a disk passphrase (#21).
+    case diskKeyAuthenticationFailed
+    /// The entered passphrase doesn't open the VM's (name) disk (#21).
+    case diskPassphraseRejected(String)
+    /// A passphrase is already stored for the VM (name): an entered one never replaces it (#21).
+    case diskKeyAlreadyStored(String)
+    /// The VM's (name) disk is encrypted already (#22).
+    case diskAlreadyEncrypted(String)
+    /// A macOS VM (name): its disk is encrypted with FileVault in the guest (#22).
+    case encryptDiskNeedsLinux(String)
+    /// The VM (name) is suspended: its saved state was taken with the plain disk (#22).
+    case encryptDiskSuspended(String)
+    /// The VM (name) has snapshots (count) holding its plain disk (#22).
+    case encryptDiskHasSnapshots(String, String)
     /// SSH to a controlled-network VM whose `gvproxy` is gone (`ssh-forward.json` names a PID that
     /// is dead or not a `gvproxy`): the VM has no network until it is restarted.
     case controlledNetworkInterrupted

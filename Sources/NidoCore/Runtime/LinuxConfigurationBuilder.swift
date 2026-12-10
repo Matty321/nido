@@ -34,11 +34,17 @@ public struct GuestConfiguration {
     /// The private network's relay (`VMConfig.privateNetwork`, #12), already running; nil for a VM
     /// not on it. Whoever keeps the configuration shuts it down when the machine is gone.
     public let privateRelay: PrivateNetworkRelay?
+    /// The host-only network's relay (`VMConfig.hostOnly`, #24), already running; nil without one.
+    public let hostOnlyRelay: PrivateNetworkRelay?
+    /// The encrypted disk attached for this configuration (#17), detached once the machine is
+    /// gone (`VMSession`) or will never run (`shutdownRelays`).
+    public let encryptedDisk: AttachedEncryptedDisk?
 
     public init(
         configuration: VZVirtualMachineConfiguration, warnings: [String],
         attachedShareNames: [String] = [], rosettaAttached: Bool = false, egressRelay: EgressRelay? = nil,
-        installerAttached: Bool = false, privateRelay: PrivateNetworkRelay? = nil
+        installerAttached: Bool = false, privateRelay: PrivateNetworkRelay? = nil,
+        hostOnlyRelay: PrivateNetworkRelay? = nil, encryptedDisk: AttachedEncryptedDisk? = nil
     ) {
         self.configuration = configuration
         self.warnings = warnings
@@ -47,12 +53,17 @@ public struct GuestConfiguration {
         self.egressRelay = egressRelay
         self.installerAttached = installerAttached
         self.privateRelay = privateRelay
+        self.hostOnlyRelay = hostOnlyRelay
+        self.encryptedDisk = encryptedDisk
     }
 
-    /// Shuts down the relays this configuration started (the machine will never run).
+    /// Shuts down the relays this configuration started and detaches its encrypted disk (the
+    /// machine will never run).
     public func shutdownRelays() {
         egressRelay?.shutdown()
         privateRelay?.shutdown()
+        hostOnlyRelay?.shutdown()
+        encryptedDisk?.detach()
     }
 
     /// `VMConfig.effectiveStateHash` of `config` with the devices this configuration attaches:
@@ -91,10 +102,11 @@ public enum LinuxConfigurationBuilder {
         bundle: VMBundle, config: VMConfig, console: FileHandle,
         display: DisplaySpec? = nil, imageCache: URL = ImageStore.defaultCacheRoot(),
         rosettaState: RosettaState = .current, egress: EgressRelay.Options = .init(),
-        privateNetwork: PrivateNetworkRelay.Options = .init()
+        privateNetwork: PrivateNetworkRelay.Options = .init(), hostOnly: PrivateNetworkRelay.Options? = nil,
+        disks: EncryptedDiskSource = .system
     ) throws -> GuestConfiguration {
         try make(bundle: bundle, config: config, display: display, imageCache: imageCache,
-                 rosettaState: rosettaState, egress: egress, privateNetwork: privateNetwork,
+                 rosettaState: rosettaState, egress: egress, privateNetwork: privateNetwork, hostOnly: hostOnly, disks: disks,
                  serial: VZFileHandleSerialPortAttachment(fileHandleForReading: nil, fileHandleForWriting: console))
     }
 
@@ -106,21 +118,44 @@ public enum LinuxConfigurationBuilder {
         bundle: VMBundle, config: VMConfig, serialConsole: SerialConsole,
         display: DisplaySpec? = nil, imageCache: URL = ImageStore.defaultCacheRoot(),
         rosettaState: RosettaState = .current, egress: EgressRelay.Options = .init(), relay: EgressRelay? = nil,
-        privateNetwork: PrivateNetworkRelay.Options = .init()
+        privateNetwork: PrivateNetworkRelay.Options = .init(), hostOnly: PrivateNetworkRelay.Options? = nil,
+        disks: EncryptedDiskSource = .system
     ) throws -> GuestConfiguration {
         try make(bundle: bundle, config: config, display: display, imageCache: imageCache,
                  rosettaState: rosettaState, egress: egress, relay: relay, privateNetwork: privateNetwork,
+                 hostOnly: hostOnly, disks: disks,
                  serial: VZFileHandleSerialPortAttachment(
                     fileHandleForReading: serialConsole.guestReadHandle,
                     fileHandleForWriting: serialConsole.guestWriteHandle))
     }
 
+    /// An encrypted disk (#17) is attached first, after the inner files are checked, and detached
+    /// again when anything after it fails.
     private static func make(
         bundle: VMBundle, config: VMConfig, display: DisplaySpec?, imageCache: URL,
         rosettaState: RosettaState, egress: EgressRelay.Options, relay started: EgressRelay? = nil,
-        privateNetwork: PrivateNetworkRelay.Options, serial attachment: VZSerialPortAttachment
+        privateNetwork: PrivateNetworkRelay.Options, hostOnly: PrivateNetworkRelay.Options?,
+        disks: EncryptedDiskSource, serial attachment: VZSerialPortAttachment
     ) throws -> GuestConfiguration {
         try bundle.verifyInnerFiles(for: .linux)
+        let encryptedDisk = config.hasEncryptedDisk ? try disks.attach(bundle: bundle, config: config) : nil
+        do {
+            return try build(
+                bundle: bundle, config: config, display: display, imageCache: imageCache,
+                rosettaState: rosettaState, egress: egress, relay: started, privateNetwork: privateNetwork,
+                hostOnly: hostOnly, serial: attachment, encryptedDisk: encryptedDisk)
+        } catch {
+            encryptedDisk?.detach()
+            throw error
+        }
+    }
+
+    private static func build(
+        bundle: VMBundle, config: VMConfig, display: DisplaySpec?, imageCache: URL,
+        rosettaState: RosettaState, egress: EgressRelay.Options, relay started: EgressRelay?,
+        privateNetwork: PrivateNetworkRelay.Options, hostOnly: PrivateNetworkRelay.Options?,
+        serial attachment: VZSerialPortAttachment, encryptedDisk: AttachedEncryptedDisk?
+    ) throws -> GuestConfiguration {
         guard let mac = VZMACAddress(string: config.macAddress) else {
             throw NidoError.invalidResources(L10n.string("invalid MAC address"))
         }
@@ -144,8 +179,14 @@ public enum LinuxConfigurationBuilder {
         // Main disk: host-cached reads/writes, every guest flush still a full sync (`F_FULLFSYNC`).
         // Measurements and decision: docs/DISK-CACHING.md. The seed is read-only and tiny, so the
         // default attachment is enough. A VM made from an installer ISO has no seed.
-        let disk = try VZDiskImageStorageDeviceAttachment(
-            url: bundle.diskURL, readOnly: false, cachingMode: .cached, synchronizationMode: .full)
+        // An encrypted disk is the device Nido attached (#17), every guest flush a full sync too.
+        let disk: VZStorageDeviceAttachment = if let encryptedDisk {
+            try VZDiskBlockDeviceStorageDeviceAttachment(
+                fileHandle: encryptedDisk.handle, readOnly: false, synchronizationMode: .full)
+        } else {
+            try VZDiskImageStorageDeviceAttachment(
+                url: bundle.diskURL, readOnly: false, cachingMode: .cached, synchronizationMode: .full)
+        }
         var storage: [VZStorageDeviceConfiguration] = [VZVirtioBlockDeviceConfiguration(attachment: disk)]
         if bundle.hasSeed {
             let seed = try VZDiskImageStorageDeviceAttachment(url: bundle.seedURL, readOnly: true)
@@ -186,8 +227,34 @@ public enum LinuxConfigurationBuilder {
                 throw error
             }
         }
+        var hostOnlyRelay: PrivateNetworkRelay?
+        if let link = config.hostOnly {
+            do {
+                guard let cardMAC = VZMACAddress(string: link.macAddress) else {
+                    throw NidoError.invalidResources(L10n.string("invalid MAC address"))
+                }
+                let relay = try PrivateNetworkRelay(
+                    network: link.network, macAddress: link.macAddress, onlyPeer: link.macSideAddress,
+                    options: hostOnly ?? .hostOnly(link))
+                let card = VZVirtioNetworkDeviceConfiguration()
+                card.macAddress = cardMAC
+                card.attachment = VZFileHandleNetworkDeviceAttachment(fileHandle: relay.guestHandle)
+                configuration.networkDevices.append(card)
+                hostOnlyRelay = relay
+                if let failure = relay.startFailure {
+                    warnings.append(ConsoleSanitizer.escapingControls(
+                        L10n.string("Host-only network not started (\(failure)): the VM starts without it.")))
+                }
+            } catch {
+                egressRelay?.shutdown()
+                privateRelay?.shutdown()
+                throw error
+            }
+        }
 
         configuration.entropyDevices = [VZVirtioEntropyDeviceConfiguration()]
+        // Sound only when asked (#25); the microphone's input stream only with it.
+        configuration.audioDevices = GuestAudio.devices(for: config.audio)
         // An empty USB controller for `VMConfig.usbPassthrough` (#14): a device of the Mac is
         // attached to it later, while the VM runs, and only by the app (`USBPassthroughHub`).
         if config.usbPassthrough, USBPassthrough.isHostSupported {
@@ -208,6 +275,18 @@ public enum LinuxConfigurationBuilder {
             configuration.graphicsDevices = [graphics]
             configuration.keyboards = [VZUSBKeyboardConfiguration()]
             configuration.pointingDevices = [VZUSBScreenCoordinatePointingDeviceConfiguration()]
+            // The clipboard, only when asked (#26): one console device, its only port the SPICE
+            // agent's. Nothing without a screen: there is no desktop to share with.
+            if config.spiceClipboard {
+                let agent = VZSpiceAgentPortAttachment()
+                agent.sharesClipboard = true
+                let port = VZVirtioConsolePortConfiguration()
+                port.name = VZSpiceAgentPortAttachment.spiceAgentPortName
+                port.attachment = agent
+                let console = VZVirtioConsoleDeviceConfiguration()
+                console.ports[0] = port
+                configuration.consoleDevices = [console]
+            }
         }
 
         var attachedShareNames: [String] = []
@@ -239,7 +318,8 @@ public enum LinuxConfigurationBuilder {
         return GuestConfiguration(
             configuration: configuration, warnings: warnings,
             attachedShareNames: attachedShareNames, rosettaAttached: rosettaAttached, egressRelay: egressRelay,
-            installerAttached: installerAttached, privateRelay: privateRelay)
+            installerAttached: installerAttached, privateRelay: privateRelay, hostOnlyRelay: hostOnlyRelay,
+            encryptedDisk: encryptedDisk)
     }
 
     /// The second network card of a VM on the private network (#12): `member`'s MAC on a relay to

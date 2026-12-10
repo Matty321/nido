@@ -35,6 +35,41 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Why macOS asks for the microphone: only a Linux VM given the microphone in its settings uses it.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Linux-VM, der du das Mikrofon erlaubt hast, hört es, solange sie läuft."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Linux VM you allowed to use the microphone hears it while it runs."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una VM de Linux a la que permitiste usar el micrófono lo oye mientras se ejecuta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une VM Linux que vous avez autorisée à utiliser le micro l’entend pendant qu’elle tourne."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una VM Linux a cui hai permesso di usare il microfono lo sente mentre è in esecuzione."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

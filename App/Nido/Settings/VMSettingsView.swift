@@ -49,7 +49,7 @@ struct VMSettingsRoot: View {
                 onConfigurationChanged: { sessions.configurationChanged(vmName) },
                 applyLiveShares: { try sessions.applyLiveShares(vmName, $0) },
                 guestTools: sessions.guestTools(for: vmName), host: environment.host,
-                usbAvailable: environment.usb.isAvailable)
+                usbAvailable: environment.usb.isAvailable, owner: environment.ownerAuthenticator)
             let settings = model
             network = NetworkSettingsModel(
                 bundle: bundle, config: try bundle.readConfig(), authenticator: environment.egress.authenticator,
@@ -100,6 +100,7 @@ struct VMSettingsView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var section = "Hardware"
     @State private var confirmingRosettaInstall = false
+    @State private var confirmingDiskEncryption = false
 
     var body: some View {
         NidoSettingsShell(
@@ -121,6 +122,17 @@ struct VMSettingsView: View {
             case "Rete" where network != nil: networkSection
             default: hardware
             }
+        }
+        .sheet(isPresented: $confirmingDiskEncryption) {
+            NidoConfirmSheet(
+                verbatim: String(localized: "Encrypt the disk of \(model.name)?"),
+                message: String(localized: "Nido copies the disk into an encrypted image, keeps its passphrase in your Keychain and deletes the unencrypted file. It can’t be turned back into a plain disk. Copies made earlier, such as clones and backups, stay unencrypted."),
+                actionLabel: String(localized: "Encrypt"),
+                onCancel: { confirmingDiskEncryption = false },
+                onConfirm: {
+                    confirmingDiskEncryption = false
+                    Task { await model.encryptDisk() }
+                })
         }
         .sheet(isPresented: $confirmingRosettaInstall) {
             NidoConfirmSheet(
@@ -179,6 +191,71 @@ struct VMSettingsView: View {
             .accessibilityIdentifier("settings-snapshots")
             if model.showsInstallerISO { installerISORows }
             if model.showsSSHUser { sshUserRows }
+            if model.hasEncryptedDisk {
+                diskKeyRows
+            } else if model.showsEncryptDisk {
+                encryptDiskRows
+            }
+        }
+    }
+
+    /// A plain Linux disk (#22): "Encrypt Disk…", confirmed first.
+    @ViewBuilder private var encryptDiskRows: some View {
+        NidoInfoRow(verbatim: String(localized: "Encrypted disk"), note: model.encryptDiskNote) {
+            NidoButton("Encrypt Disk…") { confirmingDiskEncryption = true }
+                .disabled(!model.canEncryptDisk)
+                .accessibilityIdentifier("settings-encrypt-disk")
+        }
+        if model.isEncryptingDisk {
+            NidoIndeterminateBar()
+                .accessibilityIdentifier("settings-encrypt-disk-progress")
+        }
+        if let error = model.diskKeyError {
+            Text(verbatim: error)
+                .font(.nido(Theme.TypeSize.caption, .semibold))
+                .foregroundStyle(Theme.Color.statusError)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("settings-encrypt-disk-error")
+        }
+    }
+
+    /// An encrypted disk (#21): its passphrase shown after Touch ID or the Mac password, or
+    /// entered for a VM moved here without it.
+    @ViewBuilder private var diskKeyRows: some View {
+        if model.diskKeyStored {
+            NidoInfoRow(verbatim: String(localized: "Encrypted disk"), note: model.diskKeyNote) {
+                if model.revealedDiskPassphrase == nil {
+                    NidoButton("Show Passphrase…") { Task { await model.showDiskPassphrase() } }
+                        .disabled(model.isWorkingOnDiskKey)
+                        .accessibilityIdentifier("settings-disk-key-show")
+                } else {
+                    NidoButton("Hide") { model.hideDiskPassphrase() }
+                        .accessibilityIdentifier("settings-disk-key-hide")
+                }
+            }
+            if let passphrase = model.revealedDiskPassphrase {
+                NidoCommandBlock(command: passphrase, identifier: "settings-disk-key-value")
+            }
+        } else {
+            NidoInfoRow(verbatim: String(localized: "Encrypted disk"), note: model.diskKeyNote) {
+                HStack(spacing: Theme.Space.s) {
+                    SecureField(String(localized: "Passphrase"), text: $model.enteredDiskPassphrase)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 220)
+                        .onSubmit { Task { await model.importDiskPassphrase() } }
+                        .accessibilityIdentifier("settings-disk-key-field")
+                    NidoButton("Save", kind: .primary) { Task { await model.importDiskPassphrase() } }
+                        .disabled(!model.canImportDiskPassphrase)
+                        .accessibilityIdentifier("settings-disk-key-save")
+                }
+            }
+        }
+        if let error = model.diskKeyError {
+            Text(verbatim: error)
+                .font(.nido(Theme.TypeSize.caption, .semibold))
+                .foregroundStyle(Theme.Color.statusError)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("settings-disk-key-error")
         }
     }
 
@@ -346,6 +423,44 @@ struct VMSettingsView: View {
         shareBar
         if model.showsRosetta { rosettaRows }
         if model.showsUSB { usbRow }
+        if model.showsAudio { audioRows }
+        if model.showsSpiceClipboard { spiceClipboardRow }
+    }
+
+    // MARK: - Shared clipboard over SPICE (#26)
+
+    private var spiceClipboardRow: some View {
+        NidoToggleRow(
+            verbatim: String(localized: "Share clipboard with the desktop"),
+            explanation: model.spiceClipboardExplanation,
+            isOn: Binding(
+                get: { model.spiceClipboard },
+                set: { value in Task { await model.setSpiceClipboard(value) } }),
+            isLocked: model.isSpiceClipboardLocked)
+            .accessibilityIdentifier("spice-clipboard-toggle")
+    }
+
+    // MARK: - Sound (#25)
+
+    @ViewBuilder private var audioRows: some View {
+        NidoToggleRow(
+            verbatim: String(localized: "Sound"),
+            explanation: model.soundExplanation,
+            isOn: Binding(
+                get: { model.soundOn },
+                set: { value in Task { await model.setSound(value) } }),
+            isLocked: model.isAudioLocked)
+            .accessibilityIdentifier("sound-toggle")
+        if model.soundOn {
+            NidoToggleRow(
+                verbatim: String(localized: "Microphone"),
+                explanation: model.microphoneExplanation,
+                isOn: Binding(
+                    get: { model.microphoneOn },
+                    set: { value in Task { await model.setMicrophone(value) } }),
+                isLocked: !model.canChangeMicrophone)
+                .accessibilityIdentifier("microphone-toggle")
+        }
     }
 
     // MARK: - USB (#14)

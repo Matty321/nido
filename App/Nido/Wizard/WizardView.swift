@@ -328,6 +328,12 @@ struct WizardView: View {
             NidoResourceStepper(label: "Disk", id: "Disco", detail: model.diskDetail, error: model.diskError,
                                 value: $model.diskGiB, unit: "GiB",
                                 onDecrement: { model.stepDisk(by: -1) }, onIncrement: { model.stepDisk(by: 1) })
+            if model.offersDiskEncryption {
+                NidoToggleRow(
+                    title: "Encrypted disk",
+                    explanation: "The disk file is encrypted on the Mac with a passphrase kept in your Keychain. Copies of the VM’s folder can’t be read without it. Clones and templates aren’t available yet.",
+                    isOn: $model.encryptDisk, identifier: "encrypt-disk")
+            }
             if let warning = model.headroomWarning {
                 // MemoryHeadroom: only a warning, Next stays enabled (starting is the user's choice).
                 NidoNotice(kind: .warning, verbatim: warning, detail: model.headroomDetail, identifier: "headroom-warning")

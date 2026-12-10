@@ -20,6 +20,12 @@ public enum CLIError: Error, Equatable, Sendable {
     case isoConflict
     /// `create --private-network` with `--iso`, `--ipsw` or `--from-template` (#12).
     case privateNetworkCreateConflict
+    /// `create --encrypt-disk` with `--ipsw` or `--from-template` (#17).
+    case encryptDiskCreateConflict
+    /// `create --usb` with `--iso`, `--ipsw` or `--from-template` (#33).
+    case usbCreateConflict
+    /// `create --new-disk-key` without `--from-template`.
+    case newDiskKeyNeedsTemplate
     /// `create --ipsw` without `--user`.
     case missingUser
     /// `create --user` without `--ipsw`: a Linux guest's account is always `nido`.
@@ -141,6 +147,12 @@ extension CLIError: LocalizedError {
             message
         case .ipswConflict:
             L10n.string("--ipsw can’t be combined with --image, --image-file, --from-template, --no-packages or --no-guest-tools: macOS is installed from the IPSW")
+        case .encryptDiskCreateConflict:
+            L10n.string("--encrypt-disk is for a new Linux VM (--image, --image-file or --iso)")
+        case .usbCreateConflict:
+            L10n.string("--usb is for a new Linux VM from a cloud image (--image or --image-file); for another VM use nido usb on")
+        case .newDiskKeyNeedsTemplate:
+            L10n.string("--new-disk-key is for a VM made from an encrypted template (--from-template)")
         case .privateNetworkCreateConflict:
             L10n.string("--private-network is for a Linux VM made from an image (--image or --image-file); put another Linux VM on the private network with nido net private on after creating it")
         case .isoConflict:

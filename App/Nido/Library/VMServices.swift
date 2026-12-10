@@ -38,11 +38,12 @@ struct LiveVMControl: VMControlling {
 /// Clones stopped VMs (`LiveVMCloner` in the app, a fake in the tests).
 protocol VMCloning: Sendable {
     /// Copies the stopped VM `source` as the new VM `target` (`VMCloner`); returns what the user
-    /// still runs in the copy (`VMCloner.cloneNotes`: empty for Linux).
-    func clone(_ source: VMName, as target: VMName) async throws -> [String]
+    /// still runs in the copy (`VMCloner.cloneNotes`: empty for Linux). `diskKey`: what an
+    /// encrypted disk's copy gets (#20).
+    func clone(_ source: VMName, as target: VMName, diskKey: DiskKeyChoice) async throws -> [String]
     /// "Nuova VM…" of a template: a new VM from it with a new identity, the template's key, no
     /// shared folders and the AI bridge off (`VMCloner.createFromTemplate`).
-    func createFromTemplate(_ template: VMName, as target: VMName) async throws
+    func createFromTemplate(_ template: VMName, as target: VMName, diskKey: DiskKeyChoice) async throws
 }
 
 /// `VMCloning` on top of `VMCloner`, for the VMs in `paths`: lock owner `.app`, taken without
@@ -55,15 +56,15 @@ struct LiveVMCloner: VMCloning {
     var host: HostPlatform = .current
 
     @concurrent
-    func clone(_ source: VMName, as target: VMName) async throws -> [String] {
+    func clone(_ source: VMName, as target: VMName, diskKey: DiskKeyChoice) async throws -> [String] {
         try await VMCloner(paths: paths, runner: SystemProcessRunner(), passwords: passwords, host: host)
-            .cloneReportingNotes(source, as: target, owner: .app).cloneNotes
+            .cloneReportingNotes(source, as: target, owner: .app, diskKey: diskKey).cloneNotes
     }
 
     @concurrent
-    func createFromTemplate(_ template: VMName, as target: VMName) async throws {
+    func createFromTemplate(_ template: VMName, as target: VMName, diskKey: DiskKeyChoice) async throws {
         _ = try await VMCloner(paths: paths, runner: SystemProcessRunner(), passwords: passwords, host: host)
-            .createFromTemplate(template, as: target, sshKeyPath: nil, owner: .app)
+            .createFromTemplate(template, as: target, sshKeyPath: nil, owner: .app, diskKey: diskKey)
     }
 }
 

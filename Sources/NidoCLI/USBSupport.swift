@@ -15,7 +15,9 @@ extension CLISupport {
         let bundle = try VMBundle.open(name, paths: paths)
         let shown = name.rawValue
         var was = false
+        var distribution: LinuxDistribution?
         _ = try editStoppedConfig(bundle, name) { config in
+            distribution = config.linuxDistribution
             guard config.guest == .linux else { throw NidoError.usbNotForMac(shown) }
             was = config.usbPassthrough
             guard was != on else { return }
@@ -25,8 +27,9 @@ extension CLISupport {
         switch (on, was) {
         case (true, true): return L10n.string("\(shown) can already receive USB devices.")
         case (true, false):
-            return L10n.string("\(shown) can receive USB devices from its next start. Start it in the Nido app, then attach a device (nido usb attach \(shown) <device>).")
-                + "\n" + L10n.string("The VM’s kernel needs USB support: Debian’s cloud kernel has none, so in a Debian VM install linux-image-arm64 first and restart it.")
+            let ready = L10n.string("\(shown) can receive USB devices from its next start. Start it in the Nido app, then attach a device (nido usb attach \(shown) <device>).")
+            guard let hint = USBKernelHint.forGuest(distribution) else { return ready }
+            return ready + "\n" + hint.text + "\n  " + hint.command
         case (false, true): return L10n.string("\(shown) starts without a USB controller from now on.")
         case (false, false): return L10n.string("\(shown) has no USB controller.")
         }

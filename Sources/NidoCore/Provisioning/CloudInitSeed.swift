@@ -68,7 +68,8 @@ public enum CloudInitSeed {
     public static func userData(
         username: String, publicKey: String, profile: ProvisioningProfile = .empty,
         pinnedTimeServer: Bool = false, timeClient: GuestTimeSync.Client = .timesyncd,
-        quietUbuntu: Bool = false, aptQuiet: Bool = false, rosetta: Bool = true, fedora: Bool = false
+        quietUbuntu: Bool = false, aptQuiet: Bool = false, rosetta: Bool = true, fedora: Bool = false,
+        usbKernel: Bool = false
     ) -> String {
         let packageNames = fedora ? ProvisioningProfile.fedoraPackages : ProvisioningProfile.packages
         let packages =
@@ -118,10 +119,18 @@ public enum CloudInitSeed {
                 commands += GuestPanicSettings.commands.map { "  - [" + $0.joined(separator: ", ") + "]" }
             }
         }
+        var powerState = ""
+        if usbKernel {
+            files += "\n  - path: \(GuestUSBKernel.path)\n    owner: root:root\n"
+                + "    permissions: \"\(GuestUSBKernel.fileMode)\"\n    encoding: b64\n"
+                + "    content: \"\(Data(GuestUSBKernel.content.utf8).base64EncodedString())\""
+            commands.append("  - [\(GuestUSBKernel.path)]")
+            powerState = GuestUSBKernel.powerState
+        }
         let document = withBootCommand(
             regenerateHostKeysBootCommand,
             identity(username: username, publicKey: publicKey) + packages
-                + "write_files:\n\(files)\nruncmd:\n" + commands.joined(separator: "\n") + "\n")
+                + "write_files:\n\(files)\nruncmd:\n" + commands.joined(separator: "\n") + "\n" + powerState)
         let timed = pinnedTimeServer ? withBootCommand(timeClient.holdBootCommand, document) : document
         return quietUbuntu ? withBootCommand(UbuntuQuiet.bootCommand, timed) : timed
     }
@@ -413,4 +422,36 @@ enum ISO9660 {
         return Int(bytes[offset]) | Int(bytes[offset + 1]) << 8 | Int(bytes[offset + 2]) << 16
             | Int(bytes[offset + 3]) << 24
     }
+}
+
+/// The generic Debian kernel for a VM made with USB devices on (#33): Debian's cloud kernel
+/// (`linux-image-cloud-arm64`) is built without USB, so a device attached to the VM never shows.
+/// Run once by cloud-init at the first boot, after the packages: it installs `linux-image-arm64`
+/// from the Debian mirror (on the controlled network's base list) and purges the cloud kernel
+/// (both have the same version, and GRUB would boot the cloud one first). `linux-base` asks
+/// before removing the running kernel; the answer is given beforehand. cloud-init then reboots
+/// (`powerState`), but only if the running kernel's file is gone: a failed install leaves the VM
+/// on its cloud kernel, without a reboot.
+public enum GuestUSBKernel {
+    public static let path = "/usr/local/sbin/nido-usb-kernel"
+    static let fileMode = "0755"
+    public static let content = """
+        #!/bin/sh
+        # Nido (#33): the generic Debian kernel, with USB, instead of the cloud one.
+        set -e
+        export DEBIAN_FRONTEND=noninteractive
+        echo 'linux-base linux-base/removing-running-kernel boolean false' | debconf-set-selections
+        apt-get update
+        apt-get install -y linux-image-arm64
+        apt-get purge -y 'linux-image-*cloud*'
+
+        """
+    /// cloud-init's `power_state`: reboot at the end of the first boot, once the cloud kernel is gone.
+    public static let powerState = """
+        power_state:
+          mode: reboot
+          message: "Nido: rebooting into the kernel with USB"
+          condition: "test ! -e /boot/vmlinuz-$(uname -r)"
+
+        """
 }

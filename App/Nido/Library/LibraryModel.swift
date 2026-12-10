@@ -56,6 +56,10 @@ final class LibraryModel {
     }
     /// The "Clona…" sheet is "Nuova VM…" of a template (`createFromTemplate`, not a plain copy).
     private(set) var isCloneFromTemplate = false
+    /// "New disk passphrase" in the sheet of an encrypted VM (#20): off shares the passphrase.
+    var cloneWithNewDiskKey = false
+    /// The sheet's VM has an encrypted disk: its copy can get its own passphrase.
+    var offersDiskKeyChoice: Bool { pendingClone?.hasEncryptedDisk == true }
     /// A finished clone of a macOS VM: the steps to run in the copy, shown in the sheet until Fine.
     private(set) var cloneDone: CloneNotes?
     /// The VM waiting for the "Salva come modello" confirmation.
@@ -672,6 +676,7 @@ final class LibraryModel {
         guard !isCloning, let vm = items.first(where: { $0.name == name }), vm.isTemplate == fromTemplate else { return }
         pendingClone = vm
         isCloneFromTemplate = fromTemplate
+        cloneWithNewDiskKey = false
         let taken = items.map(\.name)
         cloneName = fromTemplate ? Self.defaultNewVMName(from: vm.name, taken: taken)
             : Self.defaultCloneName(for: vm.name, taken: taken)
@@ -791,14 +796,15 @@ final class LibraryModel {
         isCloning = true
         cloneError = nil
         let fromTemplate = isCloneFromTemplate
+        let diskKey: DiskKeyChoice = offersDiskKeyChoice && cloneWithNewDiskKey ? .new : .shared
         // A task of its own, so quitting can cancel it (`cancelCloneForQuit`).
         let task = Task { () -> [String] in
             if fromTemplate {
                 // The new VM starts with no shared folders and the AI bridge off (spec E, H).
-                try await cloner.createFromTemplate(source, as: target)
+                try await cloner.createFromTemplate(source, as: target, diskKey: diskKey)
                 return []
             }
-            return try await cloner.clone(source, as: target)
+            return try await cloner.clone(source, as: target, diskKey: diskKey)
         }
         cloneTask = task
         let result = await task.result

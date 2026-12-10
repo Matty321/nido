@@ -38,14 +38,16 @@ extension CLISupport {
     }
 
     /// Creates the VM and returns the message to print.
-    public static func createFromISO(_ options: ISOCreateOptions, paths: NidoPaths) throws -> String {
+    public static func createFromISO(_ options: ISOCreateOptions, paths: NidoPaths, encryptDisk: Bool = false) throws -> String {
         try ResourceLimits.validate(cpuCount: options.cpuCount, memoryBytes: options.memoryBytes)
         if (try? VMBundle.open(options.name, paths: paths)) != nil {
             throw NidoError.alreadyExists(options.name.rawValue)
         }
-        _ = try VMFactory(paths: paths, runner: SystemProcessRunner()).createLinuxFromISO(ISOVMRequest(
+        var request = ISOVMRequest(
             name: options.name, iso: options.iso, cpuCount: options.cpuCount,
-            memoryBytes: options.memoryBytes, diskBytes: options.diskBytes))
+            memoryBytes: options.memoryBytes, diskBytes: options.diskBytes)
+        request.encryptDisk = encryptDisk
+        _ = try VMFactory(paths: paths, runner: SystemProcessRunner()).createLinuxFromISO(request)
         let name = options.name.rawValue
         return L10n.string("VM \(name) created. Open it in Nido to install the system from the ISO: it has no network until you allow domains with nido net allow \(name).")
     }
