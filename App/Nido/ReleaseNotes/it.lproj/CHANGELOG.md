@@ -2,6 +2,22 @@
 
 Le versioni di Nido, dalla più recente. L'app mostra la sezione della versione installata al primo avvio dopo un aggiornamento (menu Aiuto › Novità di Nido per rivederla).
 
+## [0.12.0] – 2026-12-10
+
+### VM Linux
+- **Rete privata.** Una VM Linux può entrare nella rete privata di Nido: una seconda scheda di rete che raggiunge solo le altre VM che ne fanno parte, su 10.97.0.0/24, senza internet e senza indirizzo sul tuo Mac. Di base è spenta: usa `nido create --private-network`, `nido net private on|off` o Impostazioni › Rete, con la VM ferma. I cloni non ne fanno parte.
+- **Dispositivi USB (macOS 27).** Dai un dispositivo USB del tuo Mac a una VM Linux aperta nell’app. Attiva **Dispositivi USB** in Impostazioni › Condivisione della VM (o `nido usb on <vm>`) con la VM ferma, scegli **Usa con Nido** per il dispositivo in Accessori macchina virtuale nella barra dei menu, poi collegalo dal pulsante USB della finestra della VM o con `nido usb attach`. La VM può fare tutto ciò che il dispositivo permette, e intanto il tuo Mac non può usarlo. Una VM Debian ha bisogno di `linux-image-arm64`: il suo kernel cloud non supporta l’USB.
+- **Inoltro delle porte nelle Impostazioni.** Impostazioni › Rete elenca gli inoltri di porta di una VM e permette di aggiungerli o rimuoverli, con le stesse regole di `nido net forward`.
+- **ISO di installazione, fino in fondo.** Una VM creata con `nido create --iso` ora ha schermo, tastiera e puntatore, così puoi usare l’installer dalla sua finestra. Una volta installato il sistema, `nido iso detach <vm>` o **Stacca** in Impostazioni › Generale rimuove la ISO; il file non viene mai toccato.
+
+### VM macOS
+- **La chiave di Nido senza accesso agent.** Una VM macOS creata con il suo account ma senza accesso agent ora riceve la chiave di Nido autorizzata dopo il primo avvio sulla rete controllata, così `nido ssh` funziona. Sulla rete di Apple, il pannello Accesso da terminale spiega come farlo.
+
+### Correzioni
+- `nido ssh` mostra il suggerimento su FileVault solo quando la VM macOS ha rifiutato la chiave.
+- Due sessioni `nido mcp --fresh` dalla stessa base non falliscono più quando partono insieme.
+- Gli avvisi delle connessioni bloccate non mostrano più voci vecchie dopo la rotazione del log.
+
 ## [0.11.0] – 2026-12-10
 
 ### VM Linux

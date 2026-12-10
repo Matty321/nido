@@ -2,6 +2,22 @@
 
 Every Nido release, newest first. The first time Nido opens after an update, it shows the notes for the installed version (choose Help › What’s New in Nido to read them again).
 
+## [0.12.0] – 2026-12-10
+
+### Linux VMs
+- **Private network.** A Linux VM can join Nido’s private network: a second network card that reaches only the other member VMs, on 10.97.0.0/24, with no internet and no address on your Mac. It’s off by default: use `nido create --private-network`, `nido net private on|off` or Settings › Network, with the VM stopped. Clones don’t join it.
+- **USB devices (macOS 27).** Give a USB device of your Mac to a Linux VM running in the app. Turn on **USB devices** in the VM’s Settings › Sharing (or `nido usb on <vm>`) with the VM stopped, choose **Use with Nido** for the device in Virtual Machine Accessories in the menu bar, then attach it from the USB button of the VM’s window or with `nido usb attach`. The VM can do anything the device allows, and your Mac can’t use it meanwhile. A Debian VM needs `linux-image-arm64`: its cloud kernel has no USB.
+- **Port forwards in Settings.** Settings › Network lists a VM’s port forwards and adds or removes them, with the same rules as `nido net forward`.
+- **Installer ISOs, all the way.** A VM made with `nido create --iso` now has a screen, a keyboard and a pointer, so you can use the installer from its window. Once the system is installed, `nido iso detach <vm>` or **Detach** in Settings › General removes the ISO; the file itself is never touched.
+
+### macOS VMs
+- **Nido’s key without agent access.** A macOS VM made with its account but without agent access now gets Nido’s key authorized after its first start on the controlled network, so `nido ssh` works. On Apple’s network, the Terminal Access panel says how to do it.
+
+### Fixes
+- `nido ssh` shows the FileVault hint only when the macOS VM refused the key.
+- Two `nido mcp --fresh` sessions from the same base no longer fail when they start together.
+- Blocked-connection notices no longer show old entries again after the log rotates.
+
 ## [0.11.0] – 2026-12-10
 
 ### Linux VMs

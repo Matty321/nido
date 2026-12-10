@@ -14,7 +14,7 @@ Der Name steht für **N**ative **I**solated, **D**efault **O**ffline: nativ, iso
 - **macOS-VMs aus einer IPSW-Datei**, deiner eigenen oder von Apple geladen, wenn du es wünschst. Nido ändert oder verschiebt eine Datei, die du gewählt hast, nie und lädt macOS nur dann von Apple herunter, wenn du es wünschst. Die Installation dauert 4 bis 20 Minuten.
 - **Schnappschüsse, Ruhezustand, Klone und Vorlagen**: Kehre zu einem früheren Zustand zurück, setze eine VM im Ruhezustand genau dort fort, wo du aufgehört hast, kopiere eine gestoppte VM im Handumdrehen oder sichere sie als Vorlage für neue VMs.
 - **Geteilte Ordner und Rosetta**: Teile einen Ordner deines Mac mit einer VM, nur lesbar, solange du nichts anderes wählst, und führe x86_64-Programme in Linux-VMs mit Rosetta aus.
-- **Kontrolliertes Netzwerk**: Eine neue VM erreicht nur die Domains auf ihrer Liste, und Nido meldet dir jede Verbindung, die es blockiert.
+- **Kontrolliertes Netzwerk**: Eine neue VM erreicht nur die Domains auf ihrer Liste, und Nido meldet dir jede Verbindung, die es blockiert. Linux-VMs können außerdem ein privates Netzwerk ohne Internet teilen und unter macOS 27 ein USB-Gerät des Mac erhalten, wenn du es verbindest.
 - **KI in Linux-VMs**: Die Guest Tools von Nido zeigen CPU, Arbeitsspeicher und Festplatte der VM, ohne den Umweg über das Netzwerk. Installiere Ollama und ein Modell mit einem Klick und chatte in der App damit, oder verbinde eine VM über die optionale KI-Brücke mit den Inference Providers von Hugging Face.
 - **In deiner Sprache**: Die App und der Befehl `nido` sprechen Englisch, Italienisch, Deutsch, Spanisch und Französisch und folgen der Sprache, die du in macOS verwendest.
 

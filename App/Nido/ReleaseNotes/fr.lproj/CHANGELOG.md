@@ -2,6 +2,22 @@
 
 Toutes les versions de Nido, de la plus récente à la plus ancienne. À la première ouverture après une mise à jour, Nido affiche les nouveautés de la version installée (pour les relire, choisissez Aide › Nouveautés de Nido).
 
+## [0.12.0] – 2026-12-10
+
+### VM Linux
+- **Réseau privé.** Une VM Linux peut rejoindre le réseau privé de Nido : une seconde carte réseau qui n’atteint que les autres VM membres, sur 10.97.0.0/24, sans internet et sans adresse sur votre Mac. Il est désactivé par défaut : utilisez `nido create --private-network`, `nido net private on|off` ou Réglages › Réseau, VM arrêtée. Les clones ne le rejoignent pas.
+- **Appareils USB (macOS 27).** Confiez un appareil USB de votre Mac à une VM Linux ouverte dans l’app. Activez **Appareils USB** dans Réglages › Partage de la VM (ou `nido usb on <vm>`), VM arrêtée, choisissez **Utiliser avec Nido** pour l’appareil dans Accessoires de machine virtuelle, dans la barre des menus, puis connectez-le depuis le bouton USB de la fenêtre de la VM ou avec `nido usb attach`. La VM peut faire tout ce que l’appareil permet, et votre Mac ne peut pas l’utiliser pendant ce temps. Une VM Debian a besoin de `linux-image-arm64` : son noyau cloud ne prend pas en charge l’USB.
+- **Redirections de ports dans les Réglages.** Réglages › Réseau liste les redirections de ports d’une VM et permet d’en ajouter ou d’en retirer, avec les mêmes règles que `nido net forward`.
+- **ISO d’installation, jusqu’au bout.** Une VM créée avec `nido create --iso` a maintenant un écran, un clavier et un pointeur : vous pouvez utiliser l’installateur depuis sa fenêtre. Une fois le système installé, `nido iso detach <vm>` ou **Détacher** dans Réglages › Général retire l’ISO ; le fichier lui-même n’est jamais modifié.
+
+### VM macOS
+- **La clé de Nido sans accès agent.** Une VM macOS créée avec son compte mais sans accès agent reçoit maintenant la clé de Nido autorisée après son premier démarrage sur le réseau contrôlé, et `nido ssh` fonctionne. Sur le réseau d’Apple, le panneau Accès depuis Terminal explique comment faire.
+
+### Corrections
+- `nido ssh` n’affiche l’indication sur FileVault que lorsque la VM macOS a refusé la clé.
+- Deux sessions `nido mcp --fresh` à partir de la même base n’échouent plus quand elles démarrent ensemble.
+- Les avis de connexions bloquées ne montrent plus d’anciennes entrées après la rotation du journal.
+
 ## [0.11.0] – 2026-12-10
 
 ### VM Linux
